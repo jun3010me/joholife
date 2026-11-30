@@ -1,5 +1,25 @@
 ---
 import Layout from '../../layouts/Layout.astro';
+import fs from 'node:fs';
+import path from 'node:path';
+import yaml from 'js-yaml';
+
+// 一覧に必要な項目だけを、ビルドのときに読み込んでページに埋め込む。
+// （以前はページを開いてから index.yaml とプログラミング問題のYAMLを1つずつ順番に取りに行っていたため、表示が遅かった）
+const PICK = ['id', 'title', 'description', 'icon', 'difficulty', 'estimatedTime', 'category'];
+const pick = (o: Record<string, unknown>) => Object.fromEntries(PICK.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]));
+const readYaml = (p: string) => yaml.load(fs.readFileSync(path.join(process.cwd(), 'public', p), 'utf-8')) as any;
+
+const questionSets = ((readYaml('questions/index.yaml')?.questionSets ?? []) as Record<string, unknown>[]).map(pick);
+const exerciseIds = (readYaml('programming-exercises/index.yaml')?.exerciseSets ?? []) as string[];
+const programmingSets = exerciseIds.flatMap((id) => {
+  try {
+    return [{ icon: '🐍', difficulty: 'easy', estimatedTime: 10, category: 'プログラミング', ...pick(readYaml(`programming-exercises/${id}.yaml`)) }];
+  } catch {
+    return [];
+  }
+});
+const listJson = JSON.stringify([...questionSets, ...programmingSets]).replace(/</g, '\\u003c');
 ---
 
 <Layout title="問題演習 - じょうほうらいふ">
@@ -7,6 +27,7 @@ import Layout from '../../layouts/Layout.astro';
     <div id="quiz-app" class="max-w-6xl mx-auto">
       <!-- React component will be mounted here via script -->
     </div>
+    <script type="application/json" id="quiz-list-data" set:html={listJson}></script>
   </div>
 </Layout>
 
@@ -275,11 +296,16 @@ class QuizApp {
 
   async init() {
     try {
-      this.questionSets = await loadAvailableQuestionSets();
-
-      // プログラミング問題セットを読み込み
-      const programmingSets = await this.loadProgrammingExercises();
-      this.questionSets = [...this.questionSets, ...programmingSets];
+      // ビルドのときに埋め込んだ一覧を使う（通信なしですぐ表示できる）。無いときだけ、従来どおりYAMLを取りに行く
+      const embedded = document.getElementById('quiz-list-data');
+      const list = embedded ? JSON.parse(embedded.textContent || '[]') : null;
+      if (Array.isArray(list) && list.length) {
+        this.questionSets = list;
+      } else {
+        this.questionSets = await loadAvailableQuestionSets();
+        const programmingSets = await this.loadProgrammingExercises();
+        this.questionSets = [...this.questionSets, ...programmingSets];
+      }
 
       this.render();
     } catch (error) {
