@@ -7,5 +7,5 @@
     "skipLibCheck": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src/utils/data-analysis/**/*", "src/components/data-analysis/**/*"]
+  "include": ["src/utils/data-analysis/**/*", "src/components/data-analysis/**/*", "src/components/quiz/data-analysis-*.ts"]
 }
