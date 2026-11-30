@@ -4,24 +4,27 @@
 // 後で問題演習の提出・修了証につなげられるようにする。
 //
 // 2種類の調べ方がある：
-//   describe    … 1つの項目の特徴（ヒストグラム・箱ひげ図・代表値・散布度）。項目は x に入る
+//   describe    … 1つの項目の特徴（ヒストグラム・箱ひげ図・代表値・散布度）。項目は x に入る。
+//                  group（クラスなどの文字の列）を選ぶと、グループごとの箱ひげ図で比べる
 //   correlation … 2つの項目の関係（散布図・相関係数）。項目は x・y に入る
-import { findVariable, pairColumns, toNumber, isNumeric, type Dataset } from './csv.ts';
+import { findText, findVariable, pairColumns, toNumber, isNumeric, type Dataset } from './csv.ts';
 import { boxSummary, compareMeanMedian, pearson, type BoxSummary, type CenterComparison, type Correlation, type Direction } from './stats.ts';
 import { SAMPLES, SCENARIOS, canFinishSentence, type Kind, type Scenario } from './scenarios.ts';
 
 export type Mode = 'scenario' | 'free';
-export type Prediction = Direction | CenterComparison;
+/** 相関の向き・平均値と中央値の比べ方・グループ名（どのグループがいちばんか） */
+export type Prediction = Direction | CenterComparison | string;
+export type Decision = 'exclude' | 'keep';
 
 /** 調べた記録。correlation は2つの項目、describe は1つの項目 */
 export type Explored =
   | { kind?: 'correlation'; x: string; y: string; n: number; r: number; p: number; prediction: Prediction | null }
-  | { kind: 'describe'; x: string; n: number; mean: number; median: number; sd: number; outliers: string[]; prediction: Prediction | null };
+  | { kind: 'describe'; x: string; group?: string | null; excluded?: number; n: number; mean: number; median: number; sd: number; outliers: string[]; prediction: Prediction | null };
 
 export interface LogEntry {
   seq: number;
   time: string;
-  action: 'start' | 'load-data' | 'axes' | 'bin' | 'predict' | 'reveal' | 'outlier' | 'finish';
+  action: 'start' | 'load-data' | 'axes' | 'group' | 'bin' | 'predict' | 'reveal' | 'outlier' | 'exclude' | 'decide' | 'finish';
   [key: string]: unknown;
 }
 
@@ -37,7 +40,13 @@ export interface ScenarioProgress {
 export interface Describe {
   values: number[];
   labels: string[];
+  /** それぞれの値が、データの何行目（0始まり）か */
+  rows: number[];
   box: BoxSummary;
+}
+
+export interface GroupStat extends Describe {
+  name: string;
 }
 
 export class AnalysisSession {
@@ -50,6 +59,12 @@ export class AnalysisSession {
   dataset: Dataset | null = null;
   x: string | null = null;
   y: string | null = null;
+  /** グループ分けに使う文字の列（describe のとき） */
+  group: string | null = null;
+  /** 計算から除いた行の呼び名（keyOf） */
+  excluded: string[] = [];
+  /** 外れ値を除くかどうかの判断（グループで比べるシナリオの手順） */
+  decision: Decision | null = null;
   prediction: Prediction | null = null;
   revealed = false;
   /** 階級の幅を変えて確かめたか（describe の手順） */
@@ -85,6 +100,7 @@ export class AnalysisSession {
     this.revealed = false;
     this.binChanged = false;
     this.found = [];
+    this.decision = null;
   }
 
   /** シナリオ（または自由モード）を始める。データは読み込んだまま残す */
@@ -95,6 +111,8 @@ export class AnalysisSession {
       ? { id: scenarioOrKind, prediction: null, sentence: '', completed: false, finishedAt: null }
       : null;
     if (this.kind === 'describe') this.y = null;
+    else this.group = null;
+    this.excluded = [];
     this.resetPair();
     this.push('start', { mode, scenario: this.scenario?.id ?? null, kind: this.kind });
   }
@@ -102,7 +120,8 @@ export class AnalysisSession {
   setDataset(ds: Dataset): void {
     this.dataset = ds;
     this.dataName = ds.fileName;
-    this.x = this.y = null;
+    this.x = this.y = this.group = null;
+    this.excluded = [];
     this.resetPair();
     this.push('load-data', { file: ds.fileName, rows: ds.rows.length });
   }
@@ -115,6 +134,20 @@ export class AnalysisSession {
     this.y = y || null;
     this.resetPair();
     this.push('axes', { x: this.x, y: this.y });
+  }
+
+  /** グループ分けの列を選ぶ（null でグループ分けなし） */
+  setGroup(g: string | null): void {
+    if (this.kind !== 'describe') return;
+    g = g || null;
+    if (g === this.group) return;
+    this.group = g;
+    this.resetPair();
+    this.push('group', { group: g });
+  }
+
+  get grouped(): boolean {
+    return this.kind === 'describe' && !!this.group && !!this.dataset && !!findText(this.dataset, this.group);
   }
 
   get ready(): boolean {
@@ -131,12 +164,45 @@ export class AnalysisSession {
     try { return pearson(xs, ys); } catch { return null; }
   }
 
-  describe(): Describe | null {
+  /** 計算に使う行（数値が入っていて、除いていない行）。includeExcluded なら除いた行も含める */
+  private usableRows(includeExcluded = false): number[] {
+    const ds = this.dataset, v = ds && findVariable(ds, this.x);
+    if (!ds || !v) return [];
+    return ds.rows.map((_, i) => i).filter((i) => isNumeric(ds.rows[i].cells[v.index]) && (includeExcluded || !this.excluded.includes(this.keyOf(i))));
+  }
+
+  private summarize(rows: number[]): Describe | null {
+    const ds = this.dataset!, v = findVariable(ds, this.x)!;
+    const values = rows.map((i) => toNumber(ds.rows[i].cells[v.index])), labels = rows.map((i) => ds.rows[i].label);
+    try { return { values, labels, rows, box: boxSummary(values) }; } catch { return null; }
+  }
+
+  /** 1つの項目の全体（除いた行は入れない。includeExcluded なら入れる） */
+  describe(includeExcluded = false): Describe | null {
     if (this.kind !== 'describe' || !this.ready || !this.dataset) return null;
-    const v = findVariable(this.dataset, this.x)!;
-    const rows = this.dataset.rows.filter((r) => isNumeric(r.cells[v.index]));
-    const values = rows.map((r) => toNumber(r.cells[v.index])), labels = rows.map((r) => r.label);
-    try { return { values, labels, box: boxSummary(values) }; } catch { return null; }
+    return this.summarize(this.usableRows(includeExcluded));
+  }
+
+  /** グループごとの統計（グループ分けしていなければ null） */
+  groups(includeExcluded = false): GroupStat[] | null {
+    if (!this.grouped || !this.ready) return null;
+    const ds = this.dataset!, t = findText(ds, this.group)!;
+    const by = new Map<string, number[]>();
+    for (const i of this.usableRows(includeExcluded)) {
+      const g = (ds.rows[i].cells[t.index] ?? '').trim() || '（空欄）';
+      by.set(g, [...(by.get(g) ?? []), i]);
+    }
+    return [...by.keys()].sort((a, b) => a.localeCompare(b, 'ja'))
+      .map((name) => ({ name, ...this.summarize(by.get(name)!) } as GroupStat))
+      .filter((g) => g.box);
+  }
+
+  /** グループ別のとき、平均値・中央値がいちばん高いグループ（includeExcluded なら、除く前のデータで） */
+  topGroups(includeExcluded = false): { mean: string; median: string } | null {
+    const gs = this.groups(includeExcluded);
+    if (!gs?.length) return null;
+    const top = (f: (g: GroupStat) => number) => gs.reduce((a, b) => (f(b) > f(a) ? b : a)).name;
+    return { mean: top((g) => g.box.mean), median: top((g) => g.box.median) };
   }
 
   /** 読み込んでいるのがサンプル（公開データ）か。自分のデータの名前（生徒名など）は保存JSONに入れないために使う */
@@ -144,14 +210,23 @@ export class AnalysisSession {
     return !!this.dataName && Object.values(SAMPLES).some((s) => s.fileName === this.dataName);
   }
 
-  /** データの i 番目を記録するときの呼び名。サンプルなら市の名前、自分のデータなら「N行目」 */
-  keyOf(i: number, d = this.describe()): string {
-    return this.isSampleData && d?.labels[i] ? d.labels[i] : `${i + 1}行目`;
+  /** データの i 行目（0始まり）を記録するときの呼び名。サンプルなら市の名前・生徒番号、自分のデータなら「N行目」 */
+  keyOf(row: number): string {
+    const label = this.dataset?.rows[row]?.label;
+    return this.isSampleData && label ? label : `${row + 1}行目`;
+  }
+
+  /** 外れ値の行（0始まり）。グループ別ならグループごとの箱ひげ図での外れ値。除いた行も含めて判定する */
+  outlierRows(): number[] {
+    const gs = this.groups(true);
+    if (gs) return gs.flatMap((g) => g.box.outliers.map((i) => g.rows[i]));
+    const d = this.describe(true);
+    return d ? d.box.outliers.map((i) => d.rows[i]) : [];
   }
 
   /** 外れ値の呼び名（keyOf と同じ決まり） */
-  outlierNames(d = this.describe()): string[] {
-    return d ? d.box.outliers.map((i) => this.keyOf(i, d)) : [];
+  outlierNames(): string[] {
+    return this.outlierRows().map((r) => this.keyOf(r));
   }
 
   /** 階級の幅を変えた（describe の手順3） */
@@ -163,7 +238,9 @@ export class AnalysisSession {
 
   predict(p: Prediction): void {
     if (!this.ready || this.mode === 'free') return;
-    if (this.kind === 'describe' && !this.binChanged && this.onScenarioTarget && !this.scenario?.completed) return;
+    const s = this.scenarioDef;
+    if (s?.kind === 'describe' && !s.group && !this.binChanged && this.onScenarioTarget && !this.scenario?.completed) return;
+    if (this.grouped && !this.groups()?.some((g) => g.name === p)) return;
     this.prediction = p;
     this.push('predict', { x: this.x, y: this.y, prediction: p });
   }
@@ -172,7 +249,7 @@ export class AnalysisSession {
   get onScenarioTarget(): boolean {
     const s = this.scenarioDef;
     if (!s) return false;
-    return s.kind === 'describe' ? this.x === s.x : this.x === s.x && this.y === s.y;
+    return s.kind === 'describe' ? this.x === s.x && (this.group ?? undefined) === s.group : this.x === s.x && this.y === s.y;
   }
 
   /** 答えを確かめる（シナリオでは、予想を選んだ後だけ） */
@@ -183,7 +260,8 @@ export class AnalysisSession {
     this.revealed = true;
     if (this.scenario && !this.scenario.completed && this.onScenarioTarget) this.scenario.prediction = this.prediction;
     this.record();
-    const extra = 'r' in res ? { r: round(res.r) } : { mean: round(res.box.mean), median: round(res.box.median) };
+    const top = this.topGroups();
+    const extra = 'r' in res ? { r: round(res.r) } : top ? { group: this.group, topMean: top.mean, topMedian: top.median } : { mean: round(res.box.mean), median: round(res.box.median) };
     this.push('reveal', { x: this.x, y: this.y, prediction: this.prediction, ...extra });
     return res;
   }
@@ -199,6 +277,23 @@ export class AnalysisSession {
     return true;
   }
 
+  /** 行を計算から除く／戻す（呼び名で指定） */
+  setExcluded(name: string, on: boolean): void {
+    if (this.kind !== 'describe') return;
+    const has = this.excluded.includes(name);
+    if (on === has) return;
+    this.excluded = on ? [...this.excluded, name] : this.excluded.filter((n) => n !== name);
+    this.push('exclude', { name, on });
+  }
+
+  /** 見つけた外れ値を、計算から除くか・入れたままにするかを決める */
+  decide(d: Decision): void {
+    if (this.kind !== 'describe' || !this.found.length) return;
+    for (const n of this.found) this.setExcluded(n, d === 'exclude');
+    this.decision = d;
+    this.push('decide', { decision: d, names: [...this.found] });
+  }
+
   /** 自由モードでは、選んだらすぐ記録する（UIから呼ぶ） */
   recordFree(): void {
     if (this.mode === 'free') this.record();
@@ -207,10 +302,10 @@ export class AnalysisSession {
   private record(): void {
     if (this.kind === 'describe') {
       const d = this.describe();
-      if (!d || this.explored.some((e) => e.kind === 'describe' && e.x === this.x)) return;
+      if (!d || this.explored.some((e) => e.kind === 'describe' && e.x === this.x && (e.group ?? null) === this.group)) return;
       this.explored.push({
-        kind: 'describe', x: this.x!, n: d.box.n, mean: round(d.box.mean), median: round(d.box.median), sd: round(d.box.sd),
-        outliers: this.outlierNames(d), prediction: this.mode === 'free' ? null : this.prediction,
+        kind: 'describe', x: this.x!, group: this.group, excluded: this.excluded.length, n: d.box.n, mean: round(d.box.mean), median: round(d.box.median), sd: round(d.box.sd),
+        outliers: this.outlierNames(), prediction: this.mode === 'free' ? null : this.prediction,
       });
     } else {
       const c = this.correlation();
@@ -223,6 +318,7 @@ export class AnalysisSession {
   predictionCorrect(): boolean | null {
     if (!this.prediction || !this.revealed) return null;
     if (this.kind === 'describe') {
+      if (this.grouped) return null;   // どのグループがいちばんかは、平均値と中央値で答えが分かれることがある
       const d = this.describe();
       return d ? compareMeanMedian(d.box) === this.prediction : null;
     }
@@ -237,12 +333,18 @@ export class AnalysisSession {
     if (this.scenario.completed) return s.steps.length;
     if (!this.dataName || this.dataName !== SAMPLES[s.sample]?.fileName) return 0;
     if (!this.onScenarioTarget) return 1;
+    const total = this.dataset ? this.outlierNames().length : this.savedOutlierCount;
+    const found = this.dataset ? this.outlierNames().filter((n) => this.found.includes(n)).length : this.found.length;
+    if (s.kind === 'describe' && s.group) {
+      if (!this.prediction || !this.revealed) return 2;
+      if (!total || found < total) return 3;
+      if (!this.decision) return 4;
+      return 5;
+    }
     if (s.kind === 'describe') {
       if (!this.binChanged) return 2;
       if (!this.prediction || !this.revealed) return 3;
       // 外れ値は全部見つける。データが無い（読込直後）ときは保存時の記録を信じる
-      const total = this.dataset ? this.outlierNames().length : this.savedOutlierCount;
-      const found = this.dataset ? this.outlierNames().filter((n) => this.found.includes(n)).length : this.found.length;
       if (!total || found < total) return 4;
       return 5;
     }
@@ -273,7 +375,7 @@ export class AnalysisSession {
         ? { ...this.scenario, title: s.title, kind: s.kind, step: Math.min(this.currentStep(), s.steps.length), total: s.steps.length }
         : null,
       data: { fileName: this.dataName },
-      current: { x: this.x, y: this.y, prediction: this.prediction, revealed: this.revealed, binChanged: this.binChanged, found: [...this.found],
+      current: { x: this.x, y: this.y, group: this.group, excluded: [...this.excluded], decision: this.decision, prediction: this.prediction, revealed: this.revealed, binChanged: this.binChanged, found: [...this.found],
         outlierCount: this.dataset ? this.outlierNames().length : this.savedOutlierCount },
       explored: this.explored.map((e) => ({ ...e })),
       seq: this.seq,
@@ -297,6 +399,9 @@ export class AnalysisSession {
     const cur = data.current ?? {};
     this.x = cur.x ?? null;
     this.y = this.kind === 'describe' ? null : cur.y ?? null;
+    this.group = this.kind === 'describe' ? cur.group ?? null : null;
+    this.excluded = Array.isArray(cur.excluded) ? cur.excluded.map(String) : [];
+    this.decision = cur.decision === 'exclude' || cur.decision === 'keep' ? cur.decision : null;
     this.prediction = cur.prediction ?? null;
     this.revealed = !!cur.revealed;
     this.binChanged = !!cur.binChanged;

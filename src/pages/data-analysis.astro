@@ -5,7 +5,7 @@ import Layout from '../layouts/Layout.astro';
 import '../styles/data-analysis.css';
 ---
 
-<Layout title="データ分析" description="統計センターの教育用標準データセット（SSDSE）などを使って、ヒストグラム・箱ひげ図・散布図・相関係数でデータを調べられます。データは端末の中だけで処理されます。">
+<Layout title="データ分析" description="統計センターの教育用標準データセット（SSDSE）などを使って、ヒストグラム・箱ひげ図（グループ別も）・散布図・相関係数でデータを調べられます。架空のテストの点数データもあります。データは端末の中だけで処理されます。">
   <div class="da-page">
     <aside class="da-side da-card" id="da-side">
       <h2>シナリオ</h2>
@@ -25,12 +25,13 @@ import '../styles/data-analysis.css';
         <div class="da-wide">
           <span class="da-label">データ</span>
           <div class="da-row">
-            <button class="da-btn da-btn-primary" type="button" id="da-load-sample"></button>
+            <span class="da-row" id="da-samples"></span>
             <span class="da-btn da-file">CSVを選ぶ<input type="file" id="da-file" accept=".csv,text/csv" aria-label="CSVファイルを選ぶ"></span>
           </div>
         </div>
         <div id="da-x-wrap"><label class="da-label" for="da-x" id="da-x-label">横軸</label><select class="da-select" id="da-x" disabled></select></div>
         <div id="da-y-wrap"><label class="da-label" for="da-y">縦軸</label><select class="da-select" id="da-y" disabled></select></div>
+        <div id="da-g-wrap" hidden><label class="da-label" for="da-g">グループ</label><select class="da-select" id="da-g" disabled><option value="">なし</option></select></div>
         <p class="da-note da-wide" id="da-data-note" role="status">まだデータが読み込まれていません。</p>
         <p class="da-note da-wide" id="da-credit" hidden></p>
       </section>

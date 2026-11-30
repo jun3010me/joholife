@@ -25,6 +25,15 @@ export const SAMPLES: Record<string, Sample> = {
     // 県庁所在市ごとの「2人以上の世帯の1世帯あたり年間支出金額」。世帯人員だけは人数
     unitOf: (name) => (name === '世帯人員' ? '人' : '円'),
   },
+  'test-scores': {
+    id: 'test-scores',
+    title: 'テストの点数（架空）',
+    path: '/data/sample/test-scores.csv',
+    fileName: 'test-scores.csv',
+    credit: '架空のデータです（じょうほうらいふ作成）。実在の学校・生徒の成績ではありません',
+    creditUrl: '',
+    unitOf: (name) => (name === '点数' ? '点' : ''),
+  },
 };
 
 export interface ScenarioStep {
@@ -42,6 +51,8 @@ export interface DescribeScenario {
   sample: string;
   /** シナリオで調べる項目 */
   x: string;
+  /** グループ分けに使う文字の列（あるときは、グループごとの箱ひげ図で比べる流れになる） */
+  group?: string;
   steps: ScenarioStep[];
   /** 完了後に出す「もう一歩」 */
   extra: { x: string; text: string };
@@ -106,6 +117,27 @@ export const SCENARIOS: Record<string, Scenario> = {
       text: '余裕があれば：カレーに使う「カレールウ」と「じゃがいも」。関係はありそう？予想してから調べてみよう。',
     },
   },
+  'groups-test': {
+    kind: 'describe',
+    id: 'groups-test',
+    title: '③どのクラスがいちばんよくできた？',
+    description: 'ある学校の定期考査の点数（架空のデータ）を、クラスごとの箱ひげ図で比べてみます。',
+    sample: 'test-scores',
+    x: '点数',
+    group: 'クラス',
+    steps: [
+      { title: 'テストの点数を読み込む', hint: '「テストの点数（架空）を読み込む」を押す。' },
+      { title: 'クラスごとの箱ひげ図を並べる', hint: '調べる項目に「点数」、グループに「クラス」を選ぶ。' },
+      { title: 'いちばんよくできたクラスを予想して、確かめる', hint: '箱ひげ図を見て予想してから、平均値と中央値で確かめる。' },
+      { title: '外れ値の生徒の備考を確かめる', hint: 'ひげの外にある点をタップして、備考を読む。' },
+      { title: '外れ値を除くかどうか決めて、比べ直す', hint: '備考を読んで、計算に入れるかどうかを決める。' },
+      { title: 'わかったことを一文で書く', hint: '平均値・中央値と、外れ値をどう扱ったかを書く。' },
+    ],
+    extra: {
+      x: '点数',
+      text: '余裕があれば：グループを「なし」にして、学年全体のヒストグラムも見てみよう。クラスごとに見たときと、何が違って見える？',
+    },
+  },
 };
 
 export const SCENARIO_LIST = Object.values(SCENARIOS);
@@ -118,4 +150,7 @@ const yenText = (v: number) => Math.round(v).toLocaleString('ja-JP');
 export const describeTemplate = (x: string, mean: number, median: number, outliers: string[]): string =>
   `${x}の支出は、平均値（${yenText(mean)}円）が中央値（${yenText(median)}円）より${BLANK}。` +
   (outliers.length ? `${outliers.join('と')}は外れ値で、ほかの市より${BLANK}。` : '');
+export const groupTemplate = (topMean: string, topMedian: string, decision: 'exclude' | 'keep' | null): string =>
+  `平均値では${topMean}、中央値では${topMedian}がいちばん高かった。外れ値の生徒は${BLANK}ので、` +
+  (decision === 'exclude' ? `計算から除いた。除いて比べると、平均値でも${BLANK}がいちばん高くなった。` : `計算に入れたまま比べた。`);
 export const canFinishSentence = (s: string): boolean => s.trim().length >= 10 && !s.includes(BLANK);
