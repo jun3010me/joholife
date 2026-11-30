@@ -58,9 +58,13 @@
 .da-mid { font-size: clamp(1.5rem, 4vw, 2rem); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 details.da-card > summary { font-weight: 700; cursor: pointer; min-height: 32px; }
 .da-result { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.da-result.da-result-wide { grid-template-columns: minmax(0, 1fr); }
+.da-result-wide .da-predict { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 600px) { .da-result-wide .da-predict { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .da-predict { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0 8px; }
 .da-predict .da-btn { display: grid; justify-items: center; gap: 4px; font-size: .875rem; padding: 10px 6px; }
-.da-predict .da-btn.da-on { border-color: var(--da-blue); background: var(--da-blue-soft); font-weight: 700; }
+.da-predict-many { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.da-btn.da-on, .da-predict .da-btn.da-on { border-color: var(--da-blue); background: var(--da-blue-soft); font-weight: 700; }
 .da-predict svg { width: 44px; height: 30px; }
 .da-big { font-size: clamp(2.4rem, 7vw, 3.4rem); font-weight: 800; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .da-big small { font-size: .45em; }
@@ -73,6 +77,10 @@ details.da-card > summary { font-weight: 700; cursor: pointer; min-height: 32px;
 .da-table th { font-weight: 400; color: var(--da-sub); font-size: .8rem; }
 .da-text { width: 100%; min-height: 84px; border: 1px solid var(--da-line); border-radius: 10px; padding: 10px; background: #fff; font-size: 16px; color: var(--da-ink); resize: vertical; }
 .da-text.da-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; min-height: 140px; }
+.da-star { color: #ef7d1a; }
+.da-decide { margin-top: 10px; padding: 10px; border-radius: 10px; background: var(--da-soft); }
+.da-decide .da-row { margin-top: 6px; }
+.da-link { background: none; border: 0; padding: 0 2px; color: var(--da-blue); text-decoration: underline; cursor: pointer; font: inherit; min-height: 32px; }
 .da-clear { margin-top: 12px; background: var(--da-blue-soft); border-color: var(--da-blue); }
 .da-toast { font-size: .85rem; color: var(--da-blue); font-weight: 700; margin: 8px 0 0; }
 

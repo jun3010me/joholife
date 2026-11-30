@@ -1,12 +1,12 @@
 // データ分析：画面の操作。計算・判定・保存の決まりはすべて utils/data-analysis 側にある。
-// 調べ方は2種類：1つの項目（ヒストグラム・箱ひげ図）と、2つの項目（散布図・相関係数）。
-import { findVariable, pairColumns, readDataset, type Dataset, type Variable } from '../../utils/data-analysis/csv.ts';
+// 調べ方は2種類：1つの項目（ヒストグラム・箱ひげ図。グループ別の箱ひげ図も）と、2つの項目（散布図・相関係数）。
+import { findVariable, groupColumns, pairColumns, readDataset, type Dataset, type Variable } from '../../utils/data-analysis/csv.ts';
 import {
   binWidthOptions, compareMeanMedian, describe as describeStats, formatP, histogram, judgeCorrelation, modalBins, niceTicks, stars,
   type Bin, type CenterComparison,
 } from '../../utils/data-analysis/stats.ts';
-import { BLANK, SAMPLES, SCENARIO_LIST, canFinishSentence, describeTemplate, sentenceTemplate, type Kind } from '../../utils/data-analysis/scenarios.ts';
-import { AnalysisSession, type Prediction } from '../../utils/data-analysis/session.ts';
+import { BLANK, SAMPLES, SCENARIO_LIST, canFinishSentence, describeTemplate, groupTemplate, sentenceTemplate, type Kind, type Sample } from '../../utils/data-analysis/scenarios.ts';
+import { AnalysisSession, type GroupStat, type Prediction } from '../../utils/data-analysis/session.ts';
 
 const esc = (s: unknown) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -44,13 +44,14 @@ export function mountDataAnalysis(): void {
     binWidth: 0,
     binFor: '' as string,
   };
-  const sample = SAMPLES[SCENARIO_LIST[0].sample];
+  const sampleList = Object.values(SAMPLES);
+  const sampleByFile = (name: string | null) => sampleList.find((x) => x.fileName === name);
 
   // ---- シナリオの選択肢 ----
   sel('da-scenario').innerHTML =
     SCENARIO_LIST.map((s) => `<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('') +
     `<option value="${FREE.describe}">自由に分析する：1つの項目</option><option value="${FREE.correlation}">自由に分析する：2つの項目</option>`;
-  $('da-load-sample').textContent = `${sample.title}を読み込む`;
+  $('da-samples').innerHTML = sampleList.map((x) => `<button class="da-btn da-btn-primary" type="button" data-sample="${esc(x.id)}">${esc(x.title)}を読み込む</button>`).join('');
   const toast = (msg: string) => { $('da-toast').textContent = msg; };
   const setSentence = (v: string) => { ui.sentence = v; ($('da-sentence') as HTMLTextAreaElement).value = v; };
 
@@ -68,30 +69,36 @@ export function mountDataAnalysis(): void {
     $('da-data-note').textContent =
       `${ds.fileName}（${ds.encoding}）を読み込みました：${ds.rows.length}行・${ds.variables.length}個の数値の列` +
       (ds.dropped ? `。「全国」の${ds.dropped}行は分析から除きました。` : '。');
-    const credit = $('da-credit');
-    credit.hidden = !isSample;
-    if (isSample) credit.innerHTML = `${esc(sample.credit)}（<a href="${esc(sample.creditUrl)}" target="_blank" rel="noopener noreferrer">${esc(sample.creditUrl)}</a>）。単位や項目の定義は、同じページの「SSDSEの解説」を参照してください。`;
+    const credit = $('da-credit'), smp = isSample ? sampleByFile(ds.fileName) : undefined;
+    credit.hidden = !smp;
+    if (smp) credit.innerHTML = smp.creditUrl
+      ? `${esc(smp.credit)}（<a href="${esc(smp.creditUrl)}" target="_blank" rel="noopener noreferrer">${esc(smp.creditUrl)}</a>）。単位や項目の定義は、同じページの「SSDSEの解説」を参照してください。`
+      : `${esc(smp.credit)}。`;
     render();
   }
 
-  async function loadSample() {
+  async function loadSample(smp: Sample) {
     try {
-      const res = await fetch(sample.path);
+      const res = await fetch(smp.path);
       if (!res.ok) throw new Error(String(res.status));
-      useDataset(readDataset(await res.arrayBuffer(), sample.fileName, { unitOf: sample.unitOf }), true);
+      useDataset(readDataset(await res.arrayBuffer(), smp.fileName, { unitOf: smp.unitOf }), true);
     } catch {
       $('da-data-note').textContent = 'サンプルデータを読み込めませんでした。通信の状態を確かめて、もう一度押してください。';
     }
   }
 
-  $('da-load-sample').addEventListener('click', loadSample);
+  $('da-samples').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-sample]');
+    const smp = b && SAMPLES[b.dataset.sample ?? ''];
+    if (smp) loadSample(smp);
+  });
   $<HTMLInputElement>('da-file').addEventListener('change', async (e) => {
     const input = e.target as HTMLInputElement, f = input.files?.[0];
     input.value = '';
     if (!f) return;
     try {
-      const isSample = f.name === sample.fileName;
-      useDataset(readDataset(await f.arrayBuffer(), f.name, isSample ? { unitOf: sample.unitOf } : {}), isSample);
+      const smp = sampleByFile(f.name);
+      useDataset(readDataset(await f.arrayBuffer(), f.name, smp ? { unitOf: smp.unitOf } : {}), !!smp);
     } catch (err) {
       $('da-data-note').textContent = `このファイルは読み込めませんでした（${err instanceof Error ? err.message : 'CSV形式か確かめてください'}）。`;
     }
@@ -103,6 +110,9 @@ export function mountDataAnalysis(): void {
     const html = '<option value="">選んでください</option>' +
       [...groups].map(([g, names]) => `<optgroup label="${esc(g)}">${names.map((n) => `<option>${esc(n)}</option>`).join('')}</optgroup>`).join('');
     for (const id of ['da-x', 'da-y']) { sel(id).innerHTML = html; sel(id).disabled = false; }
+    const gcols = groupColumns(ds);
+    sel('da-g').innerHTML = '<option value="">なし</option>' + gcols.map((t) => `<option>${esc(t.name)}</option>`).join('');
+    sel('da-g').disabled = !gcols.length;
   }
 
   const onAxis = () => {
@@ -113,6 +123,12 @@ export function mountDataAnalysis(): void {
   };
   $('da-x').addEventListener('change', onAxis);
   $('da-y').addEventListener('change', onAxis);
+  $('da-g').addEventListener('change', () => {
+    session.setGroup(sel('da-g').value || null);
+    session.recordFree();
+    ui.tapped = null;
+    render();
+  });
   $('da-bin').addEventListener('change', () => {
     ui.binWidth = Number(sel('da-bin').value);
     session.changeBin(ui.binWidth);
@@ -141,7 +157,10 @@ export function mountDataAnalysis(): void {
   $('da-sentence').addEventListener('input', (e) => { ui.sentence = (e.target as HTMLTextAreaElement).value; renderPanels(); });
   $('da-template').addEventListener('click', () => {
     if (!session.x) return;
-    if (session.kind === 'describe') {
+    // 一文の前半は「除く前」の比較。除いた後にどう変わったかは、生徒が空欄に書く
+    const top = session.topGroups(true);
+    if (top) setSentence(groupTemplate(top.mean, top.median, session.decision));
+    else if (session.kind === 'describe') {
       const d = session.describe();
       if (d) setSentence(describeTemplate(session.x, d.box.mean, d.box.median, session.found));
     } else {
@@ -158,7 +177,15 @@ export function mountDataAnalysis(): void {
     sel('da-x').value = ex.x;
     if ('y' in ex) sel('da-y').value = ex.y;
     onAxis();
+    if (session.scenarioDef?.kind === 'describe' && session.scenarioDef.group) { session.setGroup(null); render(); }
     $('da-fig').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  $('da-r').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-decide],[data-restore]');
+    if (!b) return;
+    if (b.dataset.decide) session.decide(b.dataset.decide as 'exclude' | 'keep');
+    else if (b.dataset.restore) session.setExcluded(b.dataset.restore, false);
+    render();
   });
   $('da-stepbar').addEventListener('click', () => {
     const open = $('da-side').classList.toggle('da-open');
@@ -199,7 +226,8 @@ export function mountDataAnalysis(): void {
     $('da-credit').hidden = true;
     ui.waitingFile = session.dataName;
     toast(`${f.name} を読み込みました。`);
-    if (session.dataName === sample.fileName) await loadSample();
+    const smp = sampleByFile(session.dataName);
+    if (smp) await loadSample(smp);
     else {
       if (session.dataName) $('da-data-note').textContent = `続きをするには、保存したときと同じデータ（${session.dataName}）を「CSVを選ぶ」で読み込み直してください。`;
       render();
@@ -224,30 +252,38 @@ export function mountDataAnalysis(): void {
   // ---- 表示：操作と結果 ----
   function renderPanels() {
     const kind = session.kind, free = session.mode === 'free', ready = session.ready, ds = session.dataset;
-    $('da-x-label').textContent = kind === 'describe' ? '調べる品目' : '横軸';
+    $('da-x-label').textContent = kind === 'describe' ? '調べる項目' : '横軸';
     $('da-y-wrap').hidden = kind === 'describe';
-    $('da-x-wrap').classList.toggle('da-wide', kind === 'describe');
-    if (ds) { sel('da-x').value = session.x ?? ''; sel('da-y').value = session.y ?? ''; }
+    $('da-g-wrap').hidden = kind !== 'describe';
+    if (ds) { sel('da-x').value = session.x ?? ''; sel('da-y').value = session.y ?? ''; sel('da-g').value = session.group ?? ''; }
+    const gs = session.groups();
 
     // 予想
     $('da-predict-box').hidden = free;
-    $('da-predict-title').textContent = kind === 'describe' ? '平均値と中央値、どちらが大きい？' : 'どんな関係がありそう？';
-    $('da-predict-note').textContent = kind === 'describe' ? 'ヒストグラムの形を見て、予想を選んでください。' : '散布図の点の並び方を見て、予想を選んでください。';
+    $('da-predict-title').textContent = gs ? `いちばん高い${session.group}は？` : kind === 'describe' ? '平均値と中央値、どちらが大きい？' : 'どんな関係がありそう？';
+    $('da-predict-note').textContent = gs ? `${session.group}ごとの箱ひげ図を見て、予想を選んでください。`
+      : kind === 'describe' ? 'ヒストグラムの形を見て、予想を選んでください。' : '散布図の点の並び方を見て、予想を選んでください。';
     $('da-reveal').textContent = kind === 'describe' ? '平均値と中央値を確かめる' : '相関係数を確かめる';
-    const s = session.scenarioDef, waitBin = kind === 'describe' && s && !session.scenario?.completed && session.onScenarioTarget && !session.binChanged;
+    const s = session.scenarioDef;
+    const waitBin = s?.kind === 'describe' && !s.group && !session.scenario?.completed && session.onScenarioTarget && !session.binChanged;
     const canPredict = ready && !waitBin;
-    $('da-predict').innerHTML = PREDICTIONS[kind].map((p) =>
+    const choices = gs ? gs.map((g) => ({ id: g.name, label: g.name, icon: '' })) : PREDICTIONS[kind];
+    $('da-predict').classList.toggle('da-predict-many', !!gs && gs.length > 3);
+    $('da-predict').innerHTML = choices.map((p) =>
       `<button type="button" class="da-btn${session.prediction === p.id ? ' da-on' : ''}" data-p="${p.id}" aria-pressed="${session.prediction === p.id}" ${canPredict ? '' : 'disabled'}>${p.icon ? `<svg viewBox="0 0 44 30" aria-hidden="true">${p.icon}</svg>` : ''}${p.label}</button>`).join('');
     $<HTMLButtonElement>('da-reveal').disabled = !(ready && session.prediction) || session.revealed;
 
     const show = ready && (free || session.revealed);
     const correct = session.predictionCorrect();
     const cmp = free || correct === null ? '' : correct ? '<p class="da-note">予想どおりでした。</p>' : '<p class="da-note">予想と違いました。グラフをもう一度見てみよう。</p>';
-    $('da-result-title').textContent = kind === 'describe' ? '代表値と散布度' : '相関係数';
+    $('da-result-title').textContent = gs ? `${session.group}ごとの代表値と散布度` : kind === 'describe' ? '代表値と散布度' : '相関係数';
+    // グループ別は表の列が多いので、予想と結果を縦に並べて横幅いっぱいに使う
+    document.querySelector('.da-result')?.classList.toggle('da-result-wide', !!gs);
     $('da-stat-box').hidden = true;
-    $('da-freq-box').hidden = kind !== 'describe' || !ready;
+    $('da-freq-box').hidden = kind !== 'describe' || !ready || !!gs;
 
-    if (kind === 'describe') renderDescribeResult(show, cmp);
+    if (gs) renderGroupResult(gs, show);
+    else if (kind === 'describe') renderDescribeResult(show, cmp);
     else if (show && ds) {
       const c = session.correlation();
       if (c) {
@@ -268,8 +304,8 @@ export function mountDataAnalysis(): void {
     // 一文
     const cur = session.currentStep(), done = !!session.scenario?.completed, lastStep = (s?.steps.length ?? 0) - 1;
     $('da-write-box').hidden = free || cur < lastStep;
-    ($('da-sentence') as HTMLTextAreaElement).placeholder = kind === 'describe'
-      ? '例：〇〇の支出は、平均値が中央値より△△。□□市は外れ値で…' : '例：〇〇の支出が多い市ほど、△△の支出も多い傾向がある。';
+    ($('da-sentence') as HTMLTextAreaElement).placeholder = gs ? '例：平均値では〇組、中央値では△組がいちばん高かった。外れ値の生徒は…'
+      : kind === 'describe' ? '例：〇〇の支出は、平均値が中央値より△△。□□市は外れ値で…' : '例：〇〇の支出が多い市ほど、△△の支出も多い傾向がある。';
     ($('da-sentence') as HTMLTextAreaElement).readOnly = done;
     $<HTMLButtonElement>('da-template').disabled = done || !session.revealed;
     $<HTMLButtonElement>('da-finish').disabled = done || !canFinishSentence(ui.sentence) || cur !== lastStep;
@@ -292,7 +328,7 @@ export function mountDataAnalysis(): void {
       bins.map((x) => `<tr><td>${num(x.from)} 以上 ${num(x.to)} 未満</td><td>${x.count}</td><td>${(x.count / b.n).toFixed(2)}</td></tr>`).join('') +
       `<tr><td>計</td><td>${b.n}</td><td>1.00</td></tr>`;
     if (!show) { $('da-r').innerHTML = '<p class="da-note">予想を選ぶと、ここで確かめられます。</p>'; return; }
-    const names = session.outlierNames(d);
+    const names = session.outlierNames();
     const foundHtml = names.length
       ? `<p class="da-note" style="margin-top:8px">外れ値：${names.map((n) => session.found.includes(n) ? `<b>${esc(n)}</b> ✓` : '？').join('／')}` +
         (names.length > session.found.filter((n) => names.includes(n)).length ? '（箱ひげ図の点をタップして見つけよう）' : '') + '</p>'
@@ -303,11 +339,40 @@ export function mountDataAnalysis(): void {
     const big = (x: number) => `${num(Math.abs(x) >= 100 ? Math.round(x) : +x.toFixed(2))}<small>${esc(u)}</small>`;
     $('da-r').innerHTML =
       `<div class="da-pair"><div><span class="da-note">平均値</span><div class="da-mid">${big(b.mean)}</div></div><div><span class="da-note">中央値</span><div class="da-mid">${big(b.median)}</div></div></div>` +
-      `<p class="da-verdict">${CENTER_TEXT[compareMeanMedian(b)]}</p>${cmp}${foundHtml}` +
+      `<p class="da-verdict">${CENTER_TEXT[compareMeanMedian(b)]}</p>${cmp}${foundHtml}${session.mode === 'free' ? decisionHtml() : ''}` +
       '<div class="da-scroll" style="margin-top:8px"><table class="da-table da-kv">' +
       row('データ数', String(b.n)) + row('標準偏差', f(b.sd)) + row('最小値', f(b.min)) + row('第1四分位数', f(b.q1)) +
       row('第3四分位数', f(b.q3)) + row('最大値', f(b.max)) + row('四分位範囲', f(b.iqr)) + row('最も度数が多い階級', modal) +
       '</table></div><p class="da-note" style="margin-top:6px">標準偏差はSTDEV.P、四分位数はQUARTILE.INCと同じ求め方です。金額はほとんど同じ値にならないので、最頻値のかわりに度数が最も多い階級を示しています。</p>';
+  }
+
+  /** 外れ値を除くかどうかのボタンと、いま除いている行 */
+  function decisionHtml(): string {
+    const names = session.outlierNames(), found = session.found.filter((n) => names.includes(n));
+    let h = '';
+    if (found.length) h += `<div class="da-decide"><p class="da-note">見つけた外れ値（${esc(found.join('、'))}）を、計算に入れますか？</p><div class="da-row">` +
+      `<button type="button" class="da-btn${session.decision === 'exclude' ? ' da-on' : ''}" data-decide="exclude">除いて計算する</button>` +
+      `<button type="button" class="da-btn${session.decision === 'keep' ? ' da-on' : ''}" data-decide="keep">入れたまま計算する</button></div></div>`;
+    if (session.excluded.length) h += `<p class="da-note" style="margin-top:6px">計算から除いている行：${session.excluded.map((n) => `<b>${esc(n)}</b> <button type="button" class="da-link" data-restore="${esc(n)}">戻す</button>`).join('、')}</p>`;
+    return h;
+  }
+
+  function renderGroupResult(gs: GroupStat[], show: boolean) {
+    if (!show) { $('da-r').innerHTML = '<p class="da-note">予想を選ぶと、ここで確かめられます。</p>'; return; }
+    const ds = session.dataset!, u = findVariable(ds, session.x)!.unit, top = session.topGroups()!;
+    const f = (x: number) => num(+x.toFixed(2));
+    const star = (g: GroupStat, k: 'mean' | 'median') => (top[k] === g.name ? ' <span class="da-star" title="いちばん高い">★</span>' : '');
+    const names = session.outlierNames();
+    const foundHtml = names.length
+      ? `<p class="da-note" style="margin-top:8px">外れ値：${names.map((n) => session.found.includes(n) ? `<b>${esc(n)}</b> ✓` : '？').join('／')}` +
+        (names.length > session.found.filter((n) => names.includes(n)).length ? '（箱ひげ図の点をタップして、備考を確かめよう）' : '') + '</p>'
+      : '<p class="da-note" style="margin-top:8px">外れ値はありません。</p>';
+    const pred = session.prediction && session.mode === 'scenario' ? `<p class="da-note">あなたの予想：${esc(session.prediction)}</p>` : '';
+    $('da-r').innerHTML =
+      `<p class="da-verdict">平均値では${esc(top.mean)}、中央値では${esc(top.median)}がいちばん高い</p>${pred}` +
+      `<div class="da-scroll" style="margin-top:8px"><table class="da-table"><tr><th>${esc(session.group)}</th><th>人数</th><th>平均値</th><th>中央値</th><th>標準偏差</th><th>最小値</th><th>最大値</th></tr>` +
+      gs.map((g) => `<tr><td>${esc(g.name)}</td><td>${g.box.n}</td><td>${f(g.box.mean)}${star(g, 'mean')}</td><td>${f(g.box.median)}${star(g, 'median')}</td><td>${f(g.box.sd)}</td><td>${f(g.box.min)}</td><td>${f(g.box.max)}</td></tr>`).join('') +
+      `</table></div><p class="da-note" style="margin-top:6px">単位：${esc(u || 'なし')}。★はいちばん高い値。</p>${foundHtml}${decisionHtml()}`;
   }
 
   function renderHistory() {
@@ -316,7 +381,7 @@ export function mountDataAnalysis(): void {
     $('da-hist-box').hidden = !session.explored.length;
     let h = '';
     if (desc.length) h += '<table class="da-table" style="margin-bottom:10px"><tr><th>品目</th><th>平均値</th><th>中央値</th><th>標準偏差</th><th>外れ値</th></tr>' +
-      desc.map((e) => `<tr><td>${esc(e.x)}</td><td>${num(+e.mean.toFixed(2))}</td><td>${num(+e.median.toFixed(2))}</td><td>${num(+e.sd.toFixed(2))}</td><td style="text-align:left">${esc(e.outliers.join('、') || 'なし')}</td></tr>`).join('') + '</table>';
+      desc.map((e) => `<tr><td>${esc(e.x)}${e.group ? `（${esc(e.group)}別）` : ''}${e.excluded ? `<br><small>${e.excluded}件除外</small>` : ''}</td><td>${num(+e.mean.toFixed(2))}</td><td>${num(+e.median.toFixed(2))}</td><td>${num(+e.sd.toFixed(2))}</td><td style="text-align:left">${esc(e.outliers.join('、') || 'なし')}</td></tr>`).join('') + '</table>';
     if (corr.length) h += '<table class="da-table da-left-2"><tr><th>横軸</th><th>縦軸</th><th>相関係数</th><th>判定</th></tr>' +
       corr.map((e) => `<tr><td>${esc(e.x)}</td><td>${esc(e.y)}</td><td>${e.r.toFixed(2)}</td><td>${judgeCorrelation(e.r)}</td></tr>`).join('') + '</table>';
     $('da-hist').innerHTML = h;
@@ -336,7 +401,7 @@ export function mountDataAnalysis(): void {
     const svg = $('da-plot') as unknown as SVGSVGElement, fig = $('da-fig'), empty = $('da-empty'), tip = $('da-tip');
     tip.hidden = true;
     const ds = session.dataset, kind = session.kind;
-    $('da-bin-row').hidden = kind !== 'describe' || !session.ready;
+    $('da-bin-row').hidden = kind !== 'describe' || !session.ready || session.grouped;
     if (!ds || !session.ready) {
       svg.innerHTML = '';
       empty.hidden = false;
@@ -347,7 +412,9 @@ export function mountDataAnalysis(): void {
       return;
     }
     empty.hidden = true;
-    if (kind === 'describe') drawDescribe(svg, fig.clientWidth, fig.clientHeight, ds);
+    const gs = session.groups(true);
+    if (gs) drawGroups(svg, fig.clientWidth, fig.clientHeight, ds, gs);
+    else if (kind === 'describe') drawDescribe(svg, fig.clientWidth, fig.clientHeight, ds);
     else drawScatter(svg, fig.clientWidth, fig.clientHeight, ds);
   }
 
@@ -425,11 +492,7 @@ export function mountDataAnalysis(): void {
     s += `<rect x="${px(b.q1)}" y="${by - bh / 2}" width="${Math.max(1, px(b.q3) - px(b.q1))}" height="${bh}" fill="#e7f0fd" stroke="#1b2430" stroke-width="1.5"/>`;
     s += `<line x1="${px(b.median)}" x2="${px(b.median)}" y1="${by - bh / 2}" y2="${by + bh / 2}" stroke="#1b2430" stroke-width="2.5"/>`;
     if (showCenters) { const mx = px(b.mean); s += `<path d="M${mx - 5} ${by - 5} L${mx + 5} ${by + 5} M${mx + 5} ${by - 5} L${mx - 5} ${by + 5}" stroke="#c2410c" stroke-width="2"/>`; }
-    b.outliers.forEach((i) => {
-      const key = session.keyOf(i, d), got = session.found.includes(key), on = ui.tapped?.type === 'outlier' && ui.tapped.i === i;
-      s += `<circle cx="${px(d.values[i])}" cy="${by}" r="${on ? 7 : 6}" fill="${got || on ? '#ef7d1a' : '#fff'}" stroke="${got || on ? '#ef7d1a' : '#1b2430'}" stroke-width="2"/>`;
-    });
-    b.outliers.forEach((i) => { s += `<circle data-t="outlier" data-i="${i}" cx="${px(d.values[i])}" cy="${by}" r="16" fill="transparent" style="cursor:pointer"><title>${esc(d.labels[i])}</title></circle>`; });
+    s += outlierMarks(d.box.outliers.map((i) => ({ row: d.rows[i], value: d.values[i] })), px, by);
     // 横軸
     const tx = niceTicks(x0, x1, W < 520 ? 4 : 6).filter((t) => t >= x0 && t <= x1);
     tx.forEach((t) => { s += `<line x1="${px(t)}" x2="${px(t)}" y1="${H - B}" y2="${H - B + 5}" stroke="#94a3b8"/><text x="${px(t)}" y="${H - B + 20}" text-anchor="middle">${num(t)}</text>`; });
@@ -443,9 +506,73 @@ export function mountDataAnalysis(): void {
       const bin = bins[t.i];
       showTip(`<b>${num(bin.from)}${esc(v.unit)}以上 ${num(bin.to)}${esc(v.unit)}未満</b><br>度数 ${bin.count}`, px((bin.from + bin.to) / 2), py(bin.count), W);
     } else if (t?.type === 'outlier') {
-      showTip(`<b>${esc(d.labels[t.i] || `${t.i + 1}行目`)}</b>（外れ値）<br>${num(d.values[t.i])}${esc(v.unit)}`, px(d.values[t.i]), by, W);
+      const value = cellValue(t.i);
+      showTip(rowTip(t.i, value), px(value), by, W);
     }
     $('da-bin-note').textContent = `${bins.length}階級`;
+  }
+
+  /** データの row 行目の、調べている項目の値 */
+  const cellValue = (row: number) => {
+    const ds = session.dataset!, v = findVariable(ds, session.x)!;
+    return Number(String(ds.rows[row].cells[v.index]).replace(/,/g, ''));
+  };
+
+  /** 外れ値の点（見つけたものは塗る。除いたものは点線）と、指で押しやすい当たり判定 */
+  function outlierMarks(pts: { row: number; value: number }[], px: (v: number) => number, y: number): string {
+    let s = '';
+    for (const { row, value } of pts) {
+      const key = session.keyOf(row), got = session.found.includes(key), out = session.excluded.includes(key);
+      const on = ui.tapped?.type === 'outlier' && ui.tapped.i === row;
+      s += out
+        ? `<circle cx="${px(value)}" cy="${y}" r="6" fill="#fff" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3 2"/>`
+        : `<circle cx="${px(value)}" cy="${y}" r="${on ? 7 : 6}" fill="${got || on ? '#ef7d1a' : '#fff'}" stroke="${got || on ? '#ef7d1a' : '#1b2430'}" stroke-width="2"/>`;
+    }
+    for (const { row, value } of pts) s += `<circle data-t="outlier" data-i="${row}" cx="${px(value)}" cy="${y}" r="16" fill="transparent" style="cursor:pointer"><title>${esc(session.dataset!.rows[row].label)}</title></circle>`;
+    return s;
+  }
+
+  /** 点をタップしたときの吹き出し：名前・値と、ほかの文字の列（クラス・備考など） */
+  function rowTip(row: number, value: number): string {
+    const ds = session.dataset!, v = findVariable(ds, session.x)!, r = ds.rows[row];
+    const extra = ds.texts.filter((t) => t.index !== ds.labelIndex && (r.cells[t.index] ?? '').trim())
+      .map((t) => `${esc(t.name)}：${esc(r.cells[t.index].trim())}`).join('<br>');
+    const out = session.excluded.includes(session.keyOf(row)) ? '（計算から除いています）' : '（外れ値）';
+    return `<b>${esc(r.label || `${row + 1}行目`)}</b>${out}<br>${num(value)}${esc(v.unit)}${extra ? `<br>${extra}` : ''}`;
+  }
+
+  /** グループごとの箱ひげ図（同じ横軸に縦に並べる） */
+  function drawGroups(svg: SVGSVGElement, W: number, H: number, ds: Dataset, all: GroupStat[]) {
+    const v = findVariable(ds, session.x)!, now = session.groups() ?? [];
+    const showMean = session.mode === 'free' || session.revealed;
+    const L = 64, R = 18, T = 40, B = 46;
+    const lo = Math.min(...all.map((g) => g.box.min)), hi = Math.max(...all.map((g) => g.box.max));
+    const tx = niceTicks(lo, hi, W < 520 ? 4 : 5);
+    const x0 = tx[0], x1 = tx[tx.length - 1];
+    const px = (val: number) => L + ((val - x0) / (x1 - x0)) * (W - L - R);
+    const rh = Math.min(64, (H - T - B) / all.length), bh = Math.min(26, rh * 0.5);
+    let s = '';
+    tx.forEach((t) => { s += `<line x1="${px(t)}" x2="${px(t)}" y1="${T}" y2="${H - B}" stroke="#dde2e8" stroke-dasharray="2 4"/><text x="${px(t)}" y="${H - B + 20}" text-anchor="middle">${num(t)}</text>`; });
+    all.forEach((full, gi) => {
+      const g = now.find((x) => x.name === full.name) ?? full, b = g.box, cy = T + rh * gi + rh / 2;
+      s += `<text x="${L - 10}" y="${cy + 5}" text-anchor="end" class="da-axis">${esc(g.name)}</text>`;
+      s += `<line x1="${px(b.whiskerLow)}" x2="${px(b.q1)}" y1="${cy}" y2="${cy}" stroke="#1b2430" stroke-width="1.5"/><line x1="${px(b.q3)}" x2="${px(b.whiskerHigh)}" y1="${cy}" y2="${cy}" stroke="#1b2430" stroke-width="1.5"/>`;
+      for (const wv of [b.whiskerLow, b.whiskerHigh]) s += `<line x1="${px(wv)}" x2="${px(wv)}" y1="${cy - bh / 3}" y2="${cy + bh / 3}" stroke="#1b2430" stroke-width="1.5"/>`;
+      s += `<rect x="${px(b.q1)}" y="${cy - bh / 2}" width="${Math.max(1, px(b.q3) - px(b.q1))}" height="${bh}" fill="#e7f0fd" stroke="#1b2430" stroke-width="1.5"/>`;
+      s += `<line x1="${px(b.median)}" x2="${px(b.median)}" y1="${cy - bh / 2}" y2="${cy + bh / 2}" stroke="#1b2430" stroke-width="2.5"/>`;
+      if (showMean) { const mx = px(b.mean); s += `<path d="M${mx - 5} ${cy - 5} L${mx + 5} ${cy + 5} M${mx + 5} ${cy - 5} L${mx - 5} ${cy + 5}" stroke="#c2410c" stroke-width="2"/>`; }
+      // 外れ値は、除いた行も含めた判定で描く（除いた点は点線）
+      s += outlierMarks(full.box.outliers.map((i) => ({ row: full.rows[i], value: full.values[i] })), px, cy);
+    });
+    s += `<line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#94a3b8"/>`;
+    s += `<text class="da-axis" x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">${esc(v.name)}${unitText(v)} →</text>`;
+    s += `<text class="da-axis" x="8" y="20">${esc(session.group)}ごとの箱ひげ図${showMean ? '（×は平均値）' : ''}</text>`;
+    svg.innerHTML = s;
+    const t = ui.tapped;
+    if (t?.type === 'outlier') {
+      const gi = all.findIndex((g) => g.rows.includes(t.i));
+      if (gi >= 0) showTip(rowTip(t.i, cellValue(t.i)), px(cellValue(t.i)), T + rh * gi + rh / 2, W);
+    }
   }
 
   $('da-plot').addEventListener('click', (e) => {

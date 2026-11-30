@@ -14,6 +14,16 @@ export interface Variable {
   unit: string;
 }
 
+/** 文字の列（クラス・性別・備考など）。グループ分けや、点をタップしたときの表示に使う */
+export interface TextColumn {
+  index: number;
+  name: string;
+  /** 中身の種類の数（グループ分けに向くかの目安） */
+  distinct: number;
+  /** 空欄でない行の数 */
+  filled: number;
+}
+
 export interface DataRow {
   /** 点の名前（市・都道府県など） */
   label: string;
@@ -26,6 +36,10 @@ export interface Dataset {
   /** 項目名として使った行の番号（0始まり） */
   headerRow: number;
   variables: Variable[];
+  /** 文字の列（点の名前に使った列も含む） */
+  texts: TextColumn[];
+  /** 点の名前に使った列の番号（無ければ -1） */
+  labelIndex: number;
   rows: DataRow[];
   /** 「全国」として除いた行の数 */
   dropped: number;
@@ -108,8 +122,14 @@ export function buildDataset(rows: string[][], fileName: string, encoding: Datas
   });
   if (!variables.length) throw new Error('数値の列が見つかりません。');
 
+  const texts: TextColumn[] = textCols.map((index) => ({
+    index, name: names[index],
+    distinct: new Set(kept.map((r) => (r[index] ?? '').trim()).filter((v) => v !== '')).size,
+    filled: kept.filter((r) => (r[index] ?? '').trim() !== '').length,
+  }));
+
   return {
-    fileName, encoding, headerRow, variables,
+    fileName, encoding, headerRow, variables, texts, labelIndex,
     rows: kept.map((cells) => ({ label: labelIndex >= 0 ? (cells[labelIndex] ?? '').trim() : '', cells })),
     dropped: body.length - kept.length,
   };
@@ -133,3 +153,10 @@ export function pairColumns(ds: Dataset, x: Variable, y: Variable): { xs: number
   }
   return { xs, ys, labels };
 }
+
+/** グループ分けに使える文字の列（ほぼ全部の行に入っていて、中身が2〜12種類で、点の名前の列ではないもの） */
+export const groupColumns = (ds: Dataset): TextColumn[] =>
+  ds.texts.filter((t) => t.index !== ds.labelIndex && t.distinct >= 2 && t.distinct <= 12 && t.filled >= ds.rows.length * 0.8);
+
+export const findText = (ds: Dataset, name: string | null): TextColumn | undefined =>
+  name == null ? undefined : ds.texts.find((t) => t.name === name);
