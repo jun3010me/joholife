@@ -1,11 +1,11 @@
 ---
-// data-analysis.astro：データ分析（シナリオに沿って、散布図と相関係数でデータの関係を調べる）
+// data-analysis.astro：データ分析（シナリオに沿って、1つの項目の特徴や2つの項目の関係を調べる）
 // 読み込んだデータは端末の中だけで処理し、外部には送らない（成績やアンケートも扱えるようにするため）。
 import Layout from '../layouts/Layout.astro';
 import '../styles/data-analysis.css';
 ---
 
-<Layout title="データ分析" description="統計センターの教育用標準データセット（SSDSE）などを使って、散布図と相関係数でデータの関係を調べられます。データは端末の中だけで処理されます。">
+<Layout title="データ分析" description="統計センターの教育用標準データセット（SSDSE）などを使って、ヒストグラム・箱ひげ図・散布図・相関係数でデータを調べられます。データは端末の中だけで処理されます。">
   <div class="da-page">
     <aside class="da-side da-card" id="da-side">
       <h2>シナリオ</h2>
@@ -17,11 +17,11 @@ import '../styles/data-analysis.css';
     <div class="da-bench">
       <button class="da-stepbar" type="button" id="da-stepbar" aria-controls="da-side" aria-expanded="false"></button>
       <div>
-        <h1>データ分析：相関</h1>
+        <h1>データ分析</h1>
         <p class="da-lead">読み込んだデータはこの端末の中だけで処理され、外部には送信されません。</p>
       </div>
 
-      <section class="da-controls da-card" aria-label="データと軸">
+      <section class="da-controls da-card" aria-label="データと項目">
         <div class="da-wide">
           <span class="da-label">データ</span>
           <div class="da-row">
@@ -29,27 +29,32 @@ import '../styles/data-analysis.css';
             <span class="da-btn da-file">CSVを選ぶ<input type="file" id="da-file" accept=".csv,text/csv" aria-label="CSVファイルを選ぶ"></span>
           </div>
         </div>
-        <div><label class="da-label" for="da-x">横軸</label><select class="da-select" id="da-x" disabled></select></div>
-        <div><label class="da-label" for="da-y">縦軸</label><select class="da-select" id="da-y" disabled></select></div>
+        <div id="da-x-wrap"><label class="da-label" for="da-x" id="da-x-label">横軸</label><select class="da-select" id="da-x" disabled></select></div>
+        <div id="da-y-wrap"><label class="da-label" for="da-y">縦軸</label><select class="da-select" id="da-y" disabled></select></div>
         <p class="da-note da-wide" id="da-data-note" role="status">まだデータが読み込まれていません。</p>
         <p class="da-note da-wide" id="da-credit" hidden></p>
       </section>
 
       <div class="da-fig" id="da-fig">
-        <svg id="da-plot" role="img" aria-label="散布図"></svg>
+        <svg id="da-plot" role="img" aria-label="グラフ"></svg>
         <div class="da-empty" id="da-empty"></div>
         <div class="da-tip" id="da-tip" hidden></div>
+      </div>
+      <div class="da-binrow" id="da-bin-row" hidden>
+        <label class="da-label" for="da-bin">階級の幅</label>
+        <select class="da-select da-select-sm" id="da-bin"></select>
+        <span class="da-note" id="da-bin-note"></span>
       </div>
 
       <div class="da-result">
         <section class="da-card" id="da-predict-box">
-          <h3>どんな関係がありそう？</h3>
-          <p class="da-note">散布図の点の並び方を見て、予想を選んでください。</p>
+          <h3 id="da-predict-title">どんな関係がありそう？</h3>
+          <p class="da-note" id="da-predict-note"></p>
           <div class="da-predict" id="da-predict" role="group" aria-label="予想"></div>
-          <button class="da-btn da-btn-primary" type="button" id="da-reveal" disabled>相関係数を確かめる</button>
+          <button class="da-btn da-btn-primary" type="button" id="da-reveal" disabled></button>
         </section>
         <section class="da-card">
-          <h3>相関係数</h3>
+          <h3 id="da-result-title">相関係数</h3>
           <div id="da-r"></div>
         </section>
       </div>
@@ -60,9 +65,14 @@ import '../styles/data-analysis.css';
         <p class="da-note" style="margin-top:8px">標準偏差は母集団の標準偏差（ExcelのSTDEV.Pと同じ）です。</p>
       </section>
 
+      <details class="da-card" id="da-freq-box" hidden>
+        <summary>度数分布表</summary>
+        <div class="da-scroll" style="margin-top:8px"><table class="da-table" id="da-freq"></table></div>
+      </details>
+
       <section class="da-card" id="da-write-box" hidden>
         <h3>わかったことを一文で書こう</h3>
-        <textarea class="da-text" id="da-sentence" placeholder="例：〇〇の支出が多い市ほど、△△の支出も多い傾向がある。"></textarea>
+        <textarea class="da-text" id="da-sentence"></textarea>
         <div class="da-row" style="margin-top:8px">
           <button class="da-btn" type="button" id="da-template">ひな形を入れる</button>
           <button class="da-btn da-btn-primary" type="button" id="da-finish" disabled>書けた</button>
@@ -71,13 +81,13 @@ import '../styles/data-analysis.css';
       </section>
 
       <section class="da-card" id="da-hist-box" hidden>
-        <h3>調べた組み合わせ</h3>
-        <div class="da-scroll"><table class="da-table da-left-2" id="da-hist"></table></div>
+        <h3>調べた記録</h3>
+        <div class="da-scroll" id="da-hist"></div>
       </section>
 
       <section class="da-card">
         <h3>保存・読込</h3>
-        <p class="da-note">シナリオの進み具合・予想・書いた一文・調べた組み合わせをJSONファイルに保存します。読み込んだデータそのものは保存しません。</p>
+        <p class="da-note">シナリオの進み具合・予想・書いた一文・調べた記録をJSONファイルに保存します。読み込んだデータそのものは保存しません。</p>
         <div class="da-row" style="margin-top:10px">
           <button class="da-btn da-btn-primary" type="button" id="da-save">💾 保存</button>
           <button class="da-btn" type="button" id="da-open">📁 読込</button>

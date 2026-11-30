@@ -120,14 +120,15 @@ const playScenario = (w: AnalysisSession) => {
   w.predict('pos');
   assert.equal(w.currentStep(), 3);
   const c = w.reveal();
-  close(c!.r, 0.7126, 1e-4);
+  assert.ok(c && 'r' in c);
+  close(c.r, 0.7126, 1e-4);
   assert.equal(w.currentStep(), 4);
   assert.equal(w.finish('カップ麺の支出が多い市ほど、炭酸飲料の支出も（　　）傾向がある'), false);
   assert.equal(w.finish('カップ麺の支出が多い市ほど、炭酸飲料の支出も多い傾向がある（r = 0.71）。'), true);
 };
 
 test('シナリオを最初から最後まで進める', () => {
-  const w = new AnalysisSession();
+  const w = new AnalysisSession(undefined, 'corr-spending');
   assert.equal(w.currentStep(), 0);
   playScenario(w);
   assert.equal(w.currentStep(), 5);
@@ -136,7 +137,7 @@ test('シナリオを最初から最後まで進める', () => {
 });
 
 test('完了後に別の品目を選んでも、シナリオの進度は戻らない。組み合わせごとに予想→確かめる', () => {
-  const w = new AnalysisSession();
+  const w = new AnalysisSession(undefined, 'corr-spending');
   playScenario(w);
   w.setAxes('カレールウ', 'じゃがいも');
   assert.equal(w.currentStep(), 5, '完了のまま');
@@ -144,24 +145,27 @@ test('完了後に別の品目を選んでも、シナリオの進度は戻ら�
   assert.equal(w.reveal(), null);
   w.predict('pos');
   const c = w.reveal();
-  close(c!.r, 0.0384, 1e-4);
+  assert.ok(c && 'r' in c);
+  close(c.r, 0.0384, 1e-4);
   assert.equal(w.scenario?.prediction, 'pos', '主題の組み合わせの予想は上書きしない');
-  assert.deepEqual(w.explored.map((e) => [e.x, e.y, e.prediction]), [['カップ麺', '炭酸飲料', 'pos'], ['カレールウ', 'じゃがいも', 'pos']]);
+  assert.deepEqual(w.explored.map((e) => [e.x, e.kind === 'describe' ? null : e.y, e.prediction]), [['カップ麺', '炭酸飲料', 'pos'], ['カレールウ', 'じゃがいも', 'pos']]);
 });
 
 test('自由モードでは予想なしで確かめられ、シナリオの記録は持たない', () => {
-  const w = new AnalysisSession();
-  w.start('free');
+  const w = new AnalysisSession(undefined, 'corr-spending');
+  w.start('free', 'correlation');
   w.setDataset(loadC());
   w.setAxes('合いびき肉', '納豆');
   w.recordFree();
   assert.equal(w.currentStep(), -1);
   assert.equal(w.explored[0].prediction, null);
-  close(w.explored[0].r, -0.7536, 1e-4);
+  const e0 = w.explored[0];
+  assert.ok(e0.kind !== 'describe');
+  close(e0.r, -0.7536, 1e-4);
 });
 
 test('保存JSONの形：データ本体は入れず、進み具合・予想・一文・調べた組み合わせ・ログを入れる', () => {
-  const w = new AnalysisSession(() => new Date('2026-12-01T00:00:00Z'));
+  const w = new AnalysisSession(() => new Date('2026-12-01T00:00:00Z'), 'corr-spending');
   playScenario(w);
   const j = w.toJSON() as any;
   assert.equal(j.version, '1.0');
@@ -177,11 +181,11 @@ test('保存JSONの形：データ本体は入れず、進み具合・予想・�
 });
 
 test('保存→読込で状態が戻る（JSON文字列を経由）。データを読み込み直すと続きができる', () => {
-  const w = new AnalysisSession();
+  const w = new AnalysisSession(undefined, 'corr-spending');
   w.setDataset(loadC());
   w.setAxes('カップ麺', '炭酸飲料');
   w.predict('neg');
-  const r = new AnalysisSession();
+  const r = new AnalysisSession(undefined, 'corr-spending');
   r.load(JSON.parse(JSON.stringify(w.toJSON())));
   assert.equal(r.currentStep(), 3, 'データ本体がなくても、進み具合は戻る');
   assert.equal(r.prediction, 'neg');
