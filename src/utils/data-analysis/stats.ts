@@ -104,6 +104,92 @@ export const stars = (p: number): string => (p < 0.001 ? '***' : p < 0.01 ? '**'
 
 export const formatP = (p: number): string => (p < 0.0001 ? '< 0.0001' : p.toFixed(4));
 
+// ---- 1つの項目の特徴（代表値・散布度・箱ひげ図・度数分布） ----
+
+/** 分位数。ExcelのQUARTILE.INC・PERCENTILE.INCと同じ求め方（並べた値の間を直線で補う） */
+export function quantileInc(a: number[], q: number): number {
+  const s = [...a].sort((x, y) => x - y);
+  const h = (s.length - 1) * q, lo = Math.floor(h);
+  return lo + 1 < s.length ? s[lo] + (h - lo) * (s[lo + 1] - s[lo]) : s[lo];
+}
+export const median = (a: number[]): number => quantileInc(a, 0.5);
+
+export interface BoxSummary {
+  n: number;
+  mean: number;
+  /** 母集団の標準偏差（STDEV.P） */
+  sd: number;
+  min: number;
+  q1: number;
+  median: number;
+  q3: number;
+  max: number;
+  iqr: number;
+  /** 外れ値の境目（第1四分位数−1.5×四分位範囲、第3四分位数＋1.5×四分位範囲） */
+  lowerFence: number;
+  upperFence: number;
+  /** ひげの端（外れ値を除いた最小値・最大値） */
+  whiskerLow: number;
+  whiskerHigh: number;
+  /** 外れ値の位置（元の配列の番号） */
+  outliers: number[];
+}
+
+export function boxSummary(a: number[]): BoxSummary {
+  if (a.length < 2) throw new Error('データが2件以上必要です。');
+  const q1 = quantileInc(a, 0.25), q3 = quantileInc(a, 0.75), iqr = q3 - q1;
+  const lowerFence = q1 - 1.5 * iqr, upperFence = q3 + 1.5 * iqr;
+  const outliers = a.map((v, i) => (v < lowerFence || v > upperFence ? i : -1)).filter((i) => i >= 0);
+  const inside = a.filter((v) => v >= lowerFence && v <= upperFence);
+  return {
+    n: a.length, mean: mean(a), sd: sdP(a), min: Math.min(...a), q1, median: quantileInc(a, 0.5), q3, max: Math.max(...a), iqr,
+    lowerFence, upperFence, whiskerLow: Math.min(...inside), whiskerHigh: Math.max(...inside), outliers,
+  };
+}
+
+export type CenterComparison = 'mean' | 'median' | 'same';
+/** 平均値と中央値のどちらが大きいか。差が標準偏差の5%未満なら「ほぼ同じ」 */
+export function compareMeanMedian(b: BoxSummary): CenterComparison {
+  if (Math.abs(b.mean - b.median) < b.sd * 0.05) return 'same';
+  return b.mean > b.median ? 'mean' : 'median';
+}
+
+/** 1・2・2.5・5の倍数のうち、x にいちばん近いきりのよい値 */
+export function niceNumber(x: number): number {
+  const mag = 10 ** Math.floor(Math.log10(x));
+  const cands = [1, 2, 2.5, 5, 10].map((k) => k * mag);
+  return cands.reduce((best, c) => (Math.abs(Math.log(c / x)) < Math.abs(Math.log(best / x)) ? c : best));
+}
+
+/** 階級の幅の候補（細かい・ふつう・あらい）。ふつうはおよそ8階級になる幅 */
+export function binWidthOptions(a: number[]): number[] {
+  const range = Math.max(...a) - Math.min(...a) || 1;
+  return [...new Set([range / 16, range / 8, range / 4].map(niceNumber))];
+}
+
+export interface Bin {
+  /** 以上 */
+  from: number;
+  /** 未満 */
+  to: number;
+  count: number;
+}
+
+/** 度数分布（「以上・未満」で区切る） */
+export function histogram(a: number[], width: number): Bin[] {
+  const start = Math.floor(Math.min(...a) / width) * width;
+  const nb = Math.floor((Math.max(...a) - start) / width) + 1;
+  const bins: Bin[] = Array.from({ length: nb }, (_, i) => ({ from: +(start + i * width).toFixed(10), to: +(start + (i + 1) * width).toFixed(10), count: 0 }));
+  for (const v of a) bins[Math.min(nb - 1, Math.floor((v - start) / width))].count++;
+  return bins;
+}
+
+/** 最頻値の代わりに使う、度数がいちばん多い階級（同数なら全部） */
+export const modalBins = (bins: Bin[]): Bin[] => {
+  const top = Math.max(...bins.map((b) => b.count));
+  return bins.filter((b) => b.count === top);
+};
+
 /** 目盛り（1・2・5の倍数のきりのよい値） */
 export function niceTicks(min: number, max: number, count: number): number[] {
   if (min === max) { min -= 1; max += 1; }

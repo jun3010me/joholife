@@ -33,7 +33,23 @@ export interface ScenarioStep {
   hint: string;
 }
 
-export interface Scenario {
+/** 1つの項目の特徴をつかむ（代表値・散布度・ヒストグラム・箱ひげ図） */
+export interface DescribeScenario {
+  kind: 'describe';
+  id: string;
+  title: string;
+  description: string;
+  sample: string;
+  /** シナリオで調べる項目 */
+  x: string;
+  steps: ScenarioStep[];
+  /** 完了後に出す「もう一歩」 */
+  extra: { x: string; text: string };
+}
+
+/** 2つの項目の関係を調べる（散布図・相関係数） */
+export interface CorrelationScenario {
+  kind: 'correlation';
   id: string;
   title: string;
   description: string;
@@ -46,10 +62,34 @@ export interface Scenario {
   extra: { x: string; y: string; text: string };
 }
 
+export type Scenario = DescribeScenario | CorrelationScenario;
+export type Kind = Scenario['kind'];
+
 export const SCENARIOS: Record<string, Scenario> = {
+  'describe-gyoza': {
+    kind: 'describe',
+    id: 'describe-gyoza',
+    title: '①ぎょうざの支出の特徴をつかもう',
+    description: '県庁所在市ごとの「1世帯あたりのぎょうざの年間支出金額」を、グラフと統計量で調べてみます。',
+    sample: 'ssdse-c-2026',
+    x: 'ぎょうざ',
+    steps: [
+      { title: 'SSDSE-Cを読み込む', hint: '「SSDSE-C（家計消費）を読み込む」を押す。' },
+      { title: '調べる品目を選ぶ', hint: '調べる品目に「ぎょうざ」を選ぶ。' },
+      { title: 'ヒストグラムで散らばり方を確かめる', hint: '階級の幅を変えて、形の見え方がどう変わるか確かめる。' },
+      { title: '平均値と中央値を比べる', hint: 'どちらが大きいか予想してから、確かめる。' },
+      { title: '箱ひげ図で外れ値の市を見つける', hint: 'ひげの外にある点をタップして、市の名前を確かめる。' },
+      { title: 'わかったことを一文で書く', hint: '平均値・中央値・外れ値の市を使って書く。' },
+    ],
+    extra: {
+      x: 'アイスクリーム・シャーベット',
+      text: '余裕があれば：アイスクリーム・シャーベット。いちばん支出が少ないのはどの市だろう？予想してから調べてみよう。',
+    },
+  },
   'corr-spending': {
+    kind: 'correlation',
     id: 'corr-spending',
-    title: '2つの品目の支出に関係はある？',
+    title: '②2つの品目の支出に関係はある？',
     description: '県庁所在市ごとの「1世帯あたりの年間支出金額」から、2つの品目の支出に関係があるか調べてみます。',
     sample: 'ssdse-c-2026',
     x: 'カップ麺',
@@ -74,4 +114,8 @@ export const SCENARIO_LIST = Object.values(SCENARIOS);
 export const BLANK = '（　　）';
 export const sentenceTemplate = (x: string, y: string, r: number): string =>
   `${x}の支出が多い市ほど、${y}の支出も${BLANK}傾向がある（r = ${r.toFixed(2)}）。`;
+const yenText = (v: number) => Math.round(v).toLocaleString('ja-JP');
+export const describeTemplate = (x: string, mean: number, median: number, outliers: string[]): string =>
+  `${x}の支出は、平均値（${yenText(mean)}円）が中央値（${yenText(median)}円）より${BLANK}。` +
+  (outliers.length ? `${outliers.join('と')}は外れ値で、ほかの市より${BLANK}。` : '');
 export const canFinishSentence = (s: string): boolean => s.trim().length >= 10 && !s.includes(BLANK);
