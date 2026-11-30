@@ -67,7 +67,7 @@ test('完了後に別の品目を調べてから保存しても合格（おま�
 });
 
 test('違うシナリオ・自由モード・別のシミュレータ・違うデータは、理由つきで不合格', () => {
-  assert.match(validateSubmission(save(doCorr()), 'describe-gyoza').message, /「④2つの品目の支出に関係はある？」のシナリオです/);
+  assert.match(validateSubmission(save(doCorr()), 'describe-gyoza').message, /「⑦2つの品目の支出に関係はある？」のシナリオです/);
   const free = new AnalysisSession();
   free.start('free', 'describe');
   assert.match(validateSubmission(save(free), 'describe-gyoza').message, /自由に分析した/);

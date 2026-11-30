@@ -38,9 +38,10 @@ test('小テストのデータは、INC・EXC・数学Ⅰの方法のどれで�
   assert.deepEqual([med(s.slice(0, 5)), med(s.slice(6))], [5, 8], '数学Ⅰ：前半5人・後半5人の中央値');
 });
 
-test('シナリオの並び：①箱ひげ図 → ②ぎょうざ → ③クラス → ④相関。最初は①', () => {
-  assert.deepEqual(SCENARIO_LIST.map((s) => s.id), ['box-basics', 'describe-gyoza', 'groups-test', 'corr-spending']);
-  assert.equal(new AnalysisSession().scenario?.id, 'box-basics');
+test('シナリオの並び：①量的・質的 → ②箱ひげ図 → ③標準偏差 → ④偏差値 → ⑤ぎょうざ → ⑥クラス → ⑦相関。最初は①', () => {
+  assert.deepEqual(SCENARIO_LIST.map((s) => s.id), ['data-types', 'box-basics', 'spread-sd', 'deviation-score', 'describe-gyoza', 'groups-test', 'corr-spending']);
+  assert.equal(new AnalysisSession().scenario?.id, 'data-types');
+  SCENARIO_LIST.forEach((s, i) => assert.ok(s.title.startsWith('①②③④⑤⑥⑦'[i]), s.title));
 });
 
 const play = (w: AnalysisSession) => {
@@ -73,14 +74,14 @@ const play = (w: AnalysisSession) => {
 };
 
 test('シナリオ①を最初から最後まで進める（読み取り問題に全問正解で完了）', () => {
-  const w = new AnalysisSession();
+  const w = new AnalysisSession(undefined, 'box-basics');
   play(w);
   assert.equal(w.scenario?.completed, true);
   assert.equal(w.currentStep(), 6);
 });
 
 test('包括的なら四分位数は前後2人のどちらでも正解、排他的なら3番目・9番目', () => {
-  const w = new AnalysisSession();
+  const w = new AnalysisSession(undefined, 'box-basics');
   w.setDataset(loadQuiz());
   assert.deepEqual(w.expectedRanks('q1'), [3, 4]);
   assert.deepEqual(w.expectedRanks('q3'), [8, 9]);
@@ -102,13 +103,13 @@ test('四分位数の求め方は、ぎょうざの値にも反映され、保�
   assert.equal(exc.median, inc.median, '中央値は同じ');
   const j = JSON.parse(JSON.stringify(w.toJSON()));
   assert.equal(j.quartileMethod, 'exc');
-  const r = new AnalysisSession();
+  const r = new AnalysisSession(undefined, 'box-basics');
   r.load(j);
   assert.equal(r.quartileMethod, 'exc');
 });
 
 test('保存→読込：組み立ての進み具合と問題の答えが戻る', () => {
-  const w = new AnalysisSession();
+  const w = new AnalysisSession(undefined, 'box-basics');
   w.setDataset(loadQuiz());
   w.sortPoints(); w.tapRank(6); w.tapRank(3);
   const j = JSON.parse(JSON.stringify(w.toJSON()));

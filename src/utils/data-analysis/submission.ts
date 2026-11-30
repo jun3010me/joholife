@@ -32,6 +32,20 @@ const is = (action: string, f: (e: Log) => boolean = () => true) => (e: Log) => 
 /** シナリオごとの、操作ログにあるべき証拠（順番どおり） */
 function evidence(s: Scenario, data: any): string | null {
   const log: Log[] = data.log;
+  if (s.kind === 'lesson') {
+    // 図と問題で学ぶシナリオ：すべての問題に正解した記録が、部分の順番どおりに残っていること
+    const qs = s.parts.flatMap((p) => p.questions);
+    if (qs.some((q) => data.current?.quiz?.[q.id]?.correct !== true)) return 'まだ正解していない問題があります。';
+    const miss = inOrder(log, [
+      ...s.parts.map((p, i): [string, (e: Log) => boolean] => [s.steps[i + 1].title, (e) => e.action === 'quiz' && e.correct === true && p.questions.some((q) => q.id === e.id)]),
+      ['わかったことを一文で書く', is('finish')],
+    ]);
+    if (miss) return `「${miss}」の操作ログが見つかりません。`;
+    for (const q of qs) {
+      if (!log.some(is('quiz', (e) => e.id === q.id && e.correct === true))) return 'まだ正解していない問題があります。';
+    }
+    return null;
+  }
   switch (s.id) {
     case 'box-basics': {
       const qs = s.kind === 'describe' ? s.build?.questions ?? [] : [];
