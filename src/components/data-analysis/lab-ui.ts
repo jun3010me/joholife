@@ -3,10 +3,10 @@
 import { findVariable, groupColumns, pairColumns, readDataset, type Dataset, type Variable } from '../../utils/data-analysis/csv.ts';
 import {
   binWidthOptions, compareMeanMedian, describe as describeStats, formatP, histogram, judgeCorrelation, modalBins, niceTicks, stars,
-  type Bin, type CenterComparison,
+  QUARTILE_METHODS, type Bin, type CenterComparison, type QuartileMethod,
 } from '../../utils/data-analysis/stats.ts';
 import { BLANK, SAMPLES, SCENARIO_LIST, canFinishSentence, describeTemplate, groupTemplate, sentenceTemplate, type Kind, type Sample } from '../../utils/data-analysis/scenarios.ts';
-import { AnalysisSession, type GroupStat, type Prediction } from '../../utils/data-analysis/session.ts';
+import { AnalysisSession, BUILD_LABEL, type BuildPart, type GroupStat, type Prediction } from '../../utils/data-analysis/session.ts';
 
 const esc = (s: unknown) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -38,7 +38,9 @@ export function mountDataAnalysis(): void {
   const sel = (id: string) => $<HTMLSelectElement>(id);
   const session = new AnalysisSession();
   const ui = {
-    tapped: null as { type: 'point' | 'outlier' | 'bin'; i: number } | null,
+    tapped: null as { type: 'point' | 'outlier' | 'bin' | 'card'; i: number } | null,
+    buildMsg: { text: '', ok: true },
+    quizMsg: {} as Record<string, string>,
     sentence: '',
     waitingFile: null as string | null,
     binWidth: 0,
@@ -52,6 +54,7 @@ export function mountDataAnalysis(): void {
     SCENARIO_LIST.map((s) => `<option value="${esc(s.id)}">${esc(s.title)}</option>`).join('') +
     `<option value="${FREE.describe}">自由に分析する：1つの項目</option><option value="${FREE.correlation}">自由に分析する：2つの項目</option>`;
   $('da-samples').innerHTML = sampleList.map((x) => `<button class="da-btn da-btn-primary" type="button" data-sample="${esc(x.id)}">${esc(x.title)}を読み込む</button>`).join('');
+  sel('da-qm').innerHTML = (Object.entries(QUARTILE_METHODS) as [QuartileMethod, string][]).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
   const toast = (msg: string) => { $('da-toast').textContent = msg; };
   const setSentence = (v: string) => { ui.sentence = v; ($('da-sentence') as HTMLTextAreaElement).value = v; };
 
@@ -129,6 +132,32 @@ export function mountDataAnalysis(): void {
     ui.tapped = null;
     render();
   });
+  $('da-qm').addEventListener('change', () => {
+    session.setQuartileMethod(sel('da-qm').value as QuartileMethod);
+    ui.tapped = null;
+    render();
+  });
+  $('da-sort').addEventListener('click', () => {
+    session.sortPoints();
+    ui.buildMsg = { text: '小さい順に並びました。次は、ちょうど真ん中の人を探そう。', ok: true };
+    render();
+  });
+  $('da-quiz').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-q]');
+    if (b) {
+      const q = b.dataset.q!, ok = session.answerQuiz(q, Number(b.dataset.c));
+      const def = session.scenarioDef?.kind === 'describe' ? session.scenarioDef.build?.questions.find((x) => x.id === q) : undefined;
+      ui.quizMsg[q] = ok ? '正解！' : `ちがうよ。${def?.hint ?? ''}`;
+      render();
+      return;
+    }
+    const next = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-next]');
+    if (next) {
+      sel('da-scenario').value = next.dataset.next!;
+      sel('da-scenario').dispatchEvent(new Event('change'));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  });
   $('da-bin').addEventListener('change', () => {
     ui.binWidth = Number(sel('da-bin').value);
     session.changeBin(ui.binWidth);
@@ -143,6 +172,11 @@ export function mountDataAnalysis(): void {
     else if (v === FREE.correlation) session.start('free', 'correlation');
     else session.start('scenario', v);
     setSentence('');
+    ui.buildMsg = { text: '', ok: true };
+    ui.quizMsg = {};
+    // 組み立てる流れで、すでに同じデータを読み込んでいれば項目を合わせる
+    const sd = session.scenarioDef;
+    if (sd?.kind === 'describe' && sd.build && session.dataset && SAMPLES[sd.sample]?.fileName === session.dataName) session.setAxes(sd.x);
     session.recordFree();
     ui.tapped = null;
     render();
@@ -222,6 +256,9 @@ export function mountDataAnalysis(): void {
     ui.binFor = '';
     setSentence(session.scenario?.sentence ?? '');
     sel('da-scenario').value = session.mode === 'free' ? FREE[session.kind] : session.scenario?.id ?? '';
+    sel('da-qm').value = session.quartileMethod;
+    ui.buildMsg = { text: '', ok: true };
+    ui.quizMsg = {};
     for (const id of ['da-x', 'da-y']) { sel(id).innerHTML = '<option value="">―</option>'; sel(id).disabled = true; }
     $('da-credit').hidden = true;
     ui.waitingFile = session.dataName;
@@ -254,9 +291,26 @@ export function mountDataAnalysis(): void {
     const kind = session.kind, free = session.mode === 'free', ready = session.ready, ds = session.dataset;
     $('da-x-label').textContent = kind === 'describe' ? '調べる項目' : '横軸';
     $('da-y-wrap').hidden = kind === 'describe';
-    $('da-g-wrap').hidden = kind !== 'describe';
+    $('da-g-wrap').hidden = kind !== 'describe' || session.isBuild;
+    $('da-fig').classList.toggle('da-fig-build', session.isBuild);
     if (ds) { sel('da-x').value = session.x ?? ''; sel('da-y').value = session.y ?? ''; sel('da-g').value = session.group ?? ''; }
     const gs = session.groups();
+    const build = session.isBuild;
+    $('da-result').hidden = build;
+    $('da-build-row').hidden = !build || !ready;
+    if (build) {
+      $('da-freq-box').hidden = true;
+      $('da-stat-box').hidden = true;
+      $('da-write-box').hidden = true;
+      $<HTMLButtonElement>('da-sort').disabled = session.built.sorted;
+      const msg = $('da-build-msg');
+      msg.textContent = ui.buildMsg.text || (session.built.sorted ? '' : 'まず、点数を小さい順に並べよう。');
+      msg.className = 'da-build-msg' + (ui.buildMsg.text ? (ui.buildMsg.ok ? ' da-ok' : ' da-ng') : '');
+      renderQuiz();
+      renderHistory();
+      return;
+    }
+    $('da-quiz-box').hidden = true;
 
     // 予想
     $('da-predict-box').hidden = free;
@@ -343,7 +397,27 @@ export function mountDataAnalysis(): void {
       '<div class="da-scroll" style="margin-top:8px"><table class="da-table da-kv">' +
       row('データ数', String(b.n)) + row('標準偏差', f(b.sd)) + row('最小値', f(b.min)) + row('第1四分位数', f(b.q1)) +
       row('第3四分位数', f(b.q3)) + row('最大値', f(b.max)) + row('四分位範囲', f(b.iqr)) + row('最も度数が多い階級', modal) +
-      '</table></div><p class="da-note" style="margin-top:6px">標準偏差はSTDEV.P、四分位数はQUARTILE.INCと同じ求め方です。金額はほとんど同じ値にならないので、最頻値のかわりに度数が最も多い階級を示しています。</p>';
+      `</table></div><p class="da-note" style="margin-top:6px">標準偏差はSTDEV.P、四分位数は${session.quartileMethod === 'exc' ? 'QUARTILE.EXC（排他的）' : 'QUARTILE.INC（包括的）'}と同じ求め方です。最頻値のかわりに、度数が最も多い階級を示しています。</p>`;
+  }
+
+  /** 読み取り問題（箱ひげ図が完成したら出す） */
+  function renderQuiz() {
+    const s = session.scenarioDef, qs = s?.kind === 'describe' ? s.build?.questions ?? [] : [];
+    const box = $('da-quiz-box');
+    box.hidden = !session.allBuilt;
+    if (box.hidden) return;
+    const done = !!session.scenario?.completed, ex = s?.kind === 'describe' ? s.extra : undefined;
+    $('da-quiz').innerHTML = qs.map((q, qi) => {
+      const a = session.quiz[q.id];
+      return `<div class="da-q"><p><b>問${qi + 1}</b> ${esc(q.text)}</p><div class="da-row">` +
+        q.choices.map((c, ci) => {
+          const cls = a?.correct && ci === q.answer ? ' da-correct' : a && !a.correct && a.choice === ci ? ' da-wrong' : '';
+          return `<button type="button" class="da-btn${cls}" data-q="${esc(q.id)}" data-c="${ci}" ${a?.correct ? 'disabled' : ''}>${esc(c)}</button>`;
+        }).join('') +
+        `</div>${ui.quizMsg[q.id] ? `<p class="da-note" style="margin-top:6px">${esc(ui.quizMsg[q.id])}</p>` : ''}</div>`;
+    }).join('') +
+      (done && ex ? `<div class="da-card da-clear"><b>シナリオ完了です。</b><p class="da-note" style="margin:4px 0 8px">${esc(ex.text)}</p>` +
+        (ex.next ? `<button class="da-btn da-btn-primary" type="button" data-next="${esc(ex.next)}">${esc(SCENARIO_LIST.find((x) => x.id === ex.next)?.title ?? '次へ')} へ進む</button>` : '') + '</div>' : '');
   }
 
   /** 外れ値を除くかどうかのボタンと、いま除いている行 */
@@ -401,7 +475,9 @@ export function mountDataAnalysis(): void {
     const svg = $('da-plot') as unknown as SVGSVGElement, fig = $('da-fig'), empty = $('da-empty'), tip = $('da-tip');
     tip.hidden = true;
     const ds = session.dataset, kind = session.kind;
-    $('da-bin-row').hidden = kind !== 'describe' || !session.ready || session.grouped;
+    $('da-opts').hidden = kind !== 'describe' || !session.ready;
+    $('da-bin-row').hidden = session.grouped || session.isBuild;
+    sel('da-qm').value = session.quartileMethod;
     if (!ds || !session.ready) {
       svg.innerHTML = '';
       empty.hidden = false;
@@ -413,7 +489,8 @@ export function mountDataAnalysis(): void {
     }
     empty.hidden = true;
     const gs = session.groups(true);
-    if (gs) drawGroups(svg, fig.clientWidth, fig.clientHeight, ds, gs);
+    if (session.isBuild) drawBuild(svg, fig.clientWidth, fig.clientHeight, ds);
+    else if (gs) drawGroups(svg, fig.clientWidth, fig.clientHeight, ds, gs);
     else if (kind === 'describe') drawDescribe(svg, fig.clientWidth, fig.clientHeight, ds);
     else drawScatter(svg, fig.clientWidth, fig.clientHeight, ds);
   }
@@ -541,6 +618,62 @@ export function mountDataAnalysis(): void {
     return `<b>${esc(r.label || `${row + 1}行目`)}</b>${out}<br>${num(value)}${esc(v.unit)}${extra ? `<br>${extra}` : ''}`;
   }
 
+  const SHORT: Record<BuildPart, string> = { median: '中央値', q1: 'Q1', q3: 'Q3', min: '最小値', max: '最大値' };
+  /** 箱ひげ図を組み立てる画面：上に点数のカード（並べ替えると順位つき）、下に数直線と組み上がっていく箱ひげ図 */
+  function drawBuild(svg: SVGSVGElement, W: number, H: number, ds: Dataset) {
+    const d = session.describe(true)!, v = findVariable(ds, session.x)!, b = d.box, built = session.built;
+    const order = built.sorted ? session.sortedRows() : d.rows;
+    const n = order.length, pad = 10;
+    const gap = W < 520 ? 3 : 6, cw = Math.min(64, (W - pad * 2 - gap * (n - 1)) / n), ch = Math.min(64, cw * 1.25);
+    const left = (W - (cw * n + gap * (n - 1))) / 2, cardTop = 36;
+    const val = (r: number) => Number(String(ds.rows[r].cells[v.index]).replace(/,/g, ''));
+    // 見つけた値と、そのカード
+    const marks = new Map<number, BuildPart[]>();
+    (Object.keys(BUILD_LABEL) as BuildPart[]).forEach((p) => {
+      if (!built[p]) return;
+      const r = session.builtAt[p] ?? session.expectedRanks(p)[0];
+      marks.set(r, [...(marks.get(r) ?? []), p]);
+    });
+    let s = `<text class="da-axis" x="8" y="20">${built.sorted ? '小さい順に並べた点数（カードをタップ）' : '11人の点数（まだばらばら）'}</text>`;
+    order.forEach((row, k) => {
+      const x = left + k * (cw + gap), rank = k + 1, found = built.sorted ? marks.get(rank) : undefined;
+      const fill = found ? '#fff7ed' : '#ffffff', stroke = found ? '#ef7d1a' : '#94a3b8';
+      s += `<rect x="${x}" y="${cardTop}" width="${cw}" height="${ch}" rx="6" fill="${fill}" stroke="${stroke}" stroke-width="${found ? 2.5 : 1.2}"/>`;
+      s += `<text x="${x + cw / 2}" y="${cardTop + ch / 2 + 7}" text-anchor="middle" style="fill:#1b2430;font-size:${Math.max(14, Math.min(22, cw * 0.45))}px;font-weight:700;stroke-width:0">${num(val(row))}</text>`;
+      if (built.sorted) s += `<text x="${x + cw / 2}" y="${cardTop - 6}" text-anchor="middle" style="font-size:11px">${rank}</text>`;
+      if (found) s += `<text x="${x + cw / 2}" y="${cardTop + ch + 16}" text-anchor="middle" style="fill:#c2410c;font-size:11px;font-weight:700">${found.map((p) => SHORT[p]).join('/')}</text>`;
+      if (built.sorted) s += `<rect data-t="card" data-i="${rank}" x="${x}" y="${cardTop}" width="${cw}" height="${ch}" fill="transparent" style="cursor:pointer"><title>${rank}番目（${esc(ds.rows[row].label)}）</title></rect>`;
+    });
+    // 数直線と、点数ごとの点（同じ点数は積み上げる）
+    const axisY = H - 46, x0 = Math.min(0, b.min), x1 = Math.max(10, b.max);
+    const px = (val0: number) => 24 + ((val0 - x0) / (x1 - x0)) * (W - 48);
+    const ticks = niceTicks(x0, x1, W < 520 ? 5 : 10);
+    s += `<line x1="24" x2="${W - 24}" y1="${axisY}" y2="${axisY}" stroke="#94a3b8"/>`;
+    ticks.forEach((t) => { s += `<line x1="${px(t)}" x2="${px(t)}" y1="${axisY}" y2="${axisY + 5}" stroke="#94a3b8"/><text x="${px(t)}" y="${axisY + 20}" text-anchor="middle">${num(t)}</text>`; });
+    s += `<text class="da-axis" x="${W / 2}" y="${H - 6}" text-anchor="middle">${esc(v.name)}${unitText(v)} →</text>`;
+    const stack = new Map<number, number>();
+    for (const row of d.rows) {
+      const vv = val(row), k = stack.get(vv) ?? 0;
+      stack.set(vv, k + 1);
+      s += `<circle cx="${px(vv)}" cy="${axisY - 8 - k * 12}" r="5" fill="#2b7de9" fill-opacity=".8"/>`;
+    }
+    // 組み上がっていく箱ひげ図
+    const by = Math.max(cardTop + ch + 40, axisY - 70), bh = 26, ink = '#1b2430';
+    const vline = (x: number, h: number, w = 2) => `<line x1="${x}" x2="${x}" y1="${by - h / 2}" y2="${by + h / 2}" stroke="${ink}" stroke-width="${w}"/>`;
+    const label = (x: number, t: string, below = false) => `<text x="${x}" y="${below ? by + bh / 2 + 15 : by - bh / 2 - 6}" text-anchor="middle" style="font-size:11px;fill:#c2410c;font-weight:700">${t}</text>`;
+    if (built.q1 && built.q3) s += `<rect x="${px(b.q1)}" y="${by - bh / 2}" width="${px(b.q3) - px(b.q1)}" height="${bh}" fill="#e7f0fd" stroke="${ink}" stroke-width="1.5"/>`;
+    else { if (built.q1) s += vline(px(b.q1), bh, 1.5); if (built.q3) s += vline(px(b.q3), bh, 1.5); }
+    if (built.min) s += `<line x1="${px(b.min)}" x2="${px(b.q1)}" y1="${by}" y2="${by}" stroke="${ink}" stroke-width="1.5"/>` + vline(px(b.min), 16, 1.5);
+    if (built.max) s += `<line x1="${px(b.q3)}" x2="${px(b.max)}" y1="${by}" y2="${by}" stroke="${ink}" stroke-width="1.5"/>` + vline(px(b.max), 16, 1.5);
+    if (built.median) s += vline(px(b.median), bh, 2.5);
+    if (built.median) s += label(px(b.median), `中央値 ${num(b.median)}`);
+    if (built.q1) s += label(px(b.q1), `Q1 ${num(b.q1)}`, true);
+    if (built.q3) s += label(px(b.q3), `Q3 ${num(b.q3)}`, true);
+    if (built.min) s += label(px(b.min), `最小 ${num(b.min)}`);
+    if (built.max) s += label(px(b.max), `最大 ${num(b.max)}`);
+    svg.innerHTML = s;
+  }
+
   /** グループごとの箱ひげ図（同じ横軸に縦に並べる） */
   function drawGroups(svg: SVGSVGElement, W: number, H: number, ds: Dataset, all: GroupStat[]) {
     const v = findVariable(ds, session.x)!, now = session.groups() ?? [];
@@ -577,8 +710,14 @@ export function mountDataAnalysis(): void {
 
   $('da-plot').addEventListener('click', (e) => {
     const c = (e.target as Element).closest('[data-i]');
-    const type = c?.getAttribute('data-t') as 'point' | 'outlier' | 'bin' | null, i = Number(c?.getAttribute('data-i'));
+    const type = c?.getAttribute('data-t') as 'point' | 'outlier' | 'bin' | 'card' | null, i = Number(c?.getAttribute('data-i'));
     if (!c || !type) { ui.tapped = null; draw(); return; }
+    if (type === 'card') {
+      const res = session.tapRank(i);
+      if (res.message) ui.buildMsg = { text: res.message + (res.ok && session.allBuilt ? '箱ひげ図の完成です！下の問題に答えよう。' : ''), ok: res.ok };
+      render();
+      return;
+    }
     ui.tapped = ui.tapped?.type === type && ui.tapped.i === i ? null : { type, i };
     if (type === 'outlier' && session.markOutlier(session.keyOf(i))) { render(); return; }
     draw();

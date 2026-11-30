@@ -8,7 +8,7 @@
 //                  group（クラスなどの文字の列）を選ぶと、グループごとの箱ひげ図で比べる
 //   correlation … 2つの項目の関係（散布図・相関係数）。項目は x・y に入る
 import { findText, findVariable, pairColumns, toNumber, isNumeric, type Dataset } from './csv.ts';
-import { boxSummary, compareMeanMedian, pearson, type BoxSummary, type CenterComparison, type Correlation, type Direction } from './stats.ts';
+import { boxSummary, compareMeanMedian, pearson, quantilePosition, type BoxSummary, type CenterComparison, type Correlation, type Direction, type QuartileMethod } from './stats.ts';
 import { SAMPLES, SCENARIOS, canFinishSentence, type Kind, type Scenario } from './scenarios.ts';
 
 export type Mode = 'scenario' | 'free';
@@ -24,7 +24,8 @@ export type Explored =
 export interface LogEntry {
   seq: number;
   time: string;
-  action: 'start' | 'load-data' | 'axes' | 'group' | 'bin' | 'predict' | 'reveal' | 'outlier' | 'exclude' | 'decide' | 'finish';
+  action: 'start' | 'load-data' | 'axes' | 'group' | 'bin' | 'predict' | 'reveal' | 'outlier' | 'exclude' | 'decide' | 'quartile'
+    | 'sort' | 'build' | 'quiz' | 'finish';
   [key: string]: unknown;
 }
 
@@ -49,6 +50,14 @@ export interface GroupStat extends Describe {
   name: string;
 }
 
+/** 箱ひげ図を組み立てる流れで見つける値 */
+export type BuildPart = 'median' | 'q1' | 'q3' | 'min' | 'max';
+export const BUILD_LABEL: Record<BuildPart, string> = { median: '中央値', q1: '第1四分位数', q3: '第3四分位数', min: '最小値', max: '最大値' };
+export interface Built { sorted: boolean; median: boolean; q1: boolean; q3: boolean; min: boolean; max: boolean }
+const NOTHING_BUILT: Built = { sorted: false, median: false, q1: false, q3: false, min: false, max: false };
+export interface QuizAnswer { choice: number; correct: boolean; tries: number }
+export interface TapResult { ok: boolean; part?: BuildPart; message: string }
+
 export class AnalysisSession {
   mode: Mode = 'scenario';
   /** 自由モードでの調べ方 */
@@ -65,6 +74,14 @@ export class AnalysisSession {
   excluded: string[] = [];
   /** 外れ値を除くかどうかの判断（グループで比べるシナリオの手順） */
   decision: Decision | null = null;
+  /** 四分位数の求め方（包括的＝QUARTILE.INC／排他的＝QUARTILE.EXC） */
+  quartileMethod: QuartileMethod = 'inc';
+  /** 箱ひげ図を組み立てる流れの進み具合 */
+  built: Built = { ...NOTHING_BUILT };
+  /** それぞれの値を、何番目のカードで見つけたか（1始まり） */
+  builtAt: Partial<Record<BuildPart, number>> = {};
+  /** 読み取り問題の答え */
+  quiz: Record<string, QuizAnswer> = {};
   prediction: Prediction | null = null;
   revealed = false;
   /** 階級の幅を変えて確かめたか（describe の手順） */
@@ -78,7 +95,7 @@ export class AnalysisSession {
   now: () => Date;
   private seq = 0;
 
-  constructor(now: () => Date = () => new Date(), scenarioId = 'describe-gyoza') {
+  constructor(now: () => Date = () => new Date(), scenarioId = 'box-basics') {
     this.now = now;
     this.start('scenario', scenarioId);
   }
@@ -113,6 +130,9 @@ export class AnalysisSession {
     if (this.kind === 'describe') this.y = null;
     else this.group = null;
     this.excluded = [];
+    this.built = { ...NOTHING_BUILT };
+    this.builtAt = {};
+    this.quiz = {};
     this.resetPair();
     this.push('start', { mode, scenario: this.scenario?.id ?? null, kind: this.kind });
   }
@@ -122,8 +142,14 @@ export class AnalysisSession {
     this.dataName = ds.fileName;
     this.x = this.y = this.group = null;
     this.excluded = [];
+    this.built = { ...NOTHING_BUILT };
+    this.builtAt = {};
+    this.quiz = {};
     this.resetPair();
     this.push('load-data', { file: ds.fileName, rows: ds.rows.length });
+    // 組み立てる流れでは、調べる項目は決まっている（選ぶ手順はない）
+    const s = this.scenarioDef;
+    if (s?.kind === 'describe' && s.build && findVariable(ds, s.x)) this.x = s.x;
   }
 
   /** 項目を選び直すと、その項目での予想と答え合わせはやり直し（シナリオの完了は残る） */
@@ -174,7 +200,7 @@ export class AnalysisSession {
   private summarize(rows: number[]): Describe | null {
     const ds = this.dataset!, v = findVariable(ds, this.x)!;
     const values = rows.map((i) => toNumber(ds.rows[i].cells[v.index])), labels = rows.map((i) => ds.rows[i].label);
-    try { return { values, labels, rows, box: boxSummary(values) }; } catch { return null; }
+    try { return { values, labels, rows, box: boxSummary(values, this.quartileMethod) }; } catch { return null; }
   }
 
   /** 1つの項目の全体（除いた行は入れない。includeExcluded なら入れる） */
@@ -234,6 +260,96 @@ export class AnalysisSession {
     if (this.kind !== 'describe' || !this.ready) return;
     if (!this.binChanged) this.push('bin', { x: this.x, width });
     this.binChanged = true;
+  }
+
+  /** 四分位数の求め方を変える */
+  setQuartileMethod(m: QuartileMethod): void {
+    if (m === this.quartileMethod) return;
+    this.quartileMethod = m;
+    this.push('quartile', { method: m });
+  }
+
+  // ---- 箱ひげ図を組み立てる流れ ----
+
+  get isBuild(): boolean {
+    const s = this.scenarioDef;
+    return s?.kind === 'describe' && !!s.build;
+  }
+
+  /** 小さい順に並べた行（同じ値はもとの順） */
+  sortedRows(): number[] {
+    const d = this.describe(true);
+    if (!d) return [];
+    return d.rows.map((r, i) => ({ r, v: d.values[i], i })).sort((a, b) => a.v - b.v || a.i - b.i).map((x) => x.r);
+  }
+
+  sortPoints(): void {
+    if (!this.isBuild || !this.ready || this.built.sorted) return;
+    this.built.sorted = true;
+    this.push('sort', {});
+  }
+
+  /** その値は、小さい順に並べた何番目か（1始まり）。番目が小数なら前後の2つ */
+  expectedRanks(part: BuildPart): number[] {
+    const n = this.sortedRows().length;
+    if (part === 'min') return [1];
+    if (part === 'max') return [n];
+    const q = part === 'q1' ? 0.25 : part === 'q3' ? 0.75 : 0.5;
+    const pos = Math.min(n, Math.max(1, quantilePosition(n, q, this.quartileMethod)));
+    return [...new Set([Math.floor(pos), Math.ceil(pos)])];
+  }
+
+  /** 今の手順で見つけるもの */
+  awaitedParts(): BuildPart[] {
+    const b = this.built;
+    if (!b.sorted) return [];
+    if (!b.median) return ['median'];
+    if (!b.q1 || !b.q3) return (['q1', 'q3'] as BuildPart[]).filter((p) => !b[p]);
+    if (!b.min || !b.max) return (['min', 'max'] as BuildPart[]).filter((p) => !b[p]);
+    return [];
+  }
+
+  /** 小さい順の rank 番目（1始まり）をタップした */
+  tapRank(rank: number): TapResult {
+    const parts = this.awaitedParts();
+    if (!parts.length) return { ok: false, message: this.built.sorted ? '' : 'まず小さい順に並べよう。' };
+    const hit = parts.find((p) => this.expectedRanks(p).includes(rank));
+    if (hit) {
+      this.built[hit] = true;
+      this.builtAt[hit] = rank;
+      this.push('build', { part: hit, rank });
+      return { ok: true, part: hit, message: `${BUILD_LABEL[hit]}は${rank}番目の人の点数です。` };
+    }
+    // ヒント：いちばん近い目標と比べて、左右どちらにあるか
+    const n = this.sortedRows().length;
+    const target = parts.map((p) => ({ p, r: this.expectedRanks(p)[0] })).sort((a, b) => Math.abs(a.r - rank) - Math.abs(b.r - rank))[0];
+    const where = rank < target.r ? 'もっと右（点数が大きいほう）' : 'もっと左（点数が小さいほう）';
+    const extra = target.p === 'median' ? `${n}人の真ん中は何番目かな。`
+      : target.p === 'q1' ? '中央値より前の半分の、真ん中だよ。'
+      : target.p === 'q3' ? '中央値より後ろの半分の、真ん中だよ。' : '';
+    return { ok: false, message: `${BUILD_LABEL[target.p]}は${where}にあるよ。${extra}` };
+  }
+
+  get allBuilt(): boolean {
+    const b = this.built;
+    return b.sorted && b.median && b.q1 && b.q3 && b.min && b.max;
+  }
+
+  /** 読み取り問題に答える。全問正解でシナリオ完了 */
+  answerQuiz(id: string, choice: number): boolean {
+    const s = this.scenarioDef;
+    const q = s?.kind === 'describe' ? s.build?.questions.find((x) => x.id === id) : undefined;
+    if (!q || !this.allBuilt || this.quiz[id]?.correct) return !!this.quiz[id]?.correct;
+    const correct = choice === q.answer;
+    this.quiz[id] = { choice, correct, tries: (this.quiz[id]?.tries ?? 0) + 1 };
+    this.push('quiz', { id, choice, correct });
+    const all = s!.kind === 'describe' && s!.build!.questions.every((x) => this.quiz[x.id]?.correct);
+    if (all && this.scenario && !this.scenario.completed) {
+      this.scenario.completed = true;
+      this.scenario.finishedAt = this.now().toISOString();
+      this.push('finish', { quiz: true });
+    }
+    return correct;
   }
 
   predict(p: Prediction): void {
@@ -335,6 +451,14 @@ export class AnalysisSession {
     if (!this.onScenarioTarget) return 1;
     const total = this.dataset ? this.outlierNames().length : this.savedOutlierCount;
     const found = this.dataset ? this.outlierNames().filter((n) => this.found.includes(n)).length : this.found.length;
+    if (s.kind === 'describe' && s.build) {
+      const b = this.built;
+      if (!b.sorted) return 1;
+      if (!b.median) return 2;
+      if (!b.q1 || !b.q3) return 3;
+      if (!b.min || !b.max) return 4;
+      return 5;
+    }
     if (s.kind === 'describe' && s.group) {
       if (!this.prediction || !this.revealed) return 2;
       if (!total || found < total) return 3;
@@ -371,11 +495,12 @@ export class AnalysisSession {
       timestamp: this.now().toISOString(),
       mode: this.mode,
       kind: this.kind,
+      quartileMethod: this.quartileMethod,
       scenario: this.scenario && s
         ? { ...this.scenario, title: s.title, kind: s.kind, step: Math.min(this.currentStep(), s.steps.length), total: s.steps.length }
         : null,
       data: { fileName: this.dataName },
-      current: { x: this.x, y: this.y, group: this.group, excluded: [...this.excluded], decision: this.decision, prediction: this.prediction, revealed: this.revealed, binChanged: this.binChanged, found: [...this.found],
+      current: { built: { ...this.built }, builtAt: { ...this.builtAt }, quiz: JSON.parse(JSON.stringify(this.quiz)), x: this.x, y: this.y, group: this.group, excluded: [...this.excluded], decision: this.decision, prediction: this.prediction, revealed: this.revealed, binChanged: this.binChanged, found: [...this.found],
         outlierCount: this.dataset ? this.outlierNames().length : this.savedOutlierCount },
       explored: this.explored.map((e) => ({ ...e })),
       seq: this.seq,
@@ -402,6 +527,10 @@ export class AnalysisSession {
     this.group = this.kind === 'describe' ? cur.group ?? null : null;
     this.excluded = Array.isArray(cur.excluded) ? cur.excluded.map(String) : [];
     this.decision = cur.decision === 'exclude' || cur.decision === 'keep' ? cur.decision : null;
+    this.quartileMethod = data.quartileMethod === 'exc' ? 'exc' : 'inc';
+    this.built = { ...NOTHING_BUILT, ...(cur.built ?? {}) };
+    this.builtAt = cur.builtAt && typeof cur.builtAt === 'object' ? { ...cur.builtAt } : {};
+    this.quiz = cur.quiz && typeof cur.quiz === 'object' ? JSON.parse(JSON.stringify(cur.quiz)) : {};
     this.prediction = cur.prediction ?? null;
     this.revealed = !!cur.revealed;
     this.binChanged = !!cur.binChanged;
