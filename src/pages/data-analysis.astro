@@ -1,0 +1,97 @@
+---
+// data-analysis.astro：データ分析（シナリオに沿って、散布図と相関係数でデータの関係を調べる）
+// 読み込んだデータは端末の中だけで処理し、外部には送らない（成績やアンケートも扱えるようにするため）。
+import Layout from '../layouts/Layout.astro';
+import '../styles/data-analysis.css';
+---
+
+<Layout title="データ分析" description="統計センターの教育用標準データセット（SSDSE）などを使って、散布図と相関係数でデータの関係を調べられます。データは端末の中だけで処理されます。">
+  <div class="da-page">
+    <aside class="da-side da-card" id="da-side">
+      <h2>シナリオ</h2>
+      <select class="da-select" id="da-scenario" aria-label="シナリオ"></select>
+      <p class="da-desc" id="da-desc"></p>
+      <ol class="da-steps" id="da-steps"></ol>
+    </aside>
+
+    <div class="da-bench">
+      <button class="da-stepbar" type="button" id="da-stepbar" aria-controls="da-side" aria-expanded="false"></button>
+      <div>
+        <h1>データ分析：相関</h1>
+        <p class="da-lead">読み込んだデータはこの端末の中だけで処理され、外部には送信されません。</p>
+      </div>
+
+      <section class="da-controls da-card" aria-label="データと軸">
+        <div class="da-wide">
+          <span class="da-label">データ</span>
+          <div class="da-row">
+            <button class="da-btn da-btn-primary" type="button" id="da-load-sample"></button>
+            <span class="da-btn da-file">CSVを選ぶ<input type="file" id="da-file" accept=".csv,text/csv" aria-label="CSVファイルを選ぶ"></span>
+          </div>
+        </div>
+        <div><label class="da-label" for="da-x">横軸</label><select class="da-select" id="da-x" disabled></select></div>
+        <div><label class="da-label" for="da-y">縦軸</label><select class="da-select" id="da-y" disabled></select></div>
+        <p class="da-note da-wide" id="da-data-note" role="status">まだデータが読み込まれていません。</p>
+        <p class="da-note da-wide" id="da-credit" hidden></p>
+      </section>
+
+      <div class="da-fig" id="da-fig">
+        <svg id="da-plot" role="img" aria-label="散布図"></svg>
+        <div class="da-empty" id="da-empty"></div>
+        <div class="da-tip" id="da-tip" hidden></div>
+      </div>
+
+      <div class="da-result">
+        <section class="da-card" id="da-predict-box">
+          <h3>どんな関係がありそう？</h3>
+          <p class="da-note">散布図の点の並び方を見て、予想を選んでください。</p>
+          <div class="da-predict" id="da-predict" role="group" aria-label="予想"></div>
+          <button class="da-btn da-btn-primary" type="button" id="da-reveal" disabled>相関係数を確かめる</button>
+        </section>
+        <section class="da-card">
+          <h3>相関係数</h3>
+          <div id="da-r"></div>
+        </section>
+      </div>
+
+      <section class="da-card" id="da-stat-box" hidden>
+        <h3>記述統計量</h3>
+        <div class="da-scroll"><table class="da-table" id="da-stat"></table></div>
+        <p class="da-note" style="margin-top:8px">標準偏差は母集団の標準偏差（ExcelのSTDEV.Pと同じ）です。</p>
+      </section>
+
+      <section class="da-card" id="da-write-box" hidden>
+        <h3>わかったことを一文で書こう</h3>
+        <textarea class="da-text" id="da-sentence" placeholder="例：〇〇の支出が多い市ほど、△△の支出も多い傾向がある。"></textarea>
+        <div class="da-row" style="margin-top:8px">
+          <button class="da-btn" type="button" id="da-template">ひな形を入れる</button>
+          <button class="da-btn da-btn-primary" type="button" id="da-finish" disabled>書けた</button>
+        </div>
+        <div id="da-done"></div>
+      </section>
+
+      <section class="da-card" id="da-hist-box" hidden>
+        <h3>調べた組み合わせ</h3>
+        <div class="da-scroll"><table class="da-table da-left-2" id="da-hist"></table></div>
+      </section>
+
+      <section class="da-card">
+        <h3>保存・読込</h3>
+        <p class="da-note">シナリオの進み具合・予想・書いた一文・調べた組み合わせをJSONファイルに保存します。読み込んだデータそのものは保存しません。</p>
+        <div class="da-row" style="margin-top:10px">
+          <button class="da-btn da-btn-primary" type="button" id="da-save">💾 保存</button>
+          <button class="da-btn" type="button" id="da-open">📁 読込</button>
+        </div>
+        <p class="da-toast" id="da-toast" role="status" aria-live="polite"></p>
+        <input type="file" id="da-json" accept=".json,application/json" hidden>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    import { mountDataAnalysis } from '../components/data-analysis/lab-ui.ts';
+    mountDataAnalysis();
+  </script>
+</Layout>
+
+<script is:inline src="/scripts/certificate-download.js"></script>
