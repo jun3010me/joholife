@@ -36,18 +36,33 @@ import '../styles/data-analysis.css';
         <p class="da-note da-wide" id="da-credit" hidden></p>
       </section>
 
+      <div class="da-buildrow" id="da-build-row" hidden>
+        <button class="da-btn da-btn-primary" type="button" id="da-sort">小さい順に並べる</button>
+        <p class="da-build-msg" id="da-build-msg" role="status" aria-live="polite"></p>
+      </div>
       <div class="da-fig" id="da-fig">
         <svg id="da-plot" role="img" aria-label="グラフ"></svg>
         <div class="da-empty" id="da-empty"></div>
         <div class="da-tip" id="da-tip" hidden></div>
       </div>
-      <div class="da-binrow" id="da-bin-row" hidden>
-        <label class="da-label" for="da-bin">階級の幅</label>
-        <select class="da-select da-select-sm" id="da-bin"></select>
-        <span class="da-note" id="da-bin-note"></span>
+      <div class="da-binrow" id="da-opts" hidden>
+        <span class="da-optgroup" id="da-bin-row">
+          <label class="da-label" for="da-bin">階級の幅</label>
+          <select class="da-select da-select-sm" id="da-bin"></select>
+          <span class="da-note" id="da-bin-note"></span>
+        </span>
+        <span class="da-optgroup">
+          <label class="da-label" for="da-qm">四分位数の求め方</label>
+          <select class="da-select da-select-sm" id="da-qm"></select>
+        </span>
       </div>
 
-      <div class="da-result">
+      <section class="da-card" id="da-quiz-box" hidden>
+        <h3>箱ひげ図を読み取ろう</h3>
+        <div id="da-quiz"></div>
+      </section>
+
+      <div class="da-result" id="da-result">
         <section class="da-card" id="da-predict-box">
           <h3 id="da-predict-title">どんな関係がありそう？</h3>
           <p class="da-note" id="da-predict-note"></p>

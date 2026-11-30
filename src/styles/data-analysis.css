@@ -51,6 +51,19 @@
 
 .da-binrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: -6px; }
 .da-binrow .da-label { margin: 0; }
+.da-optgroup { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.da-buildrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.da-build-msg { margin: 0; font-size: .9rem; font-weight: 700; color: var(--da-ink); min-height: 1.5em; }
+.da-build-msg.da-ok { color: #047857; }
+.da-build-msg.da-ng { color: #c2410c; }
+.da-q { padding: 12px 0; border-top: 1px solid var(--da-line); }
+.da-q:first-child { border-top: 0; padding-top: 0; }
+.da-q p { margin: 0 0 8px; }
+.da-q .da-row .da-btn { flex: 1 1 10em; }
+.da-fig.da-fig-build { height: clamp(270px, 36vh, 360px); }
+.da-btn.da-correct:disabled, .da-btn.da-correct { opacity: 1; color: #065f46; }
+.da-btn.da-correct { border-color: #047857; background: #ecfdf5; font-weight: 700; }
+.da-btn.da-wrong { border-color: #c2410c; background: #fff7ed; }
 .da-select-sm { width: auto; min-width: 9em; padding: 8px 10px; }
 .da-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .da-mid small { font-size: .55em; margin-left: 2px; }

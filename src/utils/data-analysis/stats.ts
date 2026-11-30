@@ -106,13 +106,32 @@ export const formatP = (p: number): string => (p < 0.0001 ? '< 0.0001' : p.toFix
 
 // ---- 1つの項目の特徴（代表値・散布度・箱ひげ図・度数分布） ----
 
-/** 分位数。ExcelのQUARTILE.INC・PERCENTILE.INCと同じ求め方（並べた値の間を直線で補う） */
-export function quantileInc(a: number[], q: number): number {
+/**
+ * 四分位数の求め方。
+ *   inc … 包括的（ExcelのQUARTILE.INC）。小さい順に並べた (n−1)×q＋1 番目
+ *   exc … 排他的（ExcelのQUARTILE.EXC）。小さい順に並べた (n＋1)×q 番目
+ * どちらも、番目が整数でないときは前後の値の間を直線で補う。中央値はどちらでも同じ。
+ */
+export type QuartileMethod = 'inc' | 'exc';
+export const QUARTILE_METHODS: Record<QuartileMethod, string> = {
+  inc: '包括的（ExcelのQUARTILE.INC）',
+  exc: '排他的（ExcelのQUARTILE.EXC）',
+};
+
+/** 小さい順に並べたときの「何番目」（1始まり、小数のこともある） */
+export const quantilePosition = (n: number, q: number, method: QuartileMethod = 'inc'): number =>
+  method === 'exc' ? (n + 1) * q : (n - 1) * q + 1;
+
+/** 分位数。method を省くと QUARTILE.INC と同じ */
+export function quantile(a: number[], q: number, method: QuartileMethod = 'inc'): number {
   const s = [...a].sort((x, y) => x - y);
-  const h = (s.length - 1) * q, lo = Math.floor(h);
+  // EXC はデータが少ないと範囲外になる（Excelでは #NUM!）。そのときは最小値・最大値にとどめる
+  const h = Math.min(s.length, Math.max(1, quantilePosition(s.length, q, method))) - 1, lo = Math.floor(h);
   return lo + 1 < s.length ? s[lo] + (h - lo) * (s[lo + 1] - s[lo]) : s[lo];
 }
-export const median = (a: number[]): number => quantileInc(a, 0.5);
+/** QUARTILE.INC・PERCENTILE.INC と同じ求め方 */
+export const quantileInc = (a: number[], q: number): number => quantile(a, q, 'inc');
+export const median = (a: number[]): number => quantile(a, 0.5);
 
 export interface BoxSummary {
   n: number;
@@ -135,14 +154,14 @@ export interface BoxSummary {
   outliers: number[];
 }
 
-export function boxSummary(a: number[]): BoxSummary {
+export function boxSummary(a: number[], method: QuartileMethod = 'inc'): BoxSummary {
   if (a.length < 2) throw new Error('データが2件以上必要です。');
-  const q1 = quantileInc(a, 0.25), q3 = quantileInc(a, 0.75), iqr = q3 - q1;
+  const q1 = quantile(a, 0.25, method), q3 = quantile(a, 0.75, method), iqr = q3 - q1;
   const lowerFence = q1 - 1.5 * iqr, upperFence = q3 + 1.5 * iqr;
   const outliers = a.map((v, i) => (v < lowerFence || v > upperFence ? i : -1)).filter((i) => i >= 0);
   const inside = a.filter((v) => v >= lowerFence && v <= upperFence);
   return {
-    n: a.length, mean: mean(a), sd: sdP(a), min: Math.min(...a), q1, median: quantileInc(a, 0.5), q3, max: Math.max(...a), iqr,
+    n: a.length, mean: mean(a), sd: sdP(a), min: Math.min(...a), q1, median: median(a), q3, max: Math.max(...a), iqr,
     lowerFence, upperFence, whiskerLow: Math.min(...inside), whiskerHigh: Math.max(...inside), outliers,
   };
 }

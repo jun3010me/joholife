@@ -34,6 +34,15 @@ export const SAMPLES: Record<string, Sample> = {
     creditUrl: '',
     unitOf: (name) => (name === '点数' ? '点' : ''),
   },
+  'quiz-scores': {
+    id: 'quiz-scores',
+    title: '小テストの点数（架空）',
+    path: '/data/sample/quiz-scores.csv',
+    fileName: 'quiz-scores.csv',
+    credit: '架空のデータです（じょうほうらいふ作成）。11人分の10点満点の小テスト',
+    creditUrl: '',
+    unitOf: (name) => (name === '点数' ? '点' : ''),
+  },
 };
 
 export interface ScenarioStep {
@@ -53,9 +62,22 @@ export interface DescribeScenario {
   x: string;
   /** グループ分けに使う文字の列（あるときは、グループごとの箱ひげ図で比べる流れになる） */
   group?: string;
+  /** 箱ひげ図を自分の手で組み立てる流れ（並べ替え→中央値→四分位数→最小・最大→読み取り問題） */
+  build?: { questions: QuizQuestion[] };
   steps: ScenarioStep[];
-  /** 完了後に出す「もう一歩」 */
-  extra: { x: string; text: string };
+  /** 完了後に出す「もう一歩」。next があれば、そのシナリオへ進むボタンにする */
+  extra: { x: string; text: string; next?: string };
+}
+
+/** 読み取り問題（選択式。正解するまで答え直せる） */
+export interface QuizQuestion {
+  id: string;
+  text: string;
+  choices: string[];
+  /** 正解の choices の番号 */
+  answer: number;
+  /** まちがえたときに出す一言 */
+  hint: string;
 }
 
 /** 2つの項目の関係を調べる（散布図・相関係数） */
@@ -77,10 +99,49 @@ export type Scenario = DescribeScenario | CorrelationScenario;
 export type Kind = Scenario['kind'];
 
 export const SCENARIOS: Record<string, Scenario> = {
+  'box-basics': {
+    kind: 'describe',
+    id: 'box-basics',
+    title: '①箱ひげ図はどうやってできている？',
+    description: '11人の小テストの点数（架空のデータ）を小さい順に並べて、箱ひげ図を自分の手で組み立ててみます。',
+    sample: 'quiz-scores',
+    x: '点数',
+    build: {
+      questions: [
+        {
+          id: 'box-share', text: '箱（第1四分位数から第3四分位数まで）の中には、全体のおよそ何％のデータが入っている？',
+          choices: ['およそ25％', 'およそ50％', 'およそ75％'], answer: 1,
+          hint: '第1四分位数は下から4分の1、第3四分位数は下から4分の3の位置だよ。',
+        },
+        {
+          id: 'iqr', text: 'このデータの四分位範囲（第3四分位数−第1四分位数）は何点？',
+          choices: ['3点', '5点', '8点'], answer: 0,
+          hint: '箱の右端と左端の値を引き算しよう。',
+        },
+        {
+          id: 'whisker', text: '点数の散らばりが大きいのは、低い点数の側と高い点数の側のどっち？',
+          choices: ['低い点数の側（左のひげ）', '高い点数の側（右のひげ）', 'どちらも同じ'], answer: 0,
+          hint: '左右のひげの長さを比べてみよう。',
+        },
+      ],
+    },
+    steps: [
+      { title: '小テストの点数を読み込む', hint: '「小テストの点数（架空）を読み込む」を押す。' },
+      { title: '点数を小さい順に並べる', hint: '「小さい順に並べる」を押して、1番目から11番目まで並べる。' },
+      { title: '中央値を見つける', hint: 'ちょうど真ん中にある人のカードをタップする。' },
+      { title: '第1四分位数・第3四分位数を見つける', hint: '中央値より前の半分・後ろの半分の、それぞれ真ん中をタップする。' },
+      { title: '最小値・最大値を見つける', hint: 'いちばん小さい点といちばん大きい点をタップすると、ひげが伸びる。' },
+      { title: '箱ひげ図を読み取る問題に答える', hint: 'できあがった箱ひげ図を見て、3問に答える。' },
+    ],
+    extra: {
+      x: '点数', next: 'describe-gyoza',
+      text: '次は、本物のデータ（47市のぎょうざの支出）の箱ひげ図を読んでみよう。',
+    },
+  },
   'describe-gyoza': {
     kind: 'describe',
     id: 'describe-gyoza',
-    title: '①ぎょうざの支出の特徴をつかもう',
+    title: '②ぎょうざの支出の特徴をつかもう',
     description: '県庁所在市ごとの「1世帯あたりのぎょうざの年間支出金額」を、グラフと統計量で調べてみます。',
     sample: 'ssdse-c-2026',
     x: 'ぎょうざ',
@@ -95,26 +156,6 @@ export const SCENARIOS: Record<string, Scenario> = {
     extra: {
       x: 'アイスクリーム・シャーベット',
       text: '余裕があれば：アイスクリーム・シャーベット。いちばん支出が少ないのはどの市だろう？予想してから調べてみよう。',
-    },
-  },
-  'corr-spending': {
-    kind: 'correlation',
-    id: 'corr-spending',
-    title: '②2つの品目の支出に関係はある？',
-    description: '県庁所在市ごとの「1世帯あたりの年間支出金額」から、2つの品目の支出に関係があるか調べてみます。',
-    sample: 'ssdse-c-2026',
-    x: 'カップ麺',
-    y: '炭酸飲料',
-    steps: [
-      { title: 'SSDSE-Cを読み込む', hint: '「SSDSE-C（家計消費）を読み込む」を押す。' },
-      { title: '横軸と縦軸に品目を選ぶ', hint: '横軸に「カップ麺」、縦軸に「炭酸飲料」を選ぶ。' },
-      { title: '散布図の点の並び方から、関係を予想する', hint: '右上がり・右下がり・ばらばらのどれに見えるかで選ぶ。' },
-      { title: '相関係数を確かめる', hint: '予想と比べてみる。' },
-      { title: 'わかったことを一文で書く', hint: '「〜の支出が多い市ほど、〜の支出も…」の形で書く。' },
-    ],
-    extra: {
-      x: 'カレールウ', y: 'じゃがいも',
-      text: '余裕があれば：カレーに使う「カレールウ」と「じゃがいも」。関係はありそう？予想してから調べてみよう。',
     },
   },
   'groups-test': {
@@ -136,6 +177,26 @@ export const SCENARIOS: Record<string, Scenario> = {
     extra: {
       x: '点数',
       text: '余裕があれば：グループを「なし」にして、学年全体のヒストグラムも見てみよう。クラスごとに見たときと、何が違って見える？',
+    },
+  },
+  'corr-spending': {
+    kind: 'correlation',
+    id: 'corr-spending',
+    title: '④2つの品目の支出に関係はある？',
+    description: '県庁所在市ごとの「1世帯あたりの年間支出金額」から、2つの品目の支出に関係があるか調べてみます。',
+    sample: 'ssdse-c-2026',
+    x: 'カップ麺',
+    y: '炭酸飲料',
+    steps: [
+      { title: 'SSDSE-Cを読み込む', hint: '「SSDSE-C（家計消費）を読み込む」を押す。' },
+      { title: '横軸と縦軸に品目を選ぶ', hint: '横軸に「カップ麺」、縦軸に「炭酸飲料」を選ぶ。' },
+      { title: '散布図の点の並び方から、関係を予想する', hint: '右上がり・右下がり・ばらばらのどれに見えるかで選ぶ。' },
+      { title: '相関係数を確かめる', hint: '予想と比べてみる。' },
+      { title: 'わかったことを一文で書く', hint: '「〜の支出が多い市ほど、〜の支出も…」の形で書く。' },
+    ],
+    extra: {
+      x: 'カレールウ', y: 'じゃがいも',
+      text: '余裕があれば：カレーに使う「カレールウ」と「じゃがいも」。関係はありそう？予想してから調べてみよう。',
     },
   },
 };

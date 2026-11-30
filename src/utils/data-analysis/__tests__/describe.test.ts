@@ -26,7 +26,7 @@ test('四分位数はExcelのQUARTILE.INCと同じ（教材の変数A・Bでも�
 
 // 期待値は Python（numpy.percentile の linear ＝ QUARTILE.INC、標準偏差は ddof=0）で求めたもの
 test('ぎょうざ：五数要約・外れ値（宮崎市・宇都宮市）・平均値と中央値', () => {
-  const w = new AnalysisSession();
+  const w = new AnalysisSession(undefined, 'describe-gyoza');
   w.setDataset(loadC());
   w.setAxes('ぎょうざ');
   const d = w.describe()!;
@@ -46,7 +46,7 @@ test('ぎょうざ：五数要約・外れ値（宮崎市・宇都宮市）・�
 });
 
 test('アイスクリーム：外れ値は那覇市（いちばん少ない）。平均値と中央値はほぼ同じ', () => {
-  const w = new AnalysisSession();
+  const w = new AnalysisSession(undefined, 'describe-gyoza');
   w.setDataset(loadC());
   w.setAxes('アイスクリーム・シャーベット');
   const d = w.describe()!;
@@ -55,7 +55,7 @@ test('アイスクリーム：外れ値は那覇市（いちばん少ない）�
 });
 
 test('度数分布：階級の幅の候補と、度数（以上・未満）', () => {
-  const w = new AnalysisSession();
+  const w = new AnalysisSession(undefined, 'describe-gyoza');
   w.setDataset(loadC());
   w.setAxes('ぎょうざ');
   const vals = w.describe()!.values;
@@ -102,7 +102,7 @@ const playGyoza = (w: AnalysisSession) => {
 };
 
 test('シナリオ①（ぎょうざ）を最初から最後まで進める', () => {
-  const w = new AnalysisSession();
+  const w = new AnalysisSession(undefined, 'describe-gyoza');
   assert.equal(w.kind, 'describe');
   playGyoza(w);
   assert.equal(w.currentStep(), 6);
@@ -111,7 +111,7 @@ test('シナリオ①（ぎょうざ）を最初から最後まで進める', ()
 });
 
 test('シナリオ①の完了後に別の品目を調べても進度は戻らず、記録が増える', () => {
-  const w = new AnalysisSession();
+  const w = new AnalysisSession(undefined, 'describe-gyoza');
   playGyoza(w);
   w.setAxes('アイスクリーム・シャーベット');
   assert.equal(w.currentStep(), 6);
@@ -127,7 +127,7 @@ test('シナリオ①の完了後に別の品目を調べても進度は戻ら�
 });
 
 test('保存→読込：手順・見つけた外れ値が戻る。データを読み込み直すと続きができる', () => {
-  const w = new AnalysisSession();
+  const w = new AnalysisSession(undefined, 'describe-gyoza');
   w.setDataset(loadC());
   w.setAxes('ぎょうざ');
   w.changeBin(500);
@@ -139,7 +139,7 @@ test('保存→読込：手順・見つけた外れ値が戻る。データを�
   assert.equal(j.scenario.kind, 'describe');
   assert.equal(j.scenario.step, 4);
   assert.deepEqual(j.current.found, ['宮崎市']);
-  const r = new AnalysisSession();
+  const r = new AnalysisSession(undefined, 'describe-gyoza');
   r.load(j);
   assert.equal(r.currentStep(), 4);
   r.attachDataset(loadC());
@@ -157,7 +157,7 @@ test('前の版（相関だけ）の保存ファイルも読める', () => {
     explored: [{ x: 'カップ麺', y: '炭酸飲料', r: 0.7126, p: 1.93e-8, n: 47, prediction: 'pos' }],
     seq: 7, log: [{ seq: 7, time: '2026-11-30T06:00:00Z', action: 'finish' }],
   };
-  const r = new AnalysisSession();
+  const r = new AnalysisSession(undefined, 'describe-gyoza');
   r.load(old);
   assert.equal(r.kind, 'correlation');
   assert.equal(r.currentStep(), 5);
@@ -165,7 +165,7 @@ test('前の版（相関だけ）の保存ファイルも読める', () => {
 });
 
 test('自由モード（1つの項目）：予想なしで記録され、外れ値もタップで確かめられる', () => {
-  const w = new AnalysisSession();
+  const w = new AnalysisSession(undefined, 'describe-gyoza');
   w.start('free', 'describe');
   w.setDataset(loadC());
   w.setAxes('かき（貝）');
@@ -179,7 +179,7 @@ test('自由モード（1つの項目）：予想なしで記録され、外れ�
 
 test('自分のデータでは、外れ値の呼び名に名前を使わず「N行目」で記録する（保存JSONに生徒名を入れない）', () => {
   const csv = '名前,得点\n' + ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map((n, i) => `${n}さん,${60 + i}`).join('\n') + '\n佐藤花子,5\n';
-  const w = new AnalysisSession();
+  const w = new AnalysisSession(undefined, 'describe-gyoza');
   w.start('free', 'describe');
   w.setDataset(readDataset(new TextEncoder().encode(csv), 'my.csv'));
   w.setAxes('得点');
