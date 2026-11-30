@@ -288,7 +288,9 @@ const topics = [
 }
 
 .section-header h2 {
-    font-size: 2.5rem;
+    /* 狭い画面では画面幅に合わせて縮め、どの端末でも1行に収める */
+    font-size: min(2.5rem, 6vw);
+    white-space: nowrap;
     margin-bottom: 1rem;
 }
 
@@ -380,7 +382,7 @@ const topics = [
     }
     
     .section-header h2 {
-        font-size: 2rem;
+        font-size: min(2rem, 6vw);
     }
     
     .topic-card {
