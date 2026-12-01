@@ -224,42 +224,49 @@ questionSets:
   estimatedTime: 10
   category: データの分析
 - id: data-analysis-2
-  title: データ分析課題②箱ひげ図はどうやってできている？
+  title: データ分析課題②伝えたいことに合うグラフはどれ？
+  description: 「何を伝えたいか」からグラフを選び、立体のグラフなどにだまされない見方を身につける
+  icon: 📊
+  difficulty: easy
+  estimatedTime: 20
+  category: データの分析
+- id: data-analysis-3
+  title: データ分析課題③箱ひげ図はどうやってできている？
   description: 11人の小テストの点数から、箱ひげ図を自分の手で組み立てる
   icon: 📦
   difficulty: easy
   estimatedTime: 10
   category: データの分析
-- id: data-analysis-3
-  title: データ分析課題③平均が同じなら、同じようにできた？
+- id: data-analysis-4
+  title: データ分析課題④平均が同じなら、同じようにできた？
   description: 偏差・分散を順に求めて、散らばりの大きさを表す標準偏差を出す
   icon: 📏
   difficulty: easy
   estimatedTime: 15
   category: データの分析
-- id: data-analysis-4
-  title: データ分析課題④国語70点と数学60点、よくできたのはどっち？
+- id: data-analysis-5
+  title: データ分析課題⑤国語70点と数学60点、よくできたのはどっち？
   description: 平均値と標準偏差から偏差値を求め、科目の違うテストの成績を比べる
   icon: 🎯
   difficulty: medium
   estimatedTime: 15
   category: データの分析
-- id: data-analysis-5
-  title: データ分析課題⑤ぎょうざの支出の特徴をつかもう
+- id: data-analysis-6
+  title: データ分析課題⑥ぎょうざの支出の特徴をつかもう
   description: ヒストグラムと箱ひげ図で、外れ値と代表値の関係を調べる
   icon: 🥟
   difficulty: easy
   estimatedTime: 15
   category: データの分析
-- id: data-analysis-6
-  title: データ分析課題⑥どのクラスがいちばんよくできた？
+- id: data-analysis-7
+  title: データ分析課題⑦どのクラスがいちばんよくできた？
   description: クラスごとの箱ひげ図で比べ、外れ値の扱いを考える
   icon: 🏫
   difficulty: medium
   estimatedTime: 15
   category: データの分析
-- id: data-analysis-7
-  title: データ分析課題⑦2つの品目の支出に関係はある？
+- id: data-analysis-8
+  title: データ分析課題⑧2つの品目の支出に関係はある？
   description: 散布図と相関係数で、2つの品目の関係を調べる
   icon: 📈
   difficulty: medium

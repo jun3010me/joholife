@@ -4,6 +4,7 @@
 import { findText, findVariable, isNumeric, toNumber, type Dataset } from '../../utils/data-analysis/csv.ts';
 import { binWidthOptions, histogram, mean, niceTicks, sdP } from '../../utils/data-analysis/stats.ts';
 import type { LessonView } from '../../utils/data-analysis/scenarios.ts';
+import { drawGraphLesson, type PickState } from './graph-view.ts';
 
 const esc = (s: unknown) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -37,13 +38,16 @@ export function lessonTable(ds: Dataset, rows = 8): string {
 }
 
 /** 図（SVGの中身）。表のときは空文字 */
-export function drawLesson(view: LessonView, ds: Dataset, W: number, H: number, answered: boolean): string {
+export function drawLesson(view: LessonView, ds: Dataset, W: number, H: number, answered: boolean, pick?: PickState): string {
   switch (view.type) {
     case 'table': return '';
     case 'bar': return drawBar(ds, view.col, W, H);
     case 'hist': return drawHist(ds, view.col, W, H);
     case 'spread': return drawSpread(ds, view.col, view.group, view.show, W, H, answered);
     case 'zscore': return drawZ(ds, view.cols, view.target, view.show, W, H, answered);
+    // ②グラフの選び方（選んだ選択肢や傾きで描き方が変わる）
+    case 'pick': case 'finish': case 'pie3d': case 'tricks':
+      return pick ? drawGraphLesson(view, ds, W, H, pick) : '';
   }
 }
 

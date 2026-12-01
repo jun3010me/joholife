@@ -49,7 +49,7 @@ const doCorr = () => {
 test('4つのシナリオとも、最後までやったファイルは合格。一文は修了証用に返す', () => {
   const box = validateSubmission(save(doBox()), 'box-basics');
   assert.equal(box.valid, true, box.message);
-  assert.equal(box.sentence, null, '①は一文を書く手順がない');
+  assert.equal(box.sentence, null, '③箱ひげ図は一文を書く手順がない');
   const g = validateSubmission(save(doGyoza()), 'describe-gyoza');
   assert.equal(g.valid, true, g.message);
   assert.equal(g.sentence, GYOZA);
@@ -67,7 +67,7 @@ test('完了後に別の品目を調べてから保存しても合格（おま�
 });
 
 test('違うシナリオ・自由モード・別のシミュレータ・違うデータは、理由つきで不合格', () => {
-  assert.match(validateSubmission(save(doCorr()), 'describe-gyoza').message, /「⑦2つの品目の支出に関係はある？」のシナリオです/);
+  assert.match(validateSubmission(save(doCorr()), 'describe-gyoza').message, /「⑧2つの品目の支出に関係はある？」のシナリオです/);
   const free = new AnalysisSession();
   free.start('free', 'describe');
   assert.match(validateSubmission(save(free), 'describe-gyoza').message, /自由に分析した/);

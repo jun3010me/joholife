@@ -50,6 +50,8 @@ export function mountDataAnalysis(): void {
     viewStep: 0,
     /** 手順一覧から、終わった手順を見直している */
     reviewing: false,
+    /** ②立体の円グラフの傾き（0：真上から、1：いちばん傾ける） */
+    tilt: 1,
   };
   const sampleList = Object.values(SAMPLES);
   const sampleByFile = (name: string | null) => sampleList.find((x) => x.fileName === name);
@@ -154,8 +156,13 @@ export function mountDataAnalysis(): void {
     if (b) {
       const q = b.dataset.q!, ok = session.answerQuiz(q, Number(b.dataset.c));
       const def = currentQuestions().find((x) => x.id === q);
-      ui.quizMsg[q] = ok ? '正解！' : `ちがうよ。${def?.hint ?? ''}`;
+      ui.quizMsg[q] = ok ? '正解！' : `ちがうよ。${def?.choiceHints?.[Number(b.dataset.c)] ?? def?.hint ?? ''}`;
       render();
+      // ②グラフを選んだら、描かれたグラフが見えるようにする（スマホでは図が画面の上に隠れているため）
+      const l = session.lessonDef, view = l?.parts[shownPart()]?.view;
+      if (view?.type === 'pick' && view.q === q && $('da-fig').getBoundingClientRect().top < 60) {
+        $('da-fig').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
       return;
     }
     if ((e.target as HTMLElement).closest('[data-advance]')) {
@@ -175,6 +182,13 @@ export function mountDataAnalysis(): void {
       sel('da-scenario').dispatchEvent(new Event('change'));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+  });
+  // 立体の円グラフの傾き（図だけ描き直す。スライダーを動かしている途中で作り直さない）
+  $('da-quiz').addEventListener('input', (e) => {
+    const t = e.target as HTMLInputElement;
+    if (t.dataset.tilt === undefined) return;
+    ui.tilt = Number(t.value) / 100;
+    draw();
   });
   $('da-bin').addEventListener('change', () => {
     ui.binWidth = Number(sel('da-bin').value);
@@ -552,7 +566,10 @@ export function mountDataAnalysis(): void {
       const p = l.parts[part];
       $('da-quiz-title').textContent = l.steps[part + 1].title;
       $('da-quiz').innerHTML =
-        (p.note ? `<p class="da-lesson-note">${esc(p.note)}</p>` : '') +
+        (p.note ? `<p class="da-lesson-note">${esc(p.note).replace(/\n/g, '<br>')}</p>` : '') +
+        // 立体の円グラフ：正解したら、傾きを変えるスライダーを出す
+        (p.view.type === 'pie3d' && session.quiz[p.view.answer]?.correct
+          ? `<label class="da-tilt">傾き <span>真上から</span><input type="range" min="0" max="100" value="${Math.round(ui.tilt * 100)}" data-tilt aria-label="立体の円グラフの傾き"><span>ななめ</span></label>` : '') +
         (p.view.type === 'table' && session.dataset ? `<div class="da-scroll" style="margin-bottom:12px">${lessonTable(session.dataset)}</div>` : '') +
         questionsHtml(p.questions) +
         (holding ? `<div class="da-card da-clear"><b>全問正解です！</b><p class="da-note" style="margin:4px 0 8px">正解の選択肢を確かめたら、次の手順に進もう。</p>` +
@@ -638,7 +655,8 @@ export function mountDataAnalysis(): void {
       if (!ds || !view) { svg.innerHTML = ''; empty.hidden = false; empty.textContent = 'データを読み込むと、ここに図が表示されます。'; return; }
       empty.hidden = true;
       const answered = l.parts[part].questions.every((q) => session.quiz[q.id]?.correct);
-      if (!fig.hidden) svg.innerHTML = drawLesson(view, ds, fig.clientWidth, fig.clientHeight, answered);
+      const pick = { pick: (id: string) => session.quiz[id]?.choice, correct: (id: string) => !!session.quiz[id]?.correct, tilt: ui.tilt };
+      if (!fig.hidden) svg.innerHTML = drawLesson(view, ds, fig.clientWidth, fig.clientHeight, answered, pick);
       return;
     }
     fig.hidden = false;

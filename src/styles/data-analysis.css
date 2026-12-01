@@ -128,3 +128,7 @@ details.da-card > summary { font-weight: 700; cursor: pointer; min-height: 32px;
 .da-steps li.da-go:focus-visible { outline: 3px solid var(--da-blue); outline-offset: 0; }
 .da-steps li.da-viewing { background: var(--da-blue-soft); }
 .da-viewing-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--da-blue); color: #fff; font-size: .7rem; font-weight: 700; vertical-align: 1px; }
+/* ②立体の円グラフの傾きスライダー */
+.da-tilt { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: .85rem; font-weight: 700; color: var(--da-ink); }
+.da-tilt span { font-weight: 400; color: var(--da-sub); font-size: .8rem; white-space: nowrap; }
+.da-tilt input { flex: 1; min-width: 0; accent-color: var(--da-blue); }
