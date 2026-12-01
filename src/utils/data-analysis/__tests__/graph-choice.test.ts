@@ -44,6 +44,17 @@ test('グラフ選びの部分：伝えたいこと → グラフ。正解のグ
   }
 });
 
+test('お題の文と手順名に、答え（伝えたいことの言葉）が書かれていない', () => {
+  l.parts.forEach((p, i) => {
+    if (p.view.type !== 'pick') return;
+    const answer = PURPOSES[p.questions[0].answer];
+    const note = p.note ?? '', odai = note.slice(note.lastIndexOf('お題：'));
+    assert.ok(!odai.includes(answer), `お題${i + 1}の文に「${answer}」`);
+    assert.ok(!l.steps[i + 1].title.includes(answer), `手順「${l.steps[i + 1].title}」に「${answer}」`);
+    assert.ok(!l.steps[i + 1].hint.includes(answer));
+  });
+});
+
 test('データ：ぎょうざの上位10市（宮崎市が1位）、名古屋市・那覇市の食料の内訳（合計100％）、47市', () => {
   const ds = ssdse();
   const top = graphData(ds, { src: 'top', col: 'ぎょうざ', n: 10 }) as CatData;
