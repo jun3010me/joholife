@@ -28,7 +28,7 @@ class Session {
   fileName = '';
   ip = 'N/A';
   startTime = new Date();
-  /** 修了証に載せる一文（①は null） */
+  /** 修了証に載せる一文（③箱ひげ図は null） */
   sentence: string | null = null;
 
   constructor(private root: HTMLElement, private task: DataAnalysisTask) {
@@ -184,7 +184,7 @@ class Session {
       ctx.textAlign = 'center';
       y0 = boxY + boxH + 16;   // 一文は最大4行なので、4行でも下のなりすまし防止情報と重ならない
     } else {
-      // 一文のない課題（②箱ひげ図）：これまでの修了証と同じ配置
+      // 一文のない課題（③箱ひげ図）：これまでの修了証と同じ配置
       ctx.fillStyle = '#1e293b'; ctx.font = 'bold 48px sans-serif'; ctx.fillText('修了証', W / 2, 120);
       ctx.font = '24px sans-serif'; ctx.fillStyle = '#475569'; ctx.fillText('Certificate of Completion', W / 2, 160);
       ctx.fillStyle = '#0f172a'; this.fit(ctx, this.userName, 'bold', 36, W - 160); ctx.fillText(this.userName, W / 2, 240);

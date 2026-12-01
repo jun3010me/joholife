@@ -110,7 +110,28 @@ export interface QuizQuestion {
   answer: number;
   /** まちがえたときに出す一言 */
   hint: string;
+  /** 選んだ選択肢ごとの一言（あればこちらを優先。グラフ選びで「なぜ伝わらないか」を出す） */
+  choiceHints?: (string | undefined)[];
 }
+
+/** グラフの種類（②で選ぶ） */
+export type GraphKind = 'bar' | 'line' | 'pie' | 'band' | 'hist' | 'scatter';
+
+/**
+ * ②で描くデータ。読み込んだデータから作るもの（top・share・all・pair）と、
+ * シナリオに直接書いた架空のデータ（series）がある
+ */
+export type GraphSource =
+  /** 数値の列の上位n件（市ごと） */
+  | { src: 'top'; col: string; n: number }
+  /** 時間の順に並んだ値（架空） */
+  | { src: 'series'; name: string; unit: string; labels: string[]; values: number[]; credit: string }
+  /** 食料の支出の内訳（分類の合計の列）。上位 keep 個＋「その他」にまとめる */
+  | { src: 'share'; rows: string[]; total: string; keep: number }
+  /** 数値の列の全部の行 */
+  | { src: 'all'; col: string }
+  /** 2つの数値の列 */
+  | { src: 'pair'; x: string; y: string };
 
 /** 2つの項目の関係を調べる（散布図・相関係数） */
 export interface CorrelationScenario {
@@ -138,7 +159,15 @@ export type LessonView =
   /** グループごとの点と平均値。偏差・偏差の2乗（正方形）・標準偏差を順に重ねる */
   | { type: 'spread'; col: string; group: string; show: 'mean' | 'dev' | 'square' | 'sd' }
   /** 2つの列のヒストグラムに、ある人の位置を重ねる。標準偏差の目盛り・偏差値を順に重ねる */
-  | { type: 'zscore'; cols: string[]; target: string; show: 'raw' | 'sd' | 'score' };
+  | { type: 'zscore'; cols: string[]; target: string; show: 'raw' | 'sd' | 'score' }
+  /** 問題 q で選んだグラフ（選択肢の順に kinds）で、data を描く。合わないグラフを選んでも、そのまま描く */
+  | { type: 'pick'; data: GraphSource; q: string; kinds: GraphKind[] }
+  /** グラフの仕上げ：問題に正解するごとに、タイトル・軸ラベル・単位・出典を書き足す */
+  | { type: 'finish'; data: GraphSource; adds: { title: string; axis: string; unit: string; source: string } }
+  /** 立体の円グラフ（架空のアンケート）。answer の問題に正解すると、割合と傾きのスライダーを出す */
+  | { type: 'pie3d'; labels: string[]; values: number[]; front: number; answer: string }
+  /** 立体の棒グラフと、縦軸が0から始まらない棒グラフ。それぞれの問題に正解すると、正しい描き方を並べる */
+  | { type: 'tricks'; bar3d: { labels: string[]; values: number[]; q: string }; cut: { labels: string[]; values: number[]; from: number; unit: string; q: string } };
 
 export interface LessonPart {
   view: LessonView;
@@ -163,6 +192,45 @@ export interface LessonScenario {
 }
 
 export type Scenario = DescribeScenario | CorrelationScenario | LessonScenario;
+
+// ---- ②グラフの選び方 ----
+/** 伝えたいことの5つ（②の問題の選択肢） */
+export const PURPOSES = ['比べる', '移り変わり', '割合', '散らばり', '関係'];
+export const GRAPH_NAMES: Record<GraphKind, string> = {
+  bar: '棒グラフ', line: '折れ線グラフ', pie: '円グラフ', band: '帯グラフ', hist: 'ヒストグラム', scatter: '散布図',
+};
+/** 合わないグラフを選んだときの一言（グラフの種類ごと） */
+const WHY_NOT: Record<GraphKind, string> = {
+  bar: '棒グラフは、項目ごとの量を「比べる」グラフ。この図で、伝えたいことが一目でわかるかな。',
+  line: '折れ線グラフは、線のつながりで「移り変わり」を表すグラフ。点と点のあいだを線でつなぐことに、意味はあるかな。',
+  pie: '円グラフは、「全体の中の割合」を表すグラフ。全部を合わせた「全体」に、意味はあるかな。',
+  band: '帯グラフは、割合をいくつか並べて比べるグラフ。この図で、伝えたいことが一目でわかるかな。',
+  hist: 'ヒストグラムは、量的データの「散らばり」を表すグラフ。この図で、伝えたいことが一目でわかるかな。',
+  scatter: '散布図は、2つの量の「関係」を表すグラフ。この図で、伝えたいことが一目でわかるかな。',
+};
+
+/** グラフ選びの部分：①伝えたいことを選ぶ ②グラフを選ぶ（選んだグラフがそのまま描かれる） */
+function pickPart(id: string, odai: string, purpose: number, purposeHint: string, data: GraphSource, kinds: GraphKind[], answer: GraphKind, hints: Partial<Record<GraphKind, string>> = {}): LessonPart {
+  const q = `${id}-graph`;
+  return {
+    view: { type: 'pick', data, q, kinds },
+    note: `お題：${odai}`,
+    questions: [
+      { id: `${id}-purpose`, text: '伝えたいことは、5つのうちどれ？', choices: PURPOSES, answer: purpose, hint: purposeHint },
+      {
+        id: q, text: 'どのグラフで表す？（選ぶと、そのグラフが描かれます）', choices: kinds.map((k) => GRAPH_NAMES[k]),
+        answer: kinds.indexOf(answer), hint: 'グラフを見て、お題の伝えたいことが一目でわかるか考えよう。',
+        choiceHints: kinds.map((k) => (k === answer ? undefined : `これで伝わるかな？ ${hints[k] ?? WHY_NOT[k]}`)),
+      },
+    ],
+  };
+}
+
+/** 図書室の月ごとの貸出冊数（架空）。8月（夏休み）に少なく、10月（読書週間）に多い */
+export const LIBRARY_LOANS = {
+  labels: ['4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月', '1月', '2月', '3月'],
+  values: [120, 180, 210, 150, 30, 160, 230, 200, 140, 90, 170, 110],
+};
 /** 自由モードの調べ方（1つの項目／2つの項目） */
 export type Kind = 'describe' | 'correlation';
 
@@ -218,12 +286,86 @@ export const SCENARIOS: Record<string, Scenario> = {
     ],
     template: `量的データは、平均などの${BLANK}ができるが、質的データは${BLANK}を数えて比べる。出席番号は数字で書かれているが、${BLANK}データである。`,
     placeholder: '例：量的データは…、質的データは…。',
-    extra: { text: '次は、量的データ（小テストの点数）の散らばり方を、箱ひげ図で表してみよう。', next: 'box-basics' },
+    extra: { text: 'データの種類がわかったら、次は「伝えたいこと」に合うグラフの選び方を練習しよう。', next: 'choose-graph' },
+  },
+  'choose-graph': {
+    kind: 'lesson',
+    id: 'choose-graph',
+    title: '②伝えたいことに合うグラフはどれ？',
+    description: '県庁所在市の家計の支出（SSDSE-C）などを使って、「何を伝えたいか」からグラフを選びます。最後に、見る人をだましてしまうグラフも確かめます。',
+    sample: 'ssdse-c-2026',
+    parts: [
+      {
+        ...pickPart('cmp', 'ぎょうざの支出が多い上位10市を、市ごとに並べて見せたい。', 0, '市と市の支出の多い・少ないを見せたいね。',
+          { src: 'top', col: 'ぎょうざ', n: 10 }, ['line', 'bar', 'pie'], 'bar'),
+        note: 'グラフは「何を伝えたいか」で選びます。伝えたいことは、おもに「比べる」「移り変わり」「割合」「散らばり」「関係」の5つです。\nお題：ぎょうざの支出が多い上位10市を、市ごとに並べて見せたい。',
+      },
+      pickPart('trend', 'ある高校の図書室で、1年間に本の貸出冊数がどう変わったかを見せたい（架空のデータ）。', 1, '4月から3月まで、時間とともにどう変わったかを見せたいね。',
+        { src: 'series', name: '貸出冊数', unit: '冊', ...LIBRARY_LOANS, credit: '架空のデータです（じょうほうらいふ作成）' }, ['pie', 'line', 'hist'], 'line',
+        { hist: 'ヒストグラムにすると、月の順番が消えてしまう。何月に多くて、何月に少なかったか、わかるかな。' }),
+      pickPart('share', '名古屋市の世帯が、食料のお金を何に多く使っているか、全体の中の割合で見せたい。', 2, '「全体の中で、どれくらいを占めるか」を見せたいね。',
+        { src: 'share', rows: ['名古屋市'], total: '食料（合計）', keep: 8 }, ['line', 'hist', 'pie'], 'pie'),
+      pickPart('share2', '名古屋市と那覇市で、食料のお金の使い方（割合）がどう違うかを並べて見せたい。', 2, '2つの市の「割合」を比べたいね。',
+        { src: 'share', rows: ['名古屋市', '那覇市'], total: '食料（合計）', keep: 8 }, ['pie', 'band', 'line'], 'band',
+        { pie: '円グラフを2つ並べると、角度どうしを見比べないといけない。帯グラフなら、帯の長さをそろえて、区切りの位置で比べられるよ。' }),
+      pickPart('dist', '47市のぎょうざの支出が、どのくらいの金額に、どのように散らばっているかを見せたい。', 3, '①で学んだ量的データ（支出金額）の、散らばり方を見せたいね。',
+        { src: 'all', col: 'ぎょうざ' }, ['bar', 'pie', 'hist'], 'hist',
+        { bar: '市ごとの棒が47本並ぶと、どの金額のあたりに市が多いのか、わかるかな。' }),
+      pickPart('rel', 'カップ麺の支出が多い市は、炭酸飲料の支出も多いのか、2つの関係を見せたい。', 4, '2つの量のあいだに、関係があるかを見せたいね。',
+        { src: 'pair', x: 'カップ麺', y: '炭酸飲料' }, ['line', 'scatter', 'pie'], 'scatter',
+        { line: '2本の折れ線を市の順に並べても、市の並び順に意味はないね。片方が多い市で、もう片方も多いか、一目でわかるかな。' }),
+      {
+        view: { type: 'finish', data: { src: 'top', col: 'ぎょうざ', n: 10 }, adds: { title: 'ぎょうざの年間支出金額が多い10市', axis: '1世帯あたりの年間支出金額', unit: '円', source: '出典：統計センター SSDSE-C-2026' } },
+        note: '最初に選んだ棒グラフに、まだ大事なものが足りません。自分でグラフを作るときも、この4つは必ず入れます。',
+        questions: [
+          { id: 'fin-title', text: '見た人が「何のグラフ？」と迷わないように、上に書くものは？', choices: ['タイトル（何を表したグラフか）', '作った人の名前', 'グラフの種類（棒グラフ）'], answer: 0, hint: '何について調べたグラフなのかが、ひと目でわかるものだね。' },
+          { id: 'fin-axis', text: '目盛りの数字が「何の量」なのか、わかるように書くものは？', choices: ['いちばん大きい値', '軸ラベル（その軸が何を表すか）', '平均値の線'], answer: 1, hint: '軸のそばに書く、短い説明だよ。' },
+          { id: 'fin-unit', text: '目盛りの「3,000」は3,000円？3,000世帯？わかるように書くものは？', choices: ['小数点', '色の説明', '単位'], answer: 2, hint: '円・人・cm など、数の後ろにつけるものだね。' },
+          { id: 'fin-source', text: '見た人が、元のデータを自分で確かめられるように書くものは？', choices: ['出典（どこのデータか）', 'グラフを作った日', 'グラフの感想'], answer: 0, hint: 'データをどこから持ってきたかを書くんだね。' },
+        ],
+      },
+      {
+        view: { type: 'pie3d', labels: ['お化け屋敷', 'ゲーム', '展示', '喫茶店', '劇'], values: [22, 16, 16, 28, 18], front: 0, answer: '3d-more' },
+        note: 'あるクラスの「文化祭でやりたい出し物」のアンケート（架空のデータ）を、立体の円グラフにしました。',
+        questions: [
+          { id: '3d-more', text: '実際にいちばん多いのは？', choices: ['手前の「お化け屋敷」', '奥の「喫茶店」', 'どちらも同じくらい'], answer: 1, hint: '手前は、厚みの側面まで見えているね。上の面の「角度」だけで比べてみよう。' },
+          { id: '3d-why', text: '立体にすると、手前の項目が大きく見えるのはなぜ？', choices: ['手前は側面（厚み）まで描かれて、面積が大きく見えるから', '手前の項目のほうが、色が明るいから', '立体にすると、割合が計算し直されるから'], answer: 0, hint: 'スライダーで傾きを変えて、手前の見え方を確かめよう。' },
+        ],
+      },
+      {
+        view: {
+          type: 'tricks',
+          bar3d: { labels: ['A', 'B', 'C'], values: [40, 50, 30], q: '3d-bar' },
+          cut: { labels: ['A店', 'B店'], values: [98, 102], from: 96, unit: '人', q: 'axis-cut' },
+        },
+        note: '立体の円グラフのほかにも、見る人をまちがえさせてしまうグラフがあります（どちらも架空のデータ）。',
+        questions: [
+          { id: '3d-bar', text: '上の立体の棒グラフ、Bの値を目盛りから読み取ると？', choices: ['およそ45（棒の手前の上の辺で読む）', 'およそ50（棒の奥の上の辺で読む）', '手前の辺で読むか奥の辺で読むかで変わってしまい、迷う'], answer: 2, hint: '手前の辺と奥の辺、どちらで読めばよいか決まっているかな。' },
+          { id: 'axis-cut', text: '下の棒グラフ、B店の1日の来店者数はA店の約何倍？', choices: ['約3倍', 'ほとんど同じ（約1.04倍）', '約2倍'], answer: 1, hint: '縦軸の目盛りをよく見よう。0から始まっているかな。' },
+        ],
+      },
+    ],
+    steps: [
+      { title: 'SSDSE-Cを読み込む', hint: '「SSDSE-C（家計消費）を読み込む」を押す。' },
+      { title: '「比べる」グラフを選ぶ', hint: '伝えたいことを選んでから、グラフを選ぶ。' },
+      { title: '「移り変わり」のグラフを選ぶ', hint: '時間の順に並んだデータだね。' },
+      { title: '「割合」のグラフを選ぶ', hint: '全体の中でどれくらいを占めるか。' },
+      { title: '割合を並べて比べるグラフを選ぶ', hint: '2つの市の割合を比べる。' },
+      { title: '「散らばり」のグラフを選ぶ', hint: '量的データがどう散らばっているか。' },
+      { title: '「関係」のグラフを選ぶ', hint: '2つの量のあいだの関係。' },
+      { title: 'グラフに必要な4つを書き足す', hint: 'タイトル・軸ラベル・単位・出典。' },
+      { title: '立体の円グラフにだまされない', hint: '手前と奥、どちらが多い？' },
+      { title: 'ほかのだまされやすいグラフを見破る', hint: '立体の棒グラフと、縦軸の目盛り。' },
+      { title: 'わかったことを一文で書く', hint: 'グラフの選び方と、立体のグラフについて書く。' },
+    ],
+    template: `「比べる」なら${BLANK}グラフ、「割合」なら${BLANK}グラフのように、伝えたいことに合わせてグラフを選ぶ。立体のグラフは${BLANK}ので、使わない。`,
+    placeholder: '例：「比べる」なら…グラフ、「割合」なら…グラフ。立体のグラフは…',
+    extra: { text: '次は、量的データ（小テストの点数）の散らばり方を表す箱ひげ図を、自分の手で組み立ててみよう。', next: 'box-basics' },
   },
   'box-basics': {
     kind: 'describe',
     id: 'box-basics',
-    title: '②箱ひげ図はどうやってできている？',
+    title: '③箱ひげ図はどうやってできている？',
     description: '11人の小テストの点数（架空のデータ）を小さい順に並べて、箱ひげ図を自分の手で組み立ててみます。',
     sample: 'quiz-scores',
     x: '点数',
@@ -262,7 +404,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   'spread-sd': {
     kind: 'lesson',
     id: 'spread-sd',
-    title: '③平均が同じなら、同じようにできた？',
+    title: '④平均が同じなら、同じようにできた？',
     description: 'A組とB組の5人ずつの小テストの点数（架空のデータ）で、散らばりの大きさを表す「標準偏差」を求めてみます。',
     sample: 'spread-scores',
     parts: [
@@ -313,7 +455,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   'deviation-score': {
     kind: 'lesson',
     id: 'deviation-score',
-    title: '④国語70点と数学60点、よくできたのはどっち？',
+    title: '⑤国語70点と数学60点、よくできたのはどっち？',
     description: '40人のクラスの国語と数学のテストの点数（架空のデータ）で、生徒S12の成績を偏差値で比べてみます。',
     sample: 'two-subjects',
     parts: [
@@ -357,7 +499,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   'describe-gyoza': {
     kind: 'describe',
     id: 'describe-gyoza',
-    title: '⑤ぎょうざの支出の特徴をつかもう',
+    title: '⑥ぎょうざの支出の特徴をつかもう',
     description: '県庁所在市ごとの「1世帯あたりのぎょうざの年間支出金額」を、グラフと統計量で調べてみます。',
     sample: 'ssdse-c-2026',
     x: 'ぎょうざ',
@@ -377,7 +519,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   'groups-test': {
     kind: 'describe',
     id: 'groups-test',
-    title: '⑥どのクラスがいちばんよくできた？',
+    title: '⑦どのクラスがいちばんよくできた？',
     description: 'ある学校の定期考査の点数（架空のデータ）を、クラスごとの箱ひげ図で比べてみます。',
     sample: 'test-scores',
     x: '点数',
@@ -398,7 +540,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   'corr-spending': {
     kind: 'correlation',
     id: 'corr-spending',
-    title: '⑦2つの品目の支出に関係はある？',
+    title: '⑧2つの品目の支出に関係はある？',
     description: '県庁所在市ごとの「1世帯あたりの年間支出金額」から、2つの品目の支出に関係があるか調べてみます。',
     sample: 'ssdse-c-2026',
     x: 'カップ麺',
