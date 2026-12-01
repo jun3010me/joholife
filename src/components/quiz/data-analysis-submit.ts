@@ -130,7 +130,7 @@ class Session {
         <h2 style="font-size:1.75rem;font-weight:700;margin-bottom:.5rem;">合格です！修了証が発行されました</h2>
         <p style="color:var(--text-secondary);margin-bottom:${this.task.explanation ? '.5rem' : '1.5rem'};">${esc(message)}</p>
         ${this.task.explanation ? `<p style="color:var(--text-muted);font-size:.9rem;margin-bottom:1.5rem;">${esc(this.task.explanation)}</p>` : ''}
-        <canvas id="da-cert" width="800" height="${this.sentence ? 720 : 600}" style="max-width:100%;height:auto;border:1px solid #e5e7eb;"></canvas>
+        <canvas id="da-cert" width="800" height="600" style="max-width:100%;height:auto;border:1px solid #e5e7eb;"></canvas>
         <div style="display:flex;flex-direction:column;gap:1rem;align-items:center;margin-top:1.5rem;">
           <button id="da-dl" class="btn btn-primary" style="padding:.75rem 2rem;">修了証をダウンロード</button>
           <div style="display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;">
@@ -152,7 +152,10 @@ class Session {
     return shared().downloadCertificateImage(canvas, fileName);
   }
 
-  /** 既存の修了証と同じデザイン（800x600） */
+  /**
+   * 既存の修了証と同じデザイン。大きさはどの課題も 800x600（4:3）で固定する
+   * （ロイロノートで集約したときに見やすい比率。一文を載せるときも、縦に伸ばさずに中の配置を詰める）
+   */
   drawCertificate(canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
     const W = canvas.width, H = canvas.height;
@@ -162,32 +165,39 @@ class Session {
     ctx.strokeStyle = '#059669'; ctx.lineWidth = 8; ctx.strokeRect(20, 20, W - 40, H - 40);
     ctx.strokeStyle = '#047857'; ctx.lineWidth = 2; ctx.strokeRect(40, 40, W - 80, H - 80);
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#1e293b'; ctx.font = 'bold 48px sans-serif'; ctx.fillText('修了証', W / 2, 120);
-    ctx.font = '24px sans-serif'; ctx.fillStyle = '#475569'; ctx.fillText('Certificate of Completion', W / 2, 160);
-    ctx.fillStyle = '#0f172a'; this.fit(ctx, this.userName, 'bold', 36, W - 160); ctx.fillText(this.userName, W / 2, 240);
-    ctx.font = '20px sans-serif'; ctx.fillStyle = '#374151';
-    ctx.fillText('上記の方は、以下の課題において', W / 2, 290);
-    ctx.fillText('合格して修了されました', W / 2, 320);
-    ctx.fillStyle = '#047857'; const title = `「${this.task.title}」`; this.fit(ctx, title, 'bold', 28, W - 120); ctx.fillText(title, W / 2, 370);
-    // 生徒が書いた一文（②③④）。①は「読み取り問題すべて正解」
-    let y0 = 400;
+    const title = `「${this.task.title}」`;
+    let y0: number;
     if (this.sentence) {
-      const boxX = 90, boxW = W - 180, lines = this.wrap(ctx, this.sentence, '18px sans-serif', boxW - 40, 4);
-      const boxH = 44 + lines.length * 28;
-      ctx.fillStyle = '#f8fafc'; ctx.fillRect(boxX, y0, boxW, boxH);
-      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1; ctx.strokeRect(boxX, y0, boxW, boxH);
-      ctx.textAlign = 'left'; ctx.font = 'bold 16px sans-serif'; ctx.fillStyle = '#1e293b'; ctx.fillText('わかったこと', boxX + 20, y0 + 26);
-      ctx.font = '18px sans-serif'; ctx.fillStyle = '#dc2626';
-      lines.forEach((l, i) => ctx.fillText(l, boxX + 20, y0 + 56 + i * 28));
+      // 生徒が書いた一文を載せる課題：上を少し詰めて、一文の欄を入れる
+      ctx.fillStyle = '#1e293b'; ctx.font = 'bold 44px sans-serif'; ctx.fillText('修了証', W / 2, 102);
+      ctx.font = '20px sans-serif'; ctx.fillStyle = '#475569'; ctx.fillText('Certificate of Completion', W / 2, 134);
+      ctx.fillStyle = '#0f172a'; this.fit(ctx, this.userName, 'bold', 34, W - 160); ctx.fillText(this.userName, W / 2, 186);
+      ctx.font = '18px sans-serif'; ctx.fillStyle = '#374151'; ctx.fillText('上記の方は、以下の課題において合格して修了されました', W / 2, 222);
+      ctx.fillStyle = '#047857'; this.fit(ctx, title, 'bold', 26, W - 120); ctx.fillText(title, W / 2, 262);
+      const boxX = 90, boxY = 284, boxW = W - 180, lines = this.wrap(ctx, this.sentence, '16px sans-serif', boxW - 40, 4);
+      const boxH = 40 + lines.length * 22;
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(boxX, boxY, boxW, boxH);
+      ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1; ctx.strokeRect(boxX, boxY, boxW, boxH);
+      ctx.textAlign = 'left'; ctx.font = 'bold 14px sans-serif'; ctx.fillStyle = '#1e293b'; ctx.fillText('わかったこと', boxX + 20, boxY + 22);
+      ctx.font = '16px sans-serif'; ctx.fillStyle = '#dc2626';
+      lines.forEach((l, i) => ctx.fillText(l, boxX + 20, boxY + 46 + i * 22));
       ctx.textAlign = 'center';
-      y0 += boxH + 20;
+      y0 = boxY + boxH + 16;   // 一文は最大4行なので、4行でも下のなりすまし防止情報と重ならない
     } else {
-      ctx.font = '18px sans-serif'; ctx.fillStyle = '#dc2626'; ctx.fillText('読み取り問題 3問すべて正解', W / 2, y0 + 10);
-      y0 += 30;
+      // 一文のない課題（②箱ひげ図）：これまでの修了証と同じ配置
+      ctx.fillStyle = '#1e293b'; ctx.font = 'bold 48px sans-serif'; ctx.fillText('修了証', W / 2, 120);
+      ctx.font = '24px sans-serif'; ctx.fillStyle = '#475569'; ctx.fillText('Certificate of Completion', W / 2, 160);
+      ctx.fillStyle = '#0f172a'; this.fit(ctx, this.userName, 'bold', 36, W - 160); ctx.fillText(this.userName, W / 2, 240);
+      ctx.font = '20px sans-serif'; ctx.fillStyle = '#374151';
+      ctx.fillText('上記の方は、以下の課題において', W / 2, 290);
+      ctx.fillText('合格して修了されました', W / 2, 320);
+      ctx.fillStyle = '#047857'; this.fit(ctx, title, 'bold', 28, W - 120); ctx.fillText(title, W / 2, 370);
+      ctx.font = '18px sans-serif'; ctx.fillStyle = '#dc2626'; ctx.fillText('読み取り問題 3問すべて正解', W / 2, 410);
+      y0 = 430;
     }
     ctx.font = '18px sans-serif'; ctx.fillStyle = '#6b7280';
     ctx.fillText(`発行日: ${new Date().toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric' })}`, W / 2, y0 + 20);
-    ctx.font = 'bold 20px sans-serif'; ctx.fillStyle = '#059669'; ctx.fillText('じょうほうらいふ', W / 2, y0 + 70);
+    ctx.font = 'bold 20px sans-serif'; ctx.fillStyle = '#059669'; ctx.fillText('じょうほうらいふ', W / 2, y0 + (this.sentence ? 54 : 70));
     // なりすまし防止情報
     const tr = trackingInfo(this.ip);
     ctx.font = '10px monospace'; ctx.fillStyle = '#f59e0b';
