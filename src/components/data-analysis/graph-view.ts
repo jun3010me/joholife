@@ -311,38 +311,59 @@ function drawTricks(view: Extract<LessonView, { type: 'tricks' }>, W: number, H:
   // 上：立体の棒グラフ（左）と、ふつうの棒グラフ（右、正解後）
   const b = view.bar3d, ok3 = st.correct(b.q);
   out += text(8, 16, '上：立体の棒グラフ', { anchor: 'start', size: 12, bold: true, color: INK });
-  out += columns(b.labels, b.values, 0, 60, 10, 0, 22, pw, half - 22, true);
-  out += ok3 ? columns(b.labels, b.values, 0, 60, 10, pw, 22, pw, half - 22, false, true) + text(pw + pw / 2, 16, 'ふつうの棒グラフ', { size: 12, bold: true, color: ORANGE_INK })
+  out += perspectiveBars(b.labels, b.values, 0, 22, pw, half - 22);
+  out += ok3 ? columns(b.labels, b.values, 0, 60, 10, pw, 22, pw, half - 22, true) + text(pw + pw / 2, 16, 'ふつうの棒グラフ', { size: 12, bold: true, color: ORANGE_INK })
     : text(pw + pw / 2, half / 2 + 8, '（正解すると、ここに', { size: 11, color: SUB }) + text(pw + pw / 2, half / 2 + 24, 'ふつうの棒グラフが出ます）', { size: 11, color: SUB });
   // 下：縦軸が途中から（左）と、0から（右、正解後）
   const c = view.cut, okc = st.correct(c.q), hi = Math.max(...c.values);
   out += text(8, half + 16, `下：1日の来店者数（${esc(c.unit)}）`, { anchor: 'start', size: 12, bold: true, color: INK });
   const cutTop = Math.ceil((hi + 1) / 2) * 2;
-  out += columns(c.labels, c.values, c.from, cutTop, 2, 0, half + 22, pw, half - 22, false);
-  out += okc ? columns(c.labels, c.values, 0, 120, 20, pw, half + 22, pw, half - 22, false, true) + text(pw + pw / 2, half + 16, '縦軸を0から', { size: 12, bold: true, color: ORANGE_INK })
+  out += columns(c.labels, c.values, c.from, cutTop, 2, 0, half + 22, pw, half - 22);
+  out += okc ? columns(c.labels, c.values, 0, 120, 20, pw, half + 22, pw, half - 22, true) + text(pw + pw / 2, half + 16, '縦軸を0から', { size: 12, bold: true, color: ORANGE_INK })
     : text(pw + pw / 2, half + half / 2 + 8, '（正解すると、ここに', { size: 11, color: SUB }) + text(pw + pw / 2, half + half / 2 + 24, '0から描いたグラフが出ます）', { size: 11, color: SUB });
   return out;
 }
 
-/** 縦の棒グラフ（小さな枠の中に）。solid3d のときは奥行きをつけ、目盛りの線は奥の壁に描く */
-function columns(labels: string[], values: number[], from: number, to: number, step: number, x0: number, y0: number, w: number, h: number, solid3d: boolean, valueLabels = false): string {
-  const L = 34, R = 12, T = 10, B = 22, dx = solid3d ? 12 : 0, dy = solid3d ? 10 : 0;
-  const py = (v: number) => y0 + h - B - ((v - from) / (to - from)) * (h - T - B - dy);
-  const slot = (w - L - R - dx) / labels.length, bw = slot * 0.55;
+/**
+ * 遠近感のある立体の棒グラフ。棒を手前から奥へ斜めに並べ、奥ほど小さく描く。
+ * 目盛りはつけない（立体にすると、正しく読める目盛りを置けない）ので、見た目の高さだけで比べることになる
+ */
+function perspectiveBars(labels: string[], values: number[], x0: number, y0: number, w: number, h: number): string {
+  const top = y0 + 6, base = y0 + h - 24, vx = x0 + w * 0.6;
+  const s = (z: number) => 1 / (1 + 0.35 * z);
+  const k = (base - top) * 0.82 / Math.max(...values);
+  const n = values.length, zMax = n - 1 + 0.8;
+  // 奥へ行くほど、床の位置を少し上げる
+  const yAt = (z: number) => base - (1 - s(z)) * (base - top) * 0.55;
+  const fx = (X: number, z: number) => vx + X * w * 0.46 * s(z);
+  // 床（手前は枠いっぱい、奥ほど細い台形）
+  let out = `<polygon points="${x0 + 4},${yAt(-0.4)} ${x0 + w - 4},${yAt(-0.4)} ${fx(1.5, zMax)},${yAt(zMax)} ${fx(-1.3, zMax)},${yAt(zMax)}" fill="#eef2f7"/>`;
+  // 奥から順に描く
+  for (let i = n - 1; i >= 0; i--) {
+    const X = n === 1 ? 0 : -1 + (2 * i) / (n - 1), sc = s(i);
+    const cx = fx(X, i), by = yAt(i), bw = w * 0.17 * sc, bh = values[i] * k * sc, dx = bw * 0.38, dy = bw * 0.3;
+    const x = cx - bw / 2, y = by - bh;
+    out += `<polygon points="${x + bw},${y} ${x + bw + dx},${y - dy} ${x + bw + dx},${by - dy} ${x + bw},${by}" fill="color-mix(in srgb, ${BLUE} 65%, #000)"/>`;
+    out += `<polygon points="${x},${y} ${x + dx},${y - dy} ${x + bw + dx},${y - dy} ${x + bw},${y}" fill="color-mix(in srgb, ${BLUE} 60%, #fff)"/>`;
+    out += rect(x, y, bw, bh, BLUE);
+    out += text(cx, by + 4 + 12 * sc, esc(labels[i]), { size: Math.max(9, Math.round(12 * sc)), color: INK, bold: true });
+  }
+  return out;
+}
+
+/** 縦の棒グラフ（小さな枠の中に） */
+function columns(labels: string[], values: number[], from: number, to: number, step: number, x0: number, y0: number, w: number, h: number, valueLabels = false): string {
+  const L = 34, R = 12, T = 10, B = 22;
+  const py = (v: number) => y0 + h - B - ((v - from) / (to - from)) * (h - T - B);
+  const slot = (w - L - R) / labels.length, bw = slot * 0.55;
   let out = '';
   for (let t = from; t <= to + 1e-9; t += step) {
-    out += `<line x1="${x0 + L + dx}" x2="${x0 + w - R}" y1="${py(t) - dy}" y2="${py(t) - dy}" stroke="${LINE}"/>`;
-    if (solid3d) out += `<line x1="${x0 + L}" x2="${x0 + L + dx}" y1="${py(t)}" y2="${py(t) - dy}" stroke="${LINE}"/>`;
-    out += text(x0 + L - 4, py(t) - dy + 4, num(t), { anchor: 'end', size: 10 });
+    out += `<line x1="${x0 + L}" x2="${x0 + w - R}" y1="${py(t)}" y2="${py(t)}" stroke="${LINE}"/>`;
+    out += text(x0 + L - 4, py(t) + 4, num(t), { anchor: 'end', size: 10 });
   }
   values.forEach((v, i) => {
     const x = x0 + L + slot * i + (slot - bw) / 2, y = py(Math.min(Math.max(v, from), to)), base = py(from);
-    if (solid3d) {
-      // 側面と上の面（奥行き）
-      out += `<polygon points="${x + bw},${y} ${x + bw + dx},${y - dy} ${x + bw + dx},${base - dy} ${x + bw},${base}" fill="color-mix(in srgb, ${BLUE} 65%, #000)"/>`;
-      out += `<polygon points="${x},${y} ${x + dx},${y - dy} ${x + bw + dx},${y - dy} ${x + bw},${y}" fill="color-mix(in srgb, ${BLUE} 60%, #fff)"/>`;
-    }
-    out += rect(x, y, bw, base - y, solid3d ? BLUE : ORANGE, solid3d ? '' : ' fill-opacity=".85"');
+    out += rect(x, y, bw, base - y, ORANGE, ' fill-opacity=".85"');
     if (valueLabels) out += text(x + bw / 2, y - 4, num(v), { size: 11, bold: true, color: INK });
     out += text(x + bw / 2, y0 + h - B + 15, esc(labels[i]), { size: 11, color: INK });
   });
