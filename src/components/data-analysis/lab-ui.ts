@@ -46,9 +46,8 @@ export function mountDataAnalysis(): void {
     waitingFile: null as string | null,
     binWidth: 0,
     binFor: '' as string,
-    /** 図と問題で学ぶシナリオで、前に表示していた部分（進んだらお知らせを出す） */
-    lessonPart: -1,
-    lessonMsg: '',
+    /** 図と問題で学ぶシナリオで、画面に出している手順（全問正解しても、生徒が「次へ」を押すまでは今の手順を出したまま） */
+    viewStep: 0,
   };
   const sampleList = Object.values(SAMPLES);
   const sampleByFile = (name: string | null) => sampleList.find((x) => x.fileName === name);
@@ -153,6 +152,16 @@ export function mountDataAnalysis(): void {
       const def = currentQuestions().find((x) => x.id === q);
       ui.quizMsg[q] = ok ? '正解！' : `ちがうよ。${def?.hint ?? ''}`;
       render();
+      return;
+    }
+    if ((e.target as HTMLElement).closest('[data-advance]')) {
+      // 図と問題で学ぶシナリオ：正解を確かめてから、次の手順へ
+      ui.viewStep = session.currentStep();
+      ui.quizMsg = {};
+      render();
+      const toWrite = session.currentStep() >= (session.lessonDef?.steps.length ?? 0) - 1;
+      const target = toWrite ? $('da-write-box') : $('da-fig').hidden ? $('da-quiz-box') : $('da-fig');
+      target.scrollIntoView({ behavior: 'smooth', block: target.id === 'da-fig' ? 'center' : 'start' });
       return;
     }
     const next = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-next]');
@@ -267,6 +276,7 @@ export function mountDataAnalysis(): void {
     }
     ui.tapped = null;
     ui.binFor = '';
+    ui.viewStep = 0;
     setSentence(session.scenario?.sentence ?? '');
     sel('da-scenario').value = session.mode === 'free' ? FREE[session.kind] : session.scenario?.id ?? '';
     sel('da-qm').value = session.quartileMethod;
@@ -286,7 +296,7 @@ export function mountDataAnalysis(): void {
 
   // ---- 表示：シナリオパネル ----
   function renderSteps() {
-    const s = session.scenarioDef, cur = session.currentStep();
+    const s = session.scenarioDef, cur = shownStep();
     $('da-desc').textContent = s ? s.description
       : session.kind === 'describe' ? '好きな項目を1つ選んで、ヒストグラム・箱ひげ図・統計量を確かめられます。'
       : '好きな2つの項目を選んで、散布図と相関係数を確かめられます。';
@@ -450,39 +460,52 @@ export function mountDataAnalysis(): void {
   function currentQuestions(): QuizQuestion[] {
     const s = session.scenarioDef;
     if (s?.kind === 'describe') return s.build?.questions ?? [];
-    if (s?.kind === 'lesson') return s.parts[session.lessonPart()]?.questions ?? [];
+    if (s?.kind === 'lesson') return s.parts[shownPart()]?.questions ?? [];
     return [];
+  }
+
+  /**
+   * 画面に出す手順。図と問題で学ぶシナリオでは、問題に全問正解しても、正解（緑）を確かめて
+   * 「次へ」を押すまでは今の手順を出したままにする。それ以外は進み具合のとおり
+   */
+  function shownStep(): number {
+    const cur = session.currentStep();
+    if (!session.isLesson || session.scenario?.completed) return cur;
+    // シナリオを選び直した・データを読み込み直した・保存ファイルを開いたときは、進み具合に合わせる
+    if (ui.viewStep < 1 || ui.viewStep > cur) ui.viewStep = cur;
+    return ui.viewStep;
+  }
+
+  /** 画面に出している部分（0始まり。データを読み込む前は -1） */
+  function shownPart(): number {
+    const l = session.lessonDef, step = shownStep();
+    return l && step >= 1 ? Math.min(step - 1, l.parts.length - 1) : -1;
   }
 
   /** 図と問題で学ぶシナリオ：説明・（表）・問題と、最後の一文 */
   function renderLesson() {
-    const l = session.lessonDef!, part = session.lessonPart(), cur = session.currentStep(), last = l.steps.length - 1;
+    const l = session.lessonDef!, step = shownStep(), part = shownPart(), cur = session.currentStep(), last = l.steps.length - 1;
     const done = !!session.scenario?.completed;
+    const holding = !done && step < cur;   // 全問正解して、「次へ」を待っている
     for (const id of ['da-x-wrap', 'da-y-wrap', 'da-g-wrap', 'da-result', 'da-build-row', 'da-freq-box', 'da-stat-box']) $(id).hidden = true;
-    if (part !== ui.lessonPart) {
-      // 前の部分の問題に全部正解して、次に進んだ
-      ui.lessonMsg = ui.lessonPart >= 0 && part > ui.lessonPart ? `正解！「${l.steps[part + 1].title}」に進みました。` : '';
-      if (ui.lessonPart >= 0 && part > ui.lessonPart) $('da-fig').scrollIntoView({ behavior: 'smooth', block: 'center' });
-      ui.lessonPart = part;
-      ui.quizMsg = {};
-    }
     const box = $('da-quiz-box');
     box.hidden = part < 0;
     if (part >= 0) {
       const p = l.parts[part];
       $('da-quiz-title').textContent = l.steps[part + 1].title;
       $('da-quiz').innerHTML =
-        (ui.lessonMsg ? `<p class="da-build-msg da-ok" style="margin-bottom:8px">${esc(ui.lessonMsg)}</p>` : '') +
         (p.note ? `<p class="da-lesson-note">${esc(p.note)}</p>` : '') +
         (p.view.type === 'table' && session.dataset ? `<div class="da-scroll" style="margin-bottom:12px">${lessonTable(session.dataset)}</div>` : '') +
-        questionsHtml(p.questions);
+        questionsHtml(p.questions) +
+        (holding ? `<div class="da-card da-clear"><b>全問正解です！</b><p class="da-note" style="margin:4px 0 8px">正解の選択肢を確かめたら、次の手順に進もう。</p>` +
+          `<button class="da-btn da-btn-primary" type="button" data-advance>次へ：${esc(l.steps[cur].title)}</button></div>` : '');
     }
-    $('da-write-box').hidden = cur < last && !done;
+    $('da-write-box').hidden = step < last && !done;
     const ta = $('da-sentence') as HTMLTextAreaElement;
     ta.placeholder = l.placeholder;
     ta.readOnly = done;
-    $<HTMLButtonElement>('da-template').disabled = done || cur !== last;
-    $<HTMLButtonElement>('da-finish').disabled = done || !canFinishSentence(ui.sentence) || cur !== last;
+    $<HTMLButtonElement>('da-template').disabled = done || step !== last;
+    $<HTMLButtonElement>('da-finish').disabled = done || !canFinishSentence(ui.sentence) || step !== last;
     const next = l.extra.next ? SCENARIO_LIST.find((x) => x.id === l.extra.next) : undefined;
     $('da-done').innerHTML = done
       ? `<div class="da-card da-clear"><b>シナリオ完了です。</b><p class="da-note" style="margin:4px 0 8px">${esc(l.extra.text)}</p>` +
@@ -549,7 +572,7 @@ export function mountDataAnalysis(): void {
     const l = session.lessonDef;
     if (l) {
       $('da-opts').hidden = true;
-      const part = session.lessonPart(), view = part >= 0 ? l.parts[part].view : null;
+      const part = shownPart(), view = part >= 0 ? l.parts[part].view : null;
       fig.hidden = view?.type === 'table';
       fig.classList.toggle('da-fig-build', view?.type === 'bar' || view?.type === 'hist');
       if (!ds || !view) { svg.innerHTML = ''; empty.hidden = false; empty.textContent = 'データを読み込むと、ここに図が表示されます。'; return; }
