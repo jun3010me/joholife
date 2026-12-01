@@ -121,3 +121,10 @@ details.da-card > summary { font-weight: 700; cursor: pointer; min-height: 32px;
 .da-lesson-table td, .da-lesson-table th { text-align: center !important; }
 .da-lesson-table td.da-lesson-more { color: var(--da-sub); font-size: .8rem; }
 .da-q .da-row.da-row-compact .da-btn { flex: 1 1 5em; }
+
+/* 手順一覧：終わった手順と今の手順は、タップでその表示へ移動できる */
+.da-steps li.da-go { cursor: pointer; border-radius: 8px; margin: -4px; padding: 4px; }
+.da-steps li.da-go:hover { background: var(--da-soft); }
+.da-steps li.da-go:focus-visible { outline: 3px solid var(--da-blue); outline-offset: 0; }
+.da-steps li.da-viewing { background: var(--da-blue-soft); }
+.da-viewing-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--da-blue); color: #fff; font-size: .7rem; font-weight: 700; vertical-align: 1px; }

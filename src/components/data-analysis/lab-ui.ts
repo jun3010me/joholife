@@ -48,6 +48,8 @@ export function mountDataAnalysis(): void {
     binFor: '' as string,
     /** 図と問題で学ぶシナリオで、画面に出している手順（全問正解しても、生徒が「次へ」を押すまでは今の手順を出したまま） */
     viewStep: 0,
+    /** 手順一覧から、終わった手順を見直している */
+    reviewing: false,
   };
   const sampleList = Object.values(SAMPLES);
   const sampleByFile = (name: string | null) => sampleList.find((x) => x.fileName === name);
@@ -69,6 +71,8 @@ export function mountDataAnalysis(): void {
     } else {
       session.setDataset(ds);
       setSentence('');
+      ui.viewStep = 0;
+      ui.reviewing = false;
     }
     ui.tapped = null;
     fillMenus(ds);
@@ -155,8 +159,9 @@ export function mountDataAnalysis(): void {
       return;
     }
     if ((e.target as HTMLElement).closest('[data-advance]')) {
-      // 図と問題で学ぶシナリオ：正解を確かめてから、次の手順へ
+      // 図と問題で学ぶシナリオ：正解を確かめてから次の手順へ（見直し中なら、今の手順へもどる）
       ui.viewStep = session.currentStep();
+      ui.reviewing = false;
       ui.quizMsg = {};
       render();
       const toWrite = session.currentStep() >= (session.lessonDef?.steps.length ?? 0) - 1;
@@ -187,6 +192,8 @@ export function mountDataAnalysis(): void {
     setSentence('');
     ui.buildMsg = { text: '', ok: true };
     ui.quizMsg = {};
+    ui.viewStep = 0;
+    ui.reviewing = false;
     // 組み立てる流れで、すでに同じデータを読み込んでいれば項目を合わせる
     const sd = session.scenarioDef;
     if (sd?.kind === 'describe' && sd.build && session.dataset && SAMPLES[sd.sample]?.fileName === session.dataName) session.setAxes(sd.x);
@@ -243,6 +250,45 @@ export function mountDataAnalysis(): void {
     else if (b.dataset.restore) session.setExcluded(b.dataset.restore, false);
     render();
   });
+  // 手順一覧：終わった手順と、いま取り組んでいる手順をタップすると、その表示へ移動する
+  $('da-steps').addEventListener('click', (e) => {
+    const li = (e.target as HTMLElement).closest<HTMLElement>('[data-goto]');
+    if (li) goToStep(Number(li.dataset.goto));
+  });
+  $('da-steps').addEventListener('keydown', (e) => {
+    const li = (e.target as HTMLElement).closest<HTMLElement>('[data-goto]');
+    if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); goToStep(Number(li.dataset.goto)); }
+  });
+  function goToStep(k: number) {
+    const s = session.scenarioDef;
+    if (!s) return;
+    // スマホでは、開いていた手順一覧を閉じる
+    $('da-side').classList.remove('da-open');
+    $('da-stepbar').setAttribute('aria-expanded', 'false');
+    const l = session.lessonDef, real = session.currentStep(), last = s.steps.length - 1, done = !!session.scenario?.completed;
+    let target: HTMLElement | null = null;
+    if (k === 0) target = document.querySelector<HTMLElement>('.da-controls');
+    else if (l) {
+      const latest = done ? last : real;
+      ui.reviewing = k < latest;
+      ui.viewStep = k;
+      ui.quizMsg = {};
+      render();
+      target = k >= last ? $('da-write-box') : $('da-fig').hidden ? $('da-quiz-box') : $('da-fig');
+    } else {
+      // 1画面で進むシナリオは、その手順で使う場所までスクロールする
+      const where: Record<string, string[]> = {
+        'box-basics': ['', 'da-fig', 'da-fig', 'da-fig', 'da-fig', 'da-quiz-box'],
+        'describe-gyoza': ['', 'controls', 'da-fig', 'da-predict-box', 'da-fig', 'da-write-box'],
+        'groups-test': ['', 'controls', 'da-predict-box', 'da-fig', 'da-r', 'da-write-box'],
+        'corr-spending': ['', 'controls', 'da-fig', 'da-predict-box', 'da-write-box'],
+      };
+      const id = where[s.id]?.[k] ?? 'da-fig';
+      target = id === 'controls' ? document.querySelector<HTMLElement>('.da-controls') : $(id);
+    }
+    if (!target || target.hidden || target.offsetParent === null) target = $('da-fig').hidden ? $('da-quiz-box') : $('da-fig');
+    target.scrollIntoView({ behavior: 'smooth', block: target.id === 'da-fig' ? 'center' : 'start' });
+  }
   $('da-stepbar').addEventListener('click', () => {
     const open = $('da-side').classList.toggle('da-open');
     $('da-stepbar').setAttribute('aria-expanded', String(open));
@@ -277,6 +323,7 @@ export function mountDataAnalysis(): void {
     ui.tapped = null;
     ui.binFor = '';
     ui.viewStep = 0;
+    ui.reviewing = false;
     setSentence(session.scenario?.sentence ?? '');
     sel('da-scenario').value = session.mode === 'free' ? FREE[session.kind] : session.scenario?.id ?? '';
     sel('da-qm').value = session.quartileMethod;
@@ -296,15 +343,23 @@ export function mountDataAnalysis(): void {
 
   // ---- 表示：シナリオパネル ----
   function renderSteps() {
-    const s = session.scenarioDef, cur = shownStep();
+    const s = session.scenarioDef, shown = shownStep(), real = session.currentStep();
+    // 見直し中は本当の進み具合を出し、見ている手順に枠をつける。全問正解して「次へ」を待っているときは、今の手順のまま
+    const cur = ui.reviewing ? real : shown;
+    const viewing = ui.reviewing ? shown : -1;
     $('da-desc').textContent = s ? s.description
       : session.kind === 'describe' ? '好きな項目を1つ選んで、ヒストグラム・箱ひげ図・統計量を確かめられます。'
       : '好きな2つの項目を選んで、散布図と相関係数を確かめられます。';
     $('da-steps').innerHTML = s
-      ? s.steps.map((p, i) => `<li class="${i < cur ? 'da-done' : i === cur ? 'da-now' : ''}"><span class="da-num">${i < cur ? '✓' : i + 1}</span><span>${esc(p.title)}</span>${i === cur ? `<span class="da-hint">${esc(p.hint)}</span>` : ''}</li>`).join('')
+      ? s.steps.map((p, i) => {
+        const go = i <= real;   // 終わった手順と、いま取り組んでいる手順は、タップでそこへ移動できる
+        const cls = [i < cur ? 'da-done' : i === cur ? 'da-now' : '', go ? 'da-go' : '', i === viewing ? 'da-viewing' : ''].filter(Boolean).join(' ');
+        return `<li class="${cls}"${go ? ` data-goto="${i}" role="button" tabindex="0" title="この手順を表示する"` : ''}><span class="da-num">${i < cur ? '✓' : i + 1}</span><span>${esc(p.title)}${i === viewing ? '<small class="da-viewing-tag">表示中</small>' : ''}</span>${i === cur ? `<span class="da-hint">${esc(p.hint)}</span>` : ''}</li>`;
+      }).join('')
       : '';
     const bar = $('da-stepbar');
     if (!s) bar.innerHTML = `<span class="da-num">∞</span><div><b>自由に分析する</b><span>${session.kind === 'describe' ? '1つの項目' : '2つの項目'}（タップでシナリオを選べます）</span></div>`;
+    else if (viewing >= 0) bar.innerHTML = `<span class="da-num">${viewing + 1}</span><div><b>${esc(s.steps[viewing].title)}</b><span>見直し中（タップで手順一覧）</span></div>`;
     else if (cur >= s.steps.length) bar.innerHTML = '<span class="da-num">✓</span><div><b>シナリオ完了</b><span>他の項目も調べてみよう</span></div>';
     else bar.innerHTML = `<span class="da-num">${cur + 1}</span><div><b>${esc(s.steps[cur].title)}</b><span>${esc(s.steps[cur].hint)}</span></div>`;
   }
@@ -469,8 +524,10 @@ export function mountDataAnalysis(): void {
    * 「次へ」を押すまでは今の手順を出したままにする。それ以外は進み具合のとおり
    */
   function shownStep(): number {
-    const cur = session.currentStep();
-    if (!session.isLesson || session.scenario?.completed) return cur;
+    const cur = session.currentStep(), l = session.lessonDef;
+    if (!l) return cur;
+    // 完了した後も、手順一覧から前の手順を見直せる
+    if (session.scenario?.completed) return ui.reviewing && ui.viewStep >= 1 && ui.viewStep < l.steps.length ? ui.viewStep : cur;
     // シナリオを選び直した・データを読み込み直した・保存ファイルを開いたときは、進み具合に合わせる
     if (ui.viewStep < 1 || ui.viewStep > cur) ui.viewStep = cur;
     return ui.viewStep;
@@ -486,7 +543,8 @@ export function mountDataAnalysis(): void {
   function renderLesson() {
     const l = session.lessonDef!, step = shownStep(), part = shownPart(), cur = session.currentStep(), last = l.steps.length - 1;
     const done = !!session.scenario?.completed;
-    const holding = !done && step < cur;   // 全問正解して、「次へ」を待っている
+    const holding = !done && step < cur && !ui.reviewing;   // 全問正解して、「次へ」を待っている
+    const back = ui.reviewing && step < (done ? last : cur) ? (done ? last : cur) : -1;   // 見直し中：もどり先の手順
     for (const id of ['da-x-wrap', 'da-y-wrap', 'da-g-wrap', 'da-result', 'da-build-row', 'da-freq-box', 'da-stat-box']) $(id).hidden = true;
     const box = $('da-quiz-box');
     box.hidden = part < 0;
@@ -498,9 +556,11 @@ export function mountDataAnalysis(): void {
         (p.view.type === 'table' && session.dataset ? `<div class="da-scroll" style="margin-bottom:12px">${lessonTable(session.dataset)}</div>` : '') +
         questionsHtml(p.questions) +
         (holding ? `<div class="da-card da-clear"><b>全問正解です！</b><p class="da-note" style="margin:4px 0 8px">正解の選択肢を確かめたら、次の手順に進もう。</p>` +
-          `<button class="da-btn da-btn-primary" type="button" data-advance>次へ：${esc(l.steps[cur].title)}</button></div>` : '');
+          `<button class="da-btn da-btn-primary" type="button" data-advance>次へ：${esc(l.steps[cur].title)}</button></div>` : '') +
+        (back >= 0 ? `<div class="da-card da-clear"><b>終わった手順を見直しています。</b><p class="da-note" style="margin:4px 0 8px">左（スマホでは上）の手順一覧から、ほかの手順も表示できます。</p>` +
+          `<button class="da-btn da-btn-primary" type="button" data-advance>${done ? '完了した画面にもどる' : `今の手順にもどる：${esc(l.steps[back].title)}`}</button></div>` : '');
     }
-    $('da-write-box').hidden = step < last && !done;
+    $('da-write-box').hidden = step < last && !(done && !ui.reviewing);
     const ta = $('da-sentence') as HTMLTextAreaElement;
     ta.placeholder = l.placeholder;
     ta.readOnly = done;
