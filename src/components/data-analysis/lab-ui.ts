@@ -5,8 +5,9 @@ import {
   binWidthOptions, compareMeanMedian, describe as describeStats, formatP, histogram, judgeCorrelation, modalBins, niceTicks, stars,
   QUARTILE_METHODS, type Bin, type CenterComparison, type QuartileMethod,
 } from '../../utils/data-analysis/stats.ts';
-import { BLANK, SAMPLES, SCENARIO_LIST, canFinishSentence, describeTemplate, groupTemplate, sentenceTemplate, type Kind, type Sample } from '../../utils/data-analysis/scenarios.ts';
+import { BLANK, SAMPLES, SCENARIO_LIST, canFinishSentence, describeTemplate, groupTemplate, sentenceTemplate, type Kind, type QuizQuestion, type Sample } from '../../utils/data-analysis/scenarios.ts';
 import { AnalysisSession, BUILD_LABEL, type BuildPart, type GroupStat, type Prediction } from '../../utils/data-analysis/session.ts';
+import { drawLesson, lessonTable } from './lesson-view.ts';
 
 const esc = (s: unknown) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -45,6 +46,9 @@ export function mountDataAnalysis(): void {
     waitingFile: null as string | null,
     binWidth: 0,
     binFor: '' as string,
+    /** 図と問題で学ぶシナリオで、前に表示していた部分（進んだらお知らせを出す） */
+    lessonPart: -1,
+    lessonMsg: '',
   };
   const sampleList = Object.values(SAMPLES);
   const sampleByFile = (name: string | null) => sampleList.find((x) => x.fileName === name);
@@ -146,7 +150,7 @@ export function mountDataAnalysis(): void {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-q]');
     if (b) {
       const q = b.dataset.q!, ok = session.answerQuiz(q, Number(b.dataset.c));
-      const def = session.scenarioDef?.kind === 'describe' ? session.scenarioDef.build?.questions.find((x) => x.id === q) : undefined;
+      const def = currentQuestions().find((x) => x.id === q);
       ui.quizMsg[q] = ok ? '正解！' : `ちがうよ。${def?.hint ?? ''}`;
       render();
       return;
@@ -190,6 +194,8 @@ export function mountDataAnalysis(): void {
   $('da-reveal').addEventListener('click', () => { session.reveal(); render(); });
   $('da-sentence').addEventListener('input', (e) => { ui.sentence = (e.target as HTMLTextAreaElement).value; renderPanels(); });
   $('da-template').addEventListener('click', () => {
+    const l = session.lessonDef;
+    if (l) { setSentence(l.template); renderPanels(); return; }
     if (!session.x) return;
     // 一文の前半は「除く前」の比較。除いた後にどう変わったかは、生徒が空欄に書く
     const top = session.topGroups(true);
@@ -205,9 +211,16 @@ export function mountDataAnalysis(): void {
   });
   $('da-finish').addEventListener('click', () => { if (session.finish(ui.sentence)) render(); });
   $('da-done').addEventListener('click', (e) => {
+    const next = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-next]');
+    if (next) {
+      sel('da-scenario').value = next.dataset.next!;
+      sel('da-scenario').dispatchEvent(new Event('change'));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
     if ((e.target as HTMLElement).id !== 'da-extra') return;
     const ex = session.scenarioDef?.extra;
-    if (!ex) return;
+    if (!ex || !('x' in ex)) return;
     sel('da-x').value = ex.x;
     if ('y' in ex) sel('da-y').value = ex.y;
     onAxis();
@@ -289,6 +302,11 @@ export function mountDataAnalysis(): void {
   // ---- 表示：操作と結果 ----
   function renderPanels() {
     const kind = session.kind, free = session.mode === 'free', ready = session.ready, ds = session.dataset;
+    // シナリオでは、そのシナリオで使うデータの読み込みボタンだけを出す（自由モードは全部）
+    const sd0 = session.scenarioDef;
+    document.querySelectorAll<HTMLButtonElement>('[data-sample]').forEach((b) => { b.hidden = !free && !!sd0 && b.dataset.sample !== sd0.sample; });
+    if (session.isLesson) { renderLesson(); return; }
+    $('da-x-wrap').hidden = false;
     $('da-x-label').textContent = kind === 'describe' ? '調べる項目' : '横軸';
     $('da-y-wrap').hidden = kind === 'describe';
     $('da-g-wrap').hidden = kind !== 'describe' || session.isBuild;
@@ -363,7 +381,7 @@ export function mountDataAnalysis(): void {
     ($('da-sentence') as HTMLTextAreaElement).readOnly = done;
     $<HTMLButtonElement>('da-template').disabled = done || !session.revealed;
     $<HTMLButtonElement>('da-finish').disabled = done || !canFinishSentence(ui.sentence) || cur !== lastStep;
-    const ex = s?.extra;
+    const ex = s && s.kind !== 'lesson' ? s.extra : undefined;
     const exLabel = ex ? ('y' in ex ? `${ex.x} × ${ex.y}` : ex.x) : '';
     $('da-done').innerHTML = done && ex
       ? `<div class="da-card da-clear"><b>シナリオ完了です。</b><p class="da-note" style="margin:4px 0 8px">${esc(ex.text)}</p><button class="da-btn" type="button" id="da-extra">${esc(exLabel)} を表示</button></div>`
@@ -407,17 +425,70 @@ export function mountDataAnalysis(): void {
     box.hidden = !session.allBuilt;
     if (box.hidden) return;
     const done = !!session.scenario?.completed, ex = s?.kind === 'describe' ? s.extra : undefined;
-    $('da-quiz').innerHTML = qs.map((q, qi) => {
+    $('da-quiz-title').textContent = '箱ひげ図を読み取ろう';
+    $('da-quiz').innerHTML = questionsHtml(qs) +
+      (done && ex ? `<div class="da-card da-clear"><b>シナリオ完了です。</b><p class="da-note" style="margin:4px 0 8px">${esc(ex.text)}</p>` +
+        (ex.next ? `<button class="da-btn da-btn-primary" type="button" data-next="${esc(ex.next)}">${esc(SCENARIO_LIST.find((x) => x.id === ex.next)?.title ?? '次へ')} へ進む</button>` : '') + '</div>' : '');
+  }
+
+  /** 選択式の問題（正解するまで答え直せる） */
+  function questionsHtml(qs: QuizQuestion[]): string {
+    return qs.map((q, qi) => {
       const a = session.quiz[q.id];
-      return `<div class="da-q"><p><b>問${qi + 1}</b> ${esc(q.text)}</p><div class="da-row">` +
+      // 選択肢が短いときは横に並べる（スマホで縦に長くならないように）
+      const compact = q.choices.every((c) => c.length <= 8);
+      return `<div class="da-q"><p><b>問${qi + 1}</b> ${esc(q.text)}</p><div class="da-row${compact ? ' da-row-compact' : ''}">` +
         q.choices.map((c, ci) => {
           const cls = a?.correct && ci === q.answer ? ' da-correct' : a && !a.correct && a.choice === ci ? ' da-wrong' : '';
           return `<button type="button" class="da-btn${cls}" data-q="${esc(q.id)}" data-c="${ci}" ${a?.correct ? 'disabled' : ''}>${esc(c)}</button>`;
         }).join('') +
         `</div>${ui.quizMsg[q.id] ? `<p class="da-note" style="margin-top:6px">${esc(ui.quizMsg[q.id])}</p>` : ''}</div>`;
-    }).join('') +
-      (done && ex ? `<div class="da-card da-clear"><b>シナリオ完了です。</b><p class="da-note" style="margin:4px 0 8px">${esc(ex.text)}</p>` +
-        (ex.next ? `<button class="da-btn da-btn-primary" type="button" data-next="${esc(ex.next)}">${esc(SCENARIO_LIST.find((x) => x.id === ex.next)?.title ?? '次へ')} へ進む</button>` : '') + '</div>' : '');
+    }).join('');
+  }
+
+  /** いま画面に出している問題 */
+  function currentQuestions(): QuizQuestion[] {
+    const s = session.scenarioDef;
+    if (s?.kind === 'describe') return s.build?.questions ?? [];
+    if (s?.kind === 'lesson') return s.parts[session.lessonPart()]?.questions ?? [];
+    return [];
+  }
+
+  /** 図と問題で学ぶシナリオ：説明・（表）・問題と、最後の一文 */
+  function renderLesson() {
+    const l = session.lessonDef!, part = session.lessonPart(), cur = session.currentStep(), last = l.steps.length - 1;
+    const done = !!session.scenario?.completed;
+    for (const id of ['da-x-wrap', 'da-y-wrap', 'da-g-wrap', 'da-result', 'da-build-row', 'da-freq-box', 'da-stat-box']) $(id).hidden = true;
+    if (part !== ui.lessonPart) {
+      // 前の部分の問題に全部正解して、次に進んだ
+      ui.lessonMsg = ui.lessonPart >= 0 && part > ui.lessonPart ? `正解！「${l.steps[part + 1].title}」に進みました。` : '';
+      if (ui.lessonPart >= 0 && part > ui.lessonPart) $('da-fig').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      ui.lessonPart = part;
+      ui.quizMsg = {};
+    }
+    const box = $('da-quiz-box');
+    box.hidden = part < 0;
+    if (part >= 0) {
+      const p = l.parts[part];
+      $('da-quiz-title').textContent = l.steps[part + 1].title;
+      $('da-quiz').innerHTML =
+        (ui.lessonMsg ? `<p class="da-build-msg da-ok" style="margin-bottom:8px">${esc(ui.lessonMsg)}</p>` : '') +
+        (p.note ? `<p class="da-lesson-note">${esc(p.note)}</p>` : '') +
+        (p.view.type === 'table' && session.dataset ? `<div class="da-scroll" style="margin-bottom:12px">${lessonTable(session.dataset)}</div>` : '') +
+        questionsHtml(p.questions);
+    }
+    $('da-write-box').hidden = cur < last && !done;
+    const ta = $('da-sentence') as HTMLTextAreaElement;
+    ta.placeholder = l.placeholder;
+    ta.readOnly = done;
+    $<HTMLButtonElement>('da-template').disabled = done || cur !== last;
+    $<HTMLButtonElement>('da-finish').disabled = done || !canFinishSentence(ui.sentence) || cur !== last;
+    const next = l.extra.next ? SCENARIO_LIST.find((x) => x.id === l.extra.next) : undefined;
+    $('da-done').innerHTML = done
+      ? `<div class="da-card da-clear"><b>シナリオ完了です。</b><p class="da-note" style="margin:4px 0 8px">${esc(l.extra.text)}</p>` +
+        (next ? `<button class="da-btn da-btn-primary" type="button" data-next="${esc(next.id)}">${esc(next.title)} へ進む</button>` : '') + '</div>'
+      : (ui.sentence.includes(BLANK) ? '<p class="da-note" style="margin-top:8px">（　　）の中を埋めてから「書けた」を押そう。</p>' : '');
+    renderHistory();
   }
 
   /** 外れ値を除くかどうかのボタンと、いま除いている行 */
@@ -475,6 +546,19 @@ export function mountDataAnalysis(): void {
     const svg = $('da-plot') as unknown as SVGSVGElement, fig = $('da-fig'), empty = $('da-empty'), tip = $('da-tip');
     tip.hidden = true;
     const ds = session.dataset, kind = session.kind;
+    const l = session.lessonDef;
+    if (l) {
+      $('da-opts').hidden = true;
+      const part = session.lessonPart(), view = part >= 0 ? l.parts[part].view : null;
+      fig.hidden = view?.type === 'table';
+      fig.classList.toggle('da-fig-build', view?.type === 'bar' || view?.type === 'hist');
+      if (!ds || !view) { svg.innerHTML = ''; empty.hidden = false; empty.textContent = 'データを読み込むと、ここに図が表示されます。'; return; }
+      empty.hidden = true;
+      const answered = l.parts[part].questions.every((q) => session.quiz[q.id]?.correct);
+      if (!fig.hidden) svg.innerHTML = drawLesson(view, ds, fig.clientWidth, fig.clientHeight, answered);
+      return;
+    }
+    fig.hidden = false;
     $('da-opts').hidden = kind !== 'describe' || !session.ready;
     $('da-bin-row').hidden = session.grouped || session.isBuild;
     sel('da-qm').value = session.quartileMethod;

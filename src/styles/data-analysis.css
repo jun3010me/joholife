@@ -113,3 +113,11 @@ details.da-card > summary { font-weight: 700; cursor: pointer; min-height: 32px;
   .da-table { font-size: .8rem; }
   .da-table th, .da-table td { padding: 6px 4px; }
 }
+
+/* 図と問題で学ぶシナリオ（量的・質的データ、標準偏差、偏差値） */
+.da-lesson-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--da-soft); font-size: .9rem; color: var(--da-ink); }
+.da-lesson-table th { color: var(--da-ink); font-weight: 700; }
+.da-lesson-table th small { font-weight: 400; color: var(--da-sub); }
+.da-lesson-table td, .da-lesson-table th { text-align: center !important; }
+.da-lesson-table td.da-lesson-more { color: var(--da-sub); font-size: .8rem; }
+.da-q .da-row.da-row-compact .da-btn { flex: 1 1 5em; }

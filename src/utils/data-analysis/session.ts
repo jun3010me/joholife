@@ -9,7 +9,7 @@
 //   correlation … 2つの項目の関係（散布図・相関係数）。項目は x・y に入る
 import { findText, findVariable, pairColumns, toNumber, isNumeric, type Dataset } from './csv.ts';
 import { boxSummary, compareMeanMedian, pearson, quantilePosition, type BoxSummary, type CenterComparison, type Correlation, type Direction, type QuartileMethod } from './stats.ts';
-import { SAMPLES, SCENARIOS, canFinishSentence, type Kind, type Scenario } from './scenarios.ts';
+import { SAMPLES, SCENARIOS, canFinishSentence, type Kind, type LessonScenario, type QuizQuestion, type Scenario } from './scenarios.ts';
 
 export type Mode = 'scenario' | 'free';
 /** 相関の向き・平均値と中央値の比べ方・グループ名（どのグループがいちばんか） */
@@ -95,7 +95,7 @@ export class AnalysisSession {
   now: () => Date;
   private seq = 0;
 
-  constructor(now: () => Date = () => new Date(), scenarioId = 'box-basics') {
+  constructor(now: () => Date = () => new Date(), scenarioId = 'data-types') {
     this.now = now;
     this.start('scenario', scenarioId);
   }
@@ -108,8 +108,29 @@ export class AnalysisSession {
     return this.scenario ? SCENARIOS[this.scenario.id] ?? null : null;
   }
 
+  /** 1つの項目／2つの項目のどちらの画面か（図と問題で学ぶシナリオは 'describe' 扱い。isLesson で見分ける） */
   get kind(): Kind {
-    return this.scenarioDef?.kind ?? this.freeKind;
+    const k = this.scenarioDef?.kind;
+    return k === 'correlation' || k === 'describe' ? k : this.freeKind;
+  }
+
+  /** 図と問題で学ぶシナリオ（量的・質的データ、標準偏差、偏差値） */
+  get lessonDef(): LessonScenario | null {
+    const s = this.scenarioDef;
+    return s?.kind === 'lesson' ? s : null;
+  }
+
+  get isLesson(): boolean {
+    return !!this.lessonDef;
+  }
+
+  /** 図と問題で学ぶシナリオで、いま取り組んでいる部分（0始まり）。データを読み込む前は -1 */
+  lessonPart(): number {
+    const l = this.lessonDef;
+    if (!l) return -1;
+    const cur = this.currentStep();
+    if (cur <= 0) return -1;
+    return Math.min(cur - 1, l.parts.length - 1);
   }
 
   private resetPair(): void {
@@ -335,15 +356,32 @@ export class AnalysisSession {
     return b.sorted && b.median && b.q1 && b.q3 && b.min && b.max;
   }
 
-  /** 読み取り問題に答える。全問正解でシナリオ完了 */
-  answerQuiz(id: string, choice: number): boolean {
+  /** シナリオの問題を探す（箱ひげ図を組み立てる流れの読み取り問題、または図と問題で学ぶシナリオの問題） */
+  private findQuestion(id: string): { q: QuizQuestion; part: number } | null {
     const s = this.scenarioDef;
-    const q = s?.kind === 'describe' ? s.build?.questions.find((x) => x.id === id) : undefined;
-    if (!q || !this.allBuilt || this.quiz[id]?.correct) return !!this.quiz[id]?.correct;
+    if (s?.kind === 'describe') {
+      const q = s.build?.questions.find((x) => x.id === id);
+      return q ? { q, part: 0 } : null;
+    }
+    if (s?.kind === 'lesson') {
+      for (let i = 0; i < s.parts.length; i++) {
+        const q = s.parts[i].questions.find((x) => x.id === id);
+        if (q) return { q, part: i };
+      }
+    }
+    return null;
+  }
+
+  /** 問題に答える。箱ひげ図の読み取り問題は全問正解でシナリオ完了（図と問題で学ぶシナリオは、最後に一文を書いて完了） */
+  answerQuiz(id: string, choice: number): boolean {
+    const s = this.scenarioDef, found = this.findQuestion(id);
+    const open = this.isLesson ? found !== null && found.part <= this.lessonPart() : this.allBuilt;
+    const q = found?.q;
+    if (!q || !open || this.quiz[id]?.correct) return !!this.quiz[id]?.correct;
     const correct = choice === q.answer;
     this.quiz[id] = { choice, correct, tries: (this.quiz[id]?.tries ?? 0) + 1 };
     this.push('quiz', { id, choice, correct });
-    const all = s!.kind === 'describe' && s!.build!.questions.every((x) => this.quiz[x.id]?.correct);
+    const all = s!.kind === 'describe' && !!s!.build?.questions.every((x) => this.quiz[x.id]?.correct);
     if (all && this.scenario && !this.scenario.completed) {
       this.scenario.completed = true;
       this.scenario.finishedAt = this.now().toISOString();
@@ -364,7 +402,7 @@ export class AnalysisSession {
   /** シナリオで指定された項目（組み合わせ）を選んでいるか */
   get onScenarioTarget(): boolean {
     const s = this.scenarioDef;
-    if (!s) return false;
+    if (!s || s.kind === 'lesson') return false;
     return s.kind === 'describe' ? this.x === s.x && (this.group ?? undefined) === s.group : this.x === s.x && this.y === s.y;
   }
 
@@ -448,6 +486,10 @@ export class AnalysisSession {
     if (!s || !this.scenario) return -1;
     if (this.scenario.completed) return s.steps.length;
     if (!this.dataName || this.dataName !== SAMPLES[s.sample]?.fileName) return 0;
+    if (s.kind === 'lesson') {
+      const i = s.parts.findIndex((p) => p.questions.some((q) => !this.quiz[q.id]?.correct));
+      return i < 0 ? s.parts.length + 1 : i + 1;
+    }
     if (!this.onScenarioTarget) return 1;
     const total = this.dataset ? this.outlierNames().length : this.savedOutlierCount;
     const found = this.dataset ? this.outlierNames().filter((n) => this.found.includes(n)).length : this.found.length;
