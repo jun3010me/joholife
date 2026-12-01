@@ -117,6 +117,16 @@ test('図：仕上げ（正解ごとに書き足す）・立体の円グラフ�
   const t1 = drawGraphLesson(tr.view, ds, 360, 380, { pick: () => undefined, correct: () => true, tilt: 1 });
   assert.match(t0, /正解すると/);
   assert.ok(t1.includes('縦軸を0から') && !/NaN/.test(t1));
+  // 立体の棒グラフ：実際にいちばん多いのは奥のC。でも描かれた棒は手前のAがいちばん高い（目盛りもない）
+  if (tr.view.type !== 'tricks') throw new Error();
+  const bv = tr.view.bar3d.values, q3 = tr.questions.find((x) => x.id === '3d-bar')!;
+  assert.equal(q3.answer, bv.indexOf(Math.max(...bv)));
+  assert.ok(bv[0] < Math.max(...bv), '手前のAは、実際にはいちばん多くない');
+  const front = t0.slice(0, t0.indexOf('下：'));
+  const heights = [...front.matchAll(/<rect x="[^"]+" y="[^"]+" width="[^"]+" height="([^"]+)" fill="#2b7de9"/g)].map((m) => Number(m[1]));
+  assert.equal(heights.length, 3);
+  // 奥から描くので、最後の棒が手前のA
+  assert.ok(heights[2] > heights[0] && heights[2] > heights[1], '見た目では手前のAがいちばん高い');
   const cut = tr.questions.find((x) => x.id === 'axis-cut')!;
   assert.match(cut.choices[cut.answer], /1\.04倍/);
   assert.equal((102 / 98).toFixed(2), '1.04');
