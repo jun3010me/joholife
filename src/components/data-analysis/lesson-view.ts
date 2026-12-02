@@ -50,7 +50,7 @@ export function drawLesson(view: LessonView, ds: Dataset, W: number, H: number, 
     case 'pick': case 'finish': case 'pie3d': case 'tricks':
       return pick ? drawGraphLesson(view, ds, W, H, pick) : '';
     // ⑨第3の変数（正解したかで描き方が変わる）
-    case 'tv': case 'tv-z': case 'tv-cmp':
+    case 'tv': case 'tv-z': case 'tv-cmp': case 'tv-rank':
       return drawThirdLesson(view, ds, W, H, (id) => !!pick?.correct(id));
   }
 }

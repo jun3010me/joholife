@@ -42,6 +42,13 @@ test('食費で3つに分けると16・15・16市。食費の多い市ほど、�
   assert.equal(g[t.zs.indexOf(Math.max(...t.zs))], 2);
 });
 
+test('喫茶代のランキング：そのままでは名古屋市・東京都区部・岐阜市。食費1万円あたりでは名古屋市・岐阜市・東京都区部', () => {
+  const t = triple(ssdse(), '喫茶代', '喫茶代', '食料（合計）')!;
+  const top = (vs: number[]) => vs.map((v, i) => [t.labels[i], v] as const).sort((a, b) => b[1] - a[1]).slice(0, 3).map((x) => x[0]);
+  assert.deepEqual(top(t.xs), ['名古屋市', '東京都区部', '岐阜市']);
+  assert.deepEqual(top(perTenThousand(t.xs, t.zs)), ['名古屋市', '岐阜市', '東京都区部']);
+});
+
 test('問題の答えが、計算した結果と合っている', () => {
   const q = Object.fromEntries(l.parts.flatMap((p) => p.questions).map((x) => [x.id, x.choices[x.answer]]));
   assert.equal(q['tv-dir'], '正の相関がある');
@@ -51,6 +58,8 @@ test('問題の答えが、計算した結果と合っている', () => {
   assert.equal(q['tv-per'], 'ほとんどなくなった');
   assert.match(q['tv-term'], /第3の変数/);
   assert.equal(q['tv-cup'], '相関は残る');
+  assert.equal(q['tv-rank-top'], '名古屋市');
+  assert.match(q['tv-rank-gifu'], /2位/);
   // 「原因と結果」や「同じ人」と読みちがえたときは、それぞれ理由を出す
   const say = l.parts[0].questions[1];
   say.choices.forEach((_, i) => assert.equal(!!say.choiceHints?.[i], i !== say.answer));
@@ -65,6 +74,9 @@ test('図：どの図もスマホ幅とPC幅で描ける。カップ麺の比較
   const cmp = l.parts.find((p) => p.view.type === 'tv-cmp')!;
   assert.match(drawThirdLesson(cmp.view, ds, 340, 380, () => false), /正解すると/);
   assert.match(drawThirdLesson(cmp.view, ds, 340, 380, () => true), /食費1万円あたり/);
+  const rank = l.parts.find((p) => p.view.type === 'tv-rank')!;
+  assert.match(drawThirdLesson(rank.view, ds, 340, 380, () => false), /正解すると/);
+  assert.match(drawThirdLesson(rank.view, ds, 340, 380, () => true), /141\.4円/);
   const color = l.parts.find((p) => p.view.type === 'tv' && p.view.mode === 'color')!;
   assert.match(drawThirdLesson(color.view, ds, 340, 380, () => false), /食費が多い市/);
 });
