@@ -279,6 +279,13 @@ questionSets:
   difficulty: medium
   estimatedTime: 20
   category: データの分析
+- id: data-analysis-10
+  title: データ分析課題⑩カップ麺から炭酸飲料を予測できる？
+  description: 回帰直線を使って予測し、予測を使うときの注意を確かめる
+  icon: 📊
+  difficulty: medium
+  estimatedTime: 20
+  category: データの分析
 - id: key-exchange-dh
   title: 鍵交換課題①ディフィー・ヘルマン鍵交換
   description: 盗み見される通信路で、共有鍵を安全に作る

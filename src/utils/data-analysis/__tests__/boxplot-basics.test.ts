@@ -38,10 +38,10 @@ test('小テストのデータは、INC・EXC・数学Ⅰの方法のどれで�
   assert.deepEqual([med(s.slice(0, 5)), med(s.slice(6))], [5, 8], '数学Ⅰ：前半5人・後半5人の中央値');
 });
 
-test('シナリオの並び：①量的・質的 → ②グラフの選び方 → ③箱ひげ図 → ④標準偏差 → ⑤偏差値 → ⑥ぎょうざ → ⑦クラス → ⑧相関 → ⑨第3の変数。最初は①', () => {
-  assert.deepEqual(SCENARIO_LIST.map((s) => s.id), ['data-types', 'choose-graph', 'box-basics', 'spread-sd', 'deviation-score', 'describe-gyoza', 'groups-test', 'corr-spending', 'third-variable']);
+test('シナリオの並び：①量的・質的 → ②グラフの選び方 → ③箱ひげ図 → ④標準偏差 → ⑤偏差値 → ⑥ぎょうざ → ⑦クラス → ⑧相関 → ⑨第3の変数 → ⑩回帰。最初は①', () => {
+  assert.deepEqual(SCENARIO_LIST.map((s) => s.id), ['data-types', 'choose-graph', 'box-basics', 'spread-sd', 'deviation-score', 'describe-gyoza', 'groups-test', 'corr-spending', 'third-variable', 'regression']);
   assert.equal(new AnalysisSession().scenario?.id, 'data-types');
-  SCENARIO_LIST.forEach((s, i) => assert.ok(s.title.startsWith('①②③④⑤⑥⑦⑧⑨'[i]), s.title));
+  SCENARIO_LIST.forEach((s, i) => assert.ok(s.title.startsWith('①②③④⑤⑥⑦⑧⑨⑩'[i]), s.title));
 });
 
 const play = (w: AnalysisSession) => {
