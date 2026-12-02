@@ -5,6 +5,7 @@ import { findText, findVariable, isNumeric, toNumber, type Dataset } from '../..
 import { binWidthOptions, histogram, mean, niceTicks, sdP } from '../../utils/data-analysis/stats.ts';
 import type { LessonView } from '../../utils/data-analysis/scenarios.ts';
 import { drawGraphLesson, type PickState } from './graph-view.ts';
+import { drawThirdLesson } from './third-view.ts';
 
 const esc = (s: unknown) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -48,6 +49,9 @@ export function drawLesson(view: LessonView, ds: Dataset, W: number, H: number, 
     // ②グラフの選び方（選んだ選択肢や傾きで描き方が変わる）
     case 'pick': case 'finish': case 'pie3d': case 'tricks':
       return pick ? drawGraphLesson(view, ds, W, H, pick) : '';
+    // ⑨第3の変数（正解したかで描き方が変わる）
+    case 'tv': case 'tv-z': case 'tv-cmp':
+      return drawThirdLesson(view, ds, W, H, (id) => !!pick?.correct(id));
   }
 }
 

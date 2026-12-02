@@ -272,6 +272,13 @@ questionSets:
   difficulty: medium
   estimatedTime: 15
   category: データの分析
+- id: data-analysis-9
+  title: データ分析課題⑨その相関、本当に関係ある？
+  description: 相関があっても直接の関係があるとは限らないことを、第3の変数（食費）を手がかりに確かめる
+  icon: 📊
+  difficulty: medium
+  estimatedTime: 20
+  category: データの分析
 - id: key-exchange-dh
   title: 鍵交換課題①ディフィー・ヘルマン鍵交換
   description: 盗み見される通信路で、共有鍵を安全に作る
