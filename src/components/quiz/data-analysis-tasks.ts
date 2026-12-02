@@ -68,6 +68,12 @@ export const DATA_ANALYSIS_TASKS: DataAnalysisTask[] = [
     body: `**課題**\nデータ分析ページのシナリオ「**⑧2つの品目の支出に関係はある？**」を、最後まで完了してください。\n\n- 散布図を見て関係を予想してから、相関係数を確かめる\n- わかったことを一文で書く\n\n書いた一文は、修了証に載ります。${SAVE}`,
     explanation: '相関があっても、片方がもう片方の原因だとは限りません。',
   },
+  {
+    id: 'data-analysis-9', scenarioId: 'third-variable', title: 'データ分析課題⑨その相関、本当に関係ある？',
+    description: '相関があっても直接の関係があるとは限らないことを、第3の変数（食費）を手がかりに確かめる', icon: '📊', difficulty: 'medium', estimatedTime: 20,
+    body: `**課題**\nデータ分析ページのシナリオ「**⑨その相関、本当に関係ある？**」を、最後まで完了してください。\n\n- パスタと喫茶代の相関から、言えることと言えないことを考える\n- 食費で色分けしたり、食費1万円あたりに直したりして、第3の変数を確かめる\n- ⑧のカップ麺と炭酸飲料でも確かめる\n- わかったことを一文で書く\n\n書いた一文は、修了証に載ります。${SAVE}`,
+    explanation: '2つの変数の両方に関係する第3の変数があると、直接の関係がなくても相関が出ることがあります。相関があるからといって、すぐに「関係がある」「原因だ」と決めつけず、ほかの変数を確かめることが大切です。',
+  },
 ];
 
 export const taskById = (id: string): DataAnalysisTask | undefined => DATA_ANALYSIS_TASKS.find((t) => t.id === id);
