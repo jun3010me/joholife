@@ -171,6 +171,8 @@ export type LessonView =
   | { type: 'tv'; x: string; y: string; z: string; mode: 'plain' | 'color' | 'per' }
   /** ⑨第3の変数：cols のそれぞれと z の散布図を並べる */
   | { type: 'tv-z'; cols: string[]; z: string }
+  /** ⑨第3の変数：col の多い順（そのまま）と、z（食費）1万円あたりの多い順（answer の問題に正解後）を上下に並べる。mark の市に色をつける */
+  | { type: 'tv-rank'; col: string; z: string; n: number; mark: string; answer: string }
   /** ⑨第3の変数：x と y の散布図を、そのまま（左）と z あたりに直したもの（右、answer の問題に正解後）で並べる */
   | { type: 'tv-cmp'; x: string; y: string; z: string; answer: string }
   | { type: 'tricks'; bar3d: { labels: string[]; values: number[]; q: string }; cut: { labels: string[]; values: number[]; from: number; unit: string; q: string } };
@@ -612,6 +614,14 @@ export const SCENARIOS: Record<string, Scenario> = {
         ],
       },
       {
+        view: { type: 'tv-rank', col: '喫茶代', z: '食料（合計）', n: 6, mark: '岐阜市', answer: 'tv-rank-top' },
+        note: '喫茶代の多い市を、そのままの金額と、食費1万円あたりにそろえた金額で、多い順に並べます。食費の多い・少ないをそろえると、順位は変わるでしょうか。',
+        questions: [
+          { id: 'tv-rank-top', text: '食費1万円あたりにそろえたとき、喫茶代がいちばん多い市は？', choices: ['東京都区部', '那覇市', '名古屋市'], answer: 2, hint: 'そのままの金額で1位の市は、食費をそろえても多いかな？ 喫茶店でモーニングを食べる文化の地域を思い出そう。' },
+          { id: 'tv-rank-gifu', text: 'そのままの金額では3位だった岐阜市（オレンジ）は、食費1万円あたりにそろえると？', choices: ['東京都区部をぬいて、2位に上がった', '10位より下に下がった', '3位のまま変わらない'], answer: 0, hint: '下のランキングで、オレンジの棒を探そう。' },
+        ],
+      },
+      {
         view: { type: 'tv-cmp', x: 'カップ麺', y: '炭酸飲料', z: '食料（合計）', answer: 'tv-cup' },
         note: '⑧で調べたカップ麺と炭酸飲料（r = 0.71）でも、同じように食費1万円あたりに直してみます。',
         questions: [
@@ -626,6 +636,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       { title: '食費との関係を見る', hint: '2つの散布図の r を見る。' },
       { title: '食費で色分けする', hint: '食費の多い市は、どこに集まっている？' },
       { title: '食費1万円あたりに直す', hint: '直す前の r と比べる。' },
+      { title: '喫茶代のランキングを比べる', hint: '食費1万円あたりにそろえると、順位は変わる？' },
       { title: 'カップ麺と炭酸飲料でも確かめる', hint: '⑧の組み合わせでも同じことをする。' },
       { title: 'わかったことを一文で書く', hint: '何が、2つの品目の両方を多くしていたかを書く。' },
     ],

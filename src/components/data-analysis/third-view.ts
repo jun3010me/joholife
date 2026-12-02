@@ -81,7 +81,32 @@ export function drawThirdLesson(view: LessonView, ds: Dataset, W: number, H: num
       if (narrow) out += `<line x1="8" x2="${W - 8}" y1="${H / 2}" y2="${H / 2}" stroke="${LINE}" stroke-dasharray="4 4"/>`;
       return out;
     }
+    case 'tv-rank': {
+      const t = triple(ds, view.col, view.col, view.z);
+      if (!t) return '';
+      const ok = correct(view.answer), per = perTenThousand(t.xs, t.zs);
+      let out = ranking('そのままの金額', t.labels, t.xs, '円', view.n, view.mark, 0, 0, W, H / 2, ok);
+      out += `<line x1="8" x2="${W - 8}" y1="${H / 2}" y2="${H / 2}" stroke="${LINE}" stroke-dasharray="4 4"/>`;
+      out += ok ? ranking('食費1万円あたり', t.labels, per, '円', view.n, view.mark, 0, H / 2, W, H / 2, true)
+        : text(W / 2, H * 0.75, '（正解すると、ここに', { size: 12, color: SUB }) + text(W / 2, H * 0.75 + 18, '食費1万円あたりのランキングが出ます）', { size: 12, color: SUB });
+      return out;
+    }
     default:
       return '';
   }
+}
+
+/** 多い順の横棒（上位 n 件）。mark の市は、showMark のときオレンジにする */
+function ranking(title: string, labels: string[], vs: number[], unit: string, n: number, mark: string, x0: number, y0: number, w: number, h: number, showMark: boolean): string {
+  const order = vs.map((_, i) => i).sort((a, b) => vs[b] - vs[a]).slice(0, n);
+  const T = 22, B = 6, L = 92, R = 70, rowH = (h - T - B) / n, top = vs[order[0]];
+  let out = text(x0 + 8, y0 + 15, esc(title), { anchor: 'start', bold: true, color: INK, size: 12 });
+  order.forEach((i, k) => {
+    const y = y0 + T + rowH * k, bw = ((w - L - R) * vs[i]) / top, c = showMark && labels[i] === mark ? ORANGE : BLUE;
+    out += text(x0 + 10, y + rowH / 2 + 4, `${k + 1}`, { anchor: 'start', size: 11, color: SUB, bold: true });
+    out += text(x0 + L - 6, y + rowH / 2 + 4, esc(labels[i]), { anchor: 'end', size: 12, color: INK, bold: c === ORANGE });
+    out += `<rect x="${x0 + L}" y="${y + rowH * 0.18}" width="${bw}" height="${rowH * 0.64}" fill="${c}" fill-opacity=".85" rx="2"/>`;
+    out += text(x0 + L + bw + 4, y + rowH / 2 + 4, `${num(Math.round(vs[i] * 10) / 10)}${unit}`, { anchor: 'start', size: 11, color: INK });
+  });
+  return out;
 }
