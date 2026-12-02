@@ -6,6 +6,7 @@ import { binWidthOptions, histogram, mean, niceTicks, sdP } from '../../utils/da
 import type { LessonView } from '../../utils/data-analysis/scenarios.ts';
 import { drawGraphLesson, type PickState } from './graph-view.ts';
 import { drawThirdLesson } from './third-view.ts';
+import { drawRegLesson } from './reg-view.ts';
 
 const esc = (s: unknown) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -52,6 +53,9 @@ export function drawLesson(view: LessonView, ds: Dataset, W: number, H: number, 
     // ⑨第3の変数（正解したかで描き方が変わる）
     case 'tv': case 'tv-z': case 'tv-cmp': case 'tv-rank':
       return drawThirdLesson(view, ds, W, H, (id) => !!pick?.correct(id));
+    // ⑩回帰（選んだ線や正解で描き方が変わる）
+    case 'rg-guess': case 'rg-lines': case 'rg-line':
+      return pick ? drawRegLesson(view, ds, W, H, pick) : '';
   }
 }
 
