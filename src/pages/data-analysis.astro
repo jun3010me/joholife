@@ -104,9 +104,11 @@ import '../styles/data-analysis.css';
       <section class="da-card">
         <h3>保存・読込</h3>
         <p class="da-note">シナリオの進み具合・予想・書いた一文・調べた記録をJSONファイルに保存します。読み込んだデータそのものは保存しません。</p>
+        <p class="da-note">進み具合は、この端末のブラウザにも自動で保存されます。シナリオを選び直したり、ページを開き直したりしても、続きから表示されます。提出には「💾 保存」で作ったJSONファイルを使います。</p>
         <div class="da-row" style="margin-top:10px">
           <button class="da-btn da-btn-primary" type="button" id="da-save">💾 保存</button>
           <button class="da-btn" type="button" id="da-open">📁 読込</button>
+          <button class="da-btn" type="button" id="da-reset">↺ このシナリオを最初から</button>
         </div>
         <p class="da-toast" id="da-toast" role="status" aria-live="polite"></p>
         <input type="file" id="da-json" accept=".json,application/json" hidden>

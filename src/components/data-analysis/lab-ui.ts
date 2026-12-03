@@ -7,6 +7,7 @@ import {
 } from '../../utils/data-analysis/stats.ts';
 import { BLANK, SAMPLES, SCENARIO_LIST, canFinishSentence, describeTemplate, groupTemplate, sentenceTemplate, type Kind, type QuizQuestion, type Sample } from '../../utils/data-analysis/scenarios.ts';
 import { AnalysisSession, BUILD_LABEL, type BuildPart, type GroupStat, type Prediction } from '../../utils/data-analysis/session.ts';
+import { Autosave, getStorage } from '../../utils/data-analysis/autosave.ts';
 import { drawLesson, lessonTable } from './lesson-view.ts';
 
 const esc = (s: unknown) =>
@@ -31,6 +32,14 @@ const PREDICTIONS: Record<Kind, { id: Prediction; label: string; icon: string }[
 };
 const CENTER_TEXT: Record<CenterComparison, string> = { mean: '平均値のほうが大きい', median: '中央値のほうが大きい', same: '平均値と中央値はほぼ同じ' };
 
+/**
+ * シナリオ完了時の案内。次のシナリオへ進むボタンは置かない（保存する前に進んでしまう生徒が多かったため）。
+ * 保存してから、生徒が自分でシナリオを選び直す
+ */
+const nextHint = (nextTitle?: string) =>
+  `<p class="da-note" style="margin:8px 0 0">💾 まず、下の「保存・読込」の「保存」でJSONファイルを保存しよう。` +
+  (nextTitle ? `保存できたら、「シナリオ」の一覧から「${esc(nextTitle)}」を選んで進もう。` : '') + '</p>';
+
 /** 共通のダウンロード処理（public/scripts/certificate-download.js をページで読み込む） */
 const shared = () => window as unknown as { downloadFileShared?: (blob: Blob, fileName: string) => Promise<void> };
 
@@ -38,6 +47,7 @@ export function mountDataAnalysis(): void {
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   const sel = (id: string) => $<HTMLSelectElement>(id);
   const session = new AnalysisSession();
+  const autosave = new Autosave(getStorage());
   const ui = {
     tapped: null as { type: 'point' | 'outlier' | 'bin' | 'card'; i: number } | null,
     buildMsg: { text: '', ok: true },
@@ -174,13 +184,6 @@ export function mountDataAnalysis(): void {
       const toWrite = session.currentStep() >= (session.lessonDef?.steps.length ?? 0) - 1;
       const target = toWrite ? $('da-write-box') : $('da-fig').hidden ? $('da-quiz-box') : $('da-fig');
       target.scrollIntoView({ behavior: 'smooth', block: target.id === 'da-fig' ? 'center' : 'start' });
-      return;
-    }
-    const next = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-next]');
-    if (next) {
-      sel('da-scenario').value = next.dataset.next!;
-      sel('da-scenario').dispatchEvent(new Event('change'));
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   });
   // 立体の円グラフの傾き（図だけ描き直す。スライダーを動かしている途中で作り直さない）
@@ -198,8 +201,16 @@ export function mountDataAnalysis(): void {
   });
 
   // ---- シナリオ・予想・答え合わせ・一文 ----
-  $('da-scenario').addEventListener('change', (e) => {
+  $('da-scenario').addEventListener('change', async (e) => {
     const v = (e.target as HTMLSelectElement).value;
+    // この端末に途中までの記録があれば、続きから表示する
+    const saved = autosave.load(v);
+    if (saved) {
+      try {
+        await restore(saved.session, '前回の続きから表示しています（この端末に自動で保存されていました）。', session.dataset, saved.draft);
+        return;
+      } catch { /* 読めなければ、最初から始める */ }
+    }
     if (v === FREE.describe) session.start('free', 'describe');
     else if (v === FREE.correlation) session.start('free', 'correlation');
     else session.start('scenario', v);
@@ -222,7 +233,7 @@ export function mountDataAnalysis(): void {
     render();
   });
   $('da-reveal').addEventListener('click', () => { session.reveal(); render(); });
-  $('da-sentence').addEventListener('input', (e) => { ui.sentence = (e.target as HTMLTextAreaElement).value; renderPanels(); });
+  $('da-sentence').addEventListener('input', (e) => { ui.sentence = (e.target as HTMLTextAreaElement).value; renderPanels(); autoSaveSoon(); });
   $('da-template').addEventListener('click', () => {
     const l = session.lessonDef;
     if (l) { setSentence(l.template); renderPanels(); return; }
@@ -241,13 +252,6 @@ export function mountDataAnalysis(): void {
   });
   $('da-finish').addEventListener('click', () => { if (session.finish(ui.sentence)) render(); });
   $('da-done').addEventListener('click', (e) => {
-    const next = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-next]');
-    if (next) {
-      sel('da-scenario').value = next.dataset.next!;
-      sel('da-scenario').dispatchEvent(new Event('change'));
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      return;
-    }
     if ((e.target as HTMLElement).id !== 'da-extra') return;
     const ex = session.scenarioDef?.extra;
     if (!ex || !('x' in ex)) return;
@@ -329,31 +333,65 @@ export function mountDataAnalysis(): void {
     input.value = '';
     if (!f) return;
     try {
-      session.load(JSON.parse(await f.text()));
+      await restore(JSON.parse(await f.text()), `${f.name} を読み込みました。`, null, '');
     } catch (err) {
       toast(err instanceof Error ? err.message : '読み込めませんでした。');
-      return;
     }
+  });
+  // このシナリオを最初からやり直す（この端末の自動保存も消す）
+  $('da-reset').addEventListener('click', () => {
+    const key = currentKey();
+    if (!key || !confirm('このシナリオを最初からやり直しますか？\nこの端末に自動で保存されている進み具合は消えます（保存したJSONファイルは消えません）。')) return;
+    autosave.remove(key);
+    sel('da-scenario').value = key;
+    sel('da-scenario').dispatchEvent(new Event('change'));
+    toast('最初からやり直します。');
+  });
+
+  /**
+   * 保存データ（JSONファイル、またはこの端末の自動保存）から続きを表示する。読めないときは例外を投げる。
+   * keep：いま読み込んでいるデータ。保存したときと同じファイルなら、読み込み直さずにそのまま使う
+   */
+  async function restore(data: unknown, message: string, keep: Dataset | null, draft: string) {
+    session.load(data);
     ui.tapped = null;
     ui.binFor = '';
     ui.viewStep = 0;
     ui.reviewing = false;
-    setSentence(session.scenario?.sentence ?? '');
-    sel('da-scenario').value = session.mode === 'free' ? FREE[session.kind] : session.scenario?.id ?? '';
+    setSentence(session.scenario?.sentence || draft);
+    sel('da-scenario').value = currentKey();
     sel('da-qm').value = session.quartileMethod;
     ui.buildMsg = { text: '', ok: true };
     ui.quizMsg = {};
     for (const id of ['da-x', 'da-y']) { sel(id).innerHTML = '<option value="">―</option>'; sel(id).disabled = true; }
     $('da-credit').hidden = true;
     ui.waitingFile = session.dataName;
-    toast(`${f.name} を読み込みました。`);
+    toast(message);
+    render();   // データを読み込み直す前に、まず進み具合を表示しておく
+    if (keep && keep.fileName === session.dataName) { useDataset(keep, !!sampleByFile(keep.fileName)); return; }
     const smp = sampleByFile(session.dataName);
     if (smp) await loadSample(smp);
-    else {
-      if (session.dataName) $('da-data-note').textContent = `続きをするには、保存したときと同じデータ（${session.dataName}）を「CSVを選ぶ」で読み込み直してください。`;
-      render();
-    }
-  });
+    else if (session.dataName) $('da-data-note').textContent = `続きをするには、保存したときと同じデータ（${session.dataName}）を「CSVを選ぶ」で読み込み直してください。`;
+  }
+
+  // ---- この端末への自動保存 ----
+  /** 自動保存のキー（シナリオの id、自由モードはシナリオ一覧の値） */
+  function currentKey(): string {
+    return session.mode === 'free' ? FREE[session.kind] : session.scenario?.id ?? '';
+  }
+  function autoSave() {
+    // データを読み込む前は、残すほどの進み具合がない
+    const key = currentKey();
+    if (!key || !session.dataName) return;
+    autosave.save(key, session.toJSON(), ui.sentence);
+  }
+  let saveTimer: ReturnType<typeof setTimeout> | undefined;
+  /** 一文を打っている途中は、少し待ってからまとめて保存する */
+  function autoSaveSoon() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(autoSave, 500);
+  }
+  window.addEventListener('pagehide', () => { clearTimeout(saveTimer); autoSave(); });
 
   // ---- 表示：シナリオパネル ----
   function renderSteps() {
@@ -507,7 +545,7 @@ export function mountDataAnalysis(): void {
     $('da-quiz-title').textContent = '箱ひげ図を読み取ろう';
     $('da-quiz').innerHTML = questionsHtml(qs) +
       (done && ex ? `<div class="da-card da-clear"><b>シナリオ完了です。</b><p class="da-note" style="margin:4px 0 8px">${esc(ex.text)}</p>` +
-        (ex.next ? `<button class="da-btn da-btn-primary" type="button" data-next="${esc(ex.next)}">${esc(SCENARIO_LIST.find((x) => x.id === ex.next)?.title ?? '次へ')} へ進む</button>` : '') + '</div>' : '');
+        nextHint(ex.next ? SCENARIO_LIST.find((x) => x.id === ex.next)?.title : undefined) + '</div>' : '');
   }
 
   /** 選択式の問題（正解するまで答え直せる） */
@@ -586,7 +624,7 @@ export function mountDataAnalysis(): void {
     const next = l.extra.next ? SCENARIO_LIST.find((x) => x.id === l.extra.next) : undefined;
     $('da-done').innerHTML = done
       ? `<div class="da-card da-clear"><b>シナリオ完了です。</b><p class="da-note" style="margin:4px 0 8px">${esc(l.extra.text)}</p>` +
-        (next ? `<button class="da-btn da-btn-primary" type="button" data-next="${esc(next.id)}">${esc(next.title)} へ進む</button>` : '') + '</div>'
+        nextHint(next?.title) + '</div>'
       : (ui.sentence.includes(BLANK) ? '<p class="da-note" style="margin-top:8px">（　　）の中を埋めてから「書けた」を押そう。</p>' : '');
     renderHistory();
   }
@@ -908,8 +946,12 @@ export function mountDataAnalysis(): void {
     draw();
   });
 
-  function render() { renderSteps(); renderPanels(); draw(); }
+  function render() { renderSteps(); renderPanels(); draw(); autoSave(); }
   const ro = new ResizeObserver(() => draw());
   ro.observe($('da-fig'));
   render();
+  // 前にこの端末で取り組んでいたシナリオがあれば、続きから再開する
+  const lastKey = autosave.lastKey(), last = lastKey ? autosave.load(lastKey) : null;
+  if (last) restore(last.session, '前回の続きから再開しました（この端末に自動で保存されていました）。', null, last.draft).catch(() => render());
+  if (!autosave.available) toast('このブラウザでは自動保存が使えません。こまめに「💾 保存」でJSONファイルを保存してください。');
 }
