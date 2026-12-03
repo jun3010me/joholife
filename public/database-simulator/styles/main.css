@@ -10,6 +10,32 @@
     box-sizing: border-box;
 }
 
+/* 長押し・ダブルタップで画面の文字が選択されたり、コピーのメニューが出たりしないようにする
+   （iPadを横向きにすると画面幅が1024pxを超えるので、画面幅に関係なく効かせる） */
+.app-container,
+.app-container * {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* SQLの入力欄と結果は選択・コピーできるようにする */
+.app-container textarea,
+.app-container input,
+.app-container .sql-terminal-output,
+.app-container .sql-terminal-output * {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+}
+
+/* ボタンのダブルタップで拡大されないようにする */
+.toolbar button,
+.toolbar label {
+    touch-action: manipulation;
+}
+
 /* ツールバー */
 .toolbar {
     background: linear-gradient(135deg, #4f46e5, #6366f1);

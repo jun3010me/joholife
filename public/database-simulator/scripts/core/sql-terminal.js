@@ -39,6 +39,8 @@ class SQLTerminal {
                     e.preventDefault();
                     this.executeCommand();
                 }
+            } else if (e.key === 'Escape') {
+                this.close();
             } else if (e.key === 'ArrowUp') {
                 e.preventDefault();
                 this.navigateHistory(-1);
@@ -73,9 +75,11 @@ class SQLTerminal {
     }
 
     open() {
-        // シミュレータのテーブルをインポート
+        // シミュレータのテーブルをインポート（コピーを渡し、閉じるときに差分を反映する）
         if (window.simulator && window.sqlEngine) {
-            window.sqlEngine.importTables(window.simulator.tables);
+            const tables = Array.from(window.simulator.tables.values());
+            window.sqlEngine.importTables(JSON.parse(JSON.stringify(tables)));
+            this.snapshot = JSON.stringify(window.sqlEngine.tables);
         }
 
         this.modal.classList.add('active');
@@ -85,66 +89,71 @@ class SQLTerminal {
     close() {
         this.modal.classList.remove('active');
 
-        // シミュレータのテーブルを更新
-        if (window.simulator && window.sqlEngine) {
-            // 既存のテーブルIDと座標情報を保持
-            const existingTableInfo = new Map();
-            for (const [id, table] of window.simulator.tables.entries()) {
-                existingTableInfo.set(table.name, {
-                    id: table.id,
-                    x: table.x,
-                    y: table.y,
-                    zIndex: table.zIndex
-                });
-            }
+        const sim = window.simulator;
+        const engine = window.sqlEngine;
+        if (!sim || !engine) return;
 
-            // SQLエンジンからテーブルをエクスポート
-            const newTables = new Map();
-            let nextId = Math.max(...Array.from(window.simulator.tables.keys()), 0) + 1;
-            let newTableCount = 0;
+        // SQLで何も変更していなければ、シミュレータには触らない
+        if (this.snapshot === JSON.stringify(engine.tables)) return;
 
-            for (const [tableName, tableData] of Object.entries(window.sqlEngine.tables)) {
-                let tableId, x, y, zIndex;
-
-                if (existingTableInfo.has(tableName)) {
-                    // 既存のテーブルの情報を使用
-                    const info = existingTableInfo.get(tableName);
-                    tableId = info.id;
-                    x = info.x;
-                    y = info.y;
-                    zIndex = info.zIndex;
-                } else {
-                    // 新しいテーブルの場合
-                    tableId = nextId++;
-                    x = 150 + (newTableCount * 80);
-                    y = 150 + (newTableCount * 80);
-                    zIndex = tableId;
-                    newTableCount++;
-                }
-
-                newTables.set(tableId, {
-                    id: tableId,
-                    name: tableName,
-                    x: x,
-                    y: y,
-                    width: 300,
-                    height: 200,
-                    zIndex: zIndex,
-                    columns: tableData.columns.map((col, idx) => ({
-                        id: idx + 1,
-                        name: col.name,
-                        isPrimaryKey: col.isPrimaryKey,
-                        dataType: col.dataType
-                    })),
-                    sampleData: tableData.rows
-                });
-            }
-
-            // SQLエンジンの状態をシミュレータに反映（削除も含む）
-            window.simulator.tables = newTables;
-            window.simulator.saveState();
-            window.simulator.render();
+        // 既存のテーブル（名前で対応づけ）の位置・ID・列IDを引き継ぐ
+        const existingByName = new Map();
+        for (const table of sim.tables.values()) {
+            existingByName.set(table.name, table);
         }
+
+        const newTables = new Map();
+        let newTableCount = 0;
+
+        for (const [tableName, tableData] of Object.entries(engine.tables)) {
+            const existing = existingByName.get(tableName);
+            let tableId, x, y, zIndex;
+
+            if (existing) {
+                tableId = existing.id;
+                x = existing.x;
+                y = existing.y;
+                zIndex = existing.zIndex;
+            } else {
+                tableId = sim.nextTableId++;
+                x = 150 + (newTableCount * 80);
+                y = 150 + (newTableCount * 80);
+                zIndex = sim.nextZIndex++;
+                newTableCount++;
+            }
+
+            const columns = tableData.columns.map(col => {
+                const old = existing ? existing.columns.find(c => c.name === col.name) : null;
+                const column = {
+                    id: old ? old.id : sim.nextColumnId++,
+                    name: col.name,
+                    isPrimaryKey: col.isPrimaryKey,
+                    dataType: col.dataType
+                };
+                if (col.foreignKey) column.foreignKey = col.foreignKey;
+                return column;
+            });
+
+            newTables.set(tableId, {
+                id: tableId,
+                name: tableName,
+                x: x,
+                y: y,
+                width: existing ? existing.width : 300,
+                height: existing ? existing.height : 200,
+                zIndex: zIndex,
+                columns: columns,
+                sampleData: tableData.rows
+            });
+        }
+
+        // SQLエンジンの状態をシミュレータに反映（削除も含む）
+        sim.tables = newTables;
+        sim.selectedTable = null;
+        sim.selectedColumns.clear();
+        sim.detectRelations();
+        sim.saveState();
+        sim.render();
     }
 
     executeCommand() {
@@ -294,20 +303,48 @@ class SQLTerminal {
         }
     }
 
-    // アルファベットを自動的に大文字に変換
+    // SQLのキーワードだけを自動的に大文字に変換する
+    // （テーブル名・列名・'…' の中の値は変えない。英語の列名やデータでも検索できるように）
     autoUpperCase() {
         if (!this.input || this.isComposing) return;
 
-        const cursorPos = this.input.selectionStart;
-        const cursorEnd = this.input.selectionEnd;
+        const keywords = SQLTerminal.KEYWORDS;
         const originalValue = this.input.value;
-        const upperValue = originalValue.toUpperCase();
+        let result = '';
+        let quote = null;
+        let i = 0;
+        while (i < originalValue.length) {
+            const ch = originalValue[i];
+            if (quote) {
+                result += ch;
+                if (ch === quote) quote = null;
+                i++;
+            } else if (ch === "'" || ch === '"') {
+                quote = ch;
+                result += ch;
+                i++;
+            } else if (/[A-Za-z_]/.test(ch)) {
+                let j = i;
+                while (j < originalValue.length && /[A-Za-z0-9_]/.test(originalValue[j])) j++;
+                const word = originalValue.slice(i, j);
+                const prev = originalValue[i - 1];
+                const next = originalValue[j];
+                // 前後が区切り文字のとき（＝独立した単語を打ち終えたとき）だけ変換する
+                // ※打っている途中（例: order_id の「or」）で大文字にしないよう、後ろに区切りが来るまで待つ
+                const sep = /[\s(),;=<>!*]/;
+                const standalone = (i === 0 || sep.test(prev)) && next !== undefined && sep.test(next);
+                result += (standalone && keywords.has(word.toUpperCase())) ? word.toUpperCase() : word;
+                i = j;
+            } else {
+                result += ch;
+                i++;
+            }
+        }
 
-        // 値が変わった場合のみ更新
-        if (originalValue !== upperValue) {
-            this.input.value = upperValue;
-
-            // カーソル位置を復元
+        if (originalValue !== result) {
+            const cursorPos = this.input.selectionStart;
+            const cursorEnd = this.input.selectionEnd;
+            this.input.value = result;
             this.input.setSelectionRange(cursorPos, cursorEnd);
         }
     }
@@ -333,5 +370,13 @@ class SQLTerminal {
     }
 }
 
+SQLTerminal.KEYWORDS = new Set([
+    'SELECT', 'FROM', 'WHERE', 'AND', 'OR', 'NOT', 'INSERT', 'INTO', 'VALUES', 'UPDATE', 'SET',
+    'DELETE', 'CREATE', 'TABLE', 'DROP', 'SHOW', 'TABLES', 'DESC', 'DESCRIBE', 'JOIN', 'INNER',
+    'LEFT', 'RIGHT', 'OUTER', 'ON', 'ORDER', 'GROUP', 'BY', 'ASC', 'LIMIT', 'LIKE', 'IN',
+    'BETWEEN', 'IS', 'NULL', 'DISTINCT', 'AS', 'PRIMARY', 'KEY', 'FOREIGN', 'REFERENCES', 'COUNT'
+]);
+
 // グローバルインスタンス
 window.sqlTerminal = new SQLTerminal();
+
