@@ -298,7 +298,10 @@ class SQLEngine {
             const db = new Date(sb.replace(/\//g, '-')).getTime();
             if (!isNaN(da) && !isNaN(db)) return Math.sign(da - db);
         }
-        return sa === sb ? 0 : (sa > sb ? 1 : -1);
+        // 文字列は大文字・小文字を区別しない（入力欄が自動で大文字になるため。MySQLの既定と同じ）
+        const ua = sa.toUpperCase();
+        const ub = sb.toUpperCase();
+        return ua === ub ? 0 : (ua > ub ? 1 : -1);
     }
 
     // 主キーの値が空・重複になっていないか確認する（candidates: 追加・変更した行）
@@ -419,10 +422,54 @@ class SQLEngine {
         }
     }
 
+    // 入力欄で全部大文字になっても使えるよう、テーブル名・列名を実際の名前に置き換える
+    // （例: 英小文字の列名 item を ITEM と書いても item として扱う。'…' の中は変えない）
+    normalizeIdentifiers(sql) {
+        const names = new Map();
+        for (const [tableName, table] of Object.entries(this.tables)) {
+            names.set(tableName.toUpperCase(), tableName);
+            for (const col of table.columns) {
+                if (!names.has(col.name.toUpperCase())) names.set(col.name.toUpperCase(), col.name);
+            }
+        }
+        let result = '';
+        let quote = null;
+        let i = 0;
+        while (i < sql.length) {
+            const ch = sql[i];
+            if (quote) {
+                result += ch;
+                if (ch === quote) quote = null;
+                i++;
+            } else if (ch === "'" || ch === '"') {
+                quote = ch;
+                result += ch;
+                i++;
+            } else if (/[A-Za-z_]/.test(ch) && (i === 0 || !/[^\s(),;=<>!*.]/.test(sql[i - 1]))) {
+                let j = i;
+                while (j < sql.length && /[A-Za-z0-9_]/.test(sql[j])) j++;
+                // 日本語などと続いている名前（例: ID番号）は丸ごと別の名前なので変えない
+                if (j < sql.length && /[^\s(),;=<>!*.]/.test(sql[j])) {
+                    result += sql.slice(i, j);
+                    i = j;
+                    continue;
+                }
+                const word = sql.slice(i, j);
+                const actual = names.get(word.toUpperCase());
+                result += actual !== undefined ? actual : word;
+                i = j;
+            } else {
+                result += ch;
+                i++;
+            }
+        }
+        return result;
+    }
+
     // 単一のSQLコマンドを実行
     executeSingleCommand(sql) {
         try {
-            sql = sql.trim();
+            sql = this.normalizeIdentifiers(sql.trim());
 
             if (!sql) {
                 return { success: true, message: '' };

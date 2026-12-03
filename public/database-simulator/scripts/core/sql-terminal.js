@@ -303,48 +303,20 @@ class SQLTerminal {
         }
     }
 
-    // SQLのキーワードだけを自動的に大文字に変換する
-    // （テーブル名・列名・'…' の中の値は変えない。英語の列名やデータでも検索できるように）
+    // アルファベットを自動的に大文字に変換
     autoUpperCase() {
         if (!this.input || this.isComposing) return;
 
-        const keywords = SQLTerminal.KEYWORDS;
+        const cursorPos = this.input.selectionStart;
+        const cursorEnd = this.input.selectionEnd;
         const originalValue = this.input.value;
-        let result = '';
-        let quote = null;
-        let i = 0;
-        while (i < originalValue.length) {
-            const ch = originalValue[i];
-            if (quote) {
-                result += ch;
-                if (ch === quote) quote = null;
-                i++;
-            } else if (ch === "'" || ch === '"') {
-                quote = ch;
-                result += ch;
-                i++;
-            } else if (/[A-Za-z_]/.test(ch)) {
-                let j = i;
-                while (j < originalValue.length && /[A-Za-z0-9_]/.test(originalValue[j])) j++;
-                const word = originalValue.slice(i, j);
-                const prev = originalValue[i - 1];
-                const next = originalValue[j];
-                // 前後が区切り文字のとき（＝独立した単語を打ち終えたとき）だけ変換する
-                // ※打っている途中（例: order_id の「or」）で大文字にしないよう、後ろに区切りが来るまで待つ
-                const sep = /[\s(),;=<>!*]/;
-                const standalone = (i === 0 || sep.test(prev)) && next !== undefined && sep.test(next);
-                result += (standalone && keywords.has(word.toUpperCase())) ? word.toUpperCase() : word;
-                i = j;
-            } else {
-                result += ch;
-                i++;
-            }
-        }
+        const upperValue = originalValue.toUpperCase();
 
-        if (originalValue !== result) {
-            const cursorPos = this.input.selectionStart;
-            const cursorEnd = this.input.selectionEnd;
-            this.input.value = result;
+        // 値が変わった場合のみ更新
+        if (originalValue !== upperValue) {
+            this.input.value = upperValue;
+
+            // カーソル位置を復元
             this.input.setSelectionRange(cursorPos, cursorEnd);
         }
     }
@@ -369,13 +341,6 @@ class SQLTerminal {
         }
     }
 }
-
-SQLTerminal.KEYWORDS = new Set([
-    'SELECT', 'FROM', 'WHERE', 'AND', 'OR', 'NOT', 'INSERT', 'INTO', 'VALUES', 'UPDATE', 'SET',
-    'DELETE', 'CREATE', 'TABLE', 'DROP', 'SHOW', 'TABLES', 'DESC', 'DESCRIBE', 'JOIN', 'INNER',
-    'LEFT', 'RIGHT', 'OUTER', 'ON', 'ORDER', 'GROUP', 'BY', 'ASC', 'LIMIT', 'LIKE', 'IN',
-    'BETWEEN', 'IS', 'NULL', 'DISTINCT', 'AS', 'PRIMARY', 'KEY', 'FOREIGN', 'REFERENCES', 'COUNT'
-]);
 
 // グローバルインスタンス
 window.sqlTerminal = new SQLTerminal();
