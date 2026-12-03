@@ -7,6 +7,7 @@ import type { LessonView } from '../../utils/data-analysis/scenarios.ts';
 import { drawGraphLesson, type PickState } from './graph-view.ts';
 import { drawThirdLesson } from './third-view.ts';
 import { drawRegLesson } from './reg-view.ts';
+import { drawScaleLesson } from './scale-view.ts';
 
 const esc = (s: unknown) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -56,6 +57,10 @@ export function drawLesson(view: LessonView, ds: Dataset, W: number, H: number, 
     // ⑩回帰（選んだ線や正解で描き方が変わる）
     case 'rg-guess': case 'rg-lines': case 'rg-line':
       return pick ? drawRegLesson(view, ds, W, H, pick) : '';
+    // ⑪尺度（表は lab-ui が HTML で出す）
+    case 'ordinal': case 'ruler':
+      return drawScaleLesson(view, ds, W, H, (id) => !!pick?.correct(id));
+    case 'scales': return '';
   }
 }
 

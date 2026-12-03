@@ -293,6 +293,13 @@ questionSets:
   difficulty: medium
   estimatedTime: 20
   category: データの分析
+- id: data-analysis-11
+  title: データ分析課題⑪その計算、意味ある？（4つの尺度）
+  description: 名義・順序・間隔・比例の4つの尺度と、意味のある計算を確かめる
+  icon: 📊
+  difficulty: medium
+  estimatedTime: 20
+  category: データの分析
 - id: key-exchange-dh
   title: 鍵交換課題①ディフィー・ヘルマン鍵交換
   description: 盗み見される通信路で、共有鍵を安全に作る

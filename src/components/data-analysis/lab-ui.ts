@@ -9,6 +9,7 @@ import { BLANK, SAMPLES, SCENARIO_LIST, canFinishSentence, describeTemplate, gro
 import { AnalysisSession, BUILD_LABEL, type BuildPart, type GroupStat, type Prediction } from '../../utils/data-analysis/session.ts';
 import { Autosave, getStorage } from '../../utils/data-analysis/autosave.ts';
 import { drawLesson, lessonTable } from './lesson-view.ts';
+import { scalesTable } from './scale-view.ts';
 
 const esc = (s: unknown) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -609,6 +610,8 @@ export function mountDataAnalysis(): void {
         (p.view.type === 'pie3d' && session.quiz[p.view.answer]?.correct
           ? `<label class="da-tilt">傾き <span>真上から</span><input type="range" min="0" max="100" value="${Math.round(ui.tilt * 100)}" data-tilt aria-label="立体の円グラフの傾き"><span>ななめ</span></label>` : '') +
         (p.view.type === 'table' && session.dataset ? `<div class="da-scroll" style="margin-bottom:12px">${lessonTable(session.dataset)}</div>` : '') +
+        // ⑪尺度：できる計算の表（問題に正解するごとに列が埋まる）
+        (p.view.type === 'scales' ? `<div class="da-scroll">${scalesTable(p.view, (id) => !!session.quiz[id]?.correct)}</div>` : '') +
         questionsHtml(p.questions) +
         (holding ? `<div class="da-card da-clear"><b>全問正解です！</b><p class="da-note" style="margin:4px 0 8px">正解の選択肢を確かめたら、次の手順に進もう。</p>` +
           `<button class="da-btn da-btn-primary" type="button" data-advance>次へ：${esc(l.steps[cur].title)}</button></div>` : '') +
@@ -688,7 +691,7 @@ export function mountDataAnalysis(): void {
     if (l) {
       $('da-opts').hidden = true;
       const part = shownPart(), view = part >= 0 ? l.parts[part].view : null;
-      fig.hidden = view?.type === 'table';
+      fig.hidden = view?.type === 'table' || view?.type === 'scales';
       fig.classList.toggle('da-fig-build', view?.type === 'bar' || view?.type === 'hist');
       if (!ds || !view) { svg.innerHTML = ''; empty.hidden = false; empty.textContent = 'データを読み込むと、ここに図が表示されます。'; return; }
       empty.hidden = true;
