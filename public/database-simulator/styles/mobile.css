@@ -1,8 +1,8 @@
 /* モバイル最適化スタイル */
 
 @media (max-width: 1024px) {
-    /* タッチ操作を最適化 */
-    * {
+    /* タッチ操作を最適化（入力欄は除く。iOSでは user-select: none の入力欄に文字が打てなくなるため） */
+    *:not(textarea):not(input) {
         -webkit-tap-highlight-color: transparent;
         -webkit-touch-callout: none;
         -webkit-user-select: none;

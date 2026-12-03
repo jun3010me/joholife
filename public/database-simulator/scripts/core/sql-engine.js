@@ -12,6 +12,317 @@ class SQLEngine {
         return str.replace(/^["']|["']$/g, '');
     }
 
+    // ===== 文字列処理の共通ヘルパー =====
+
+    // クォート（'…' / "…"）と括弧の外にある区切り文字だけで分割する
+    splitTopLevel(str, delimiter = ',') {
+        const parts = [];
+        let current = '';
+        let quote = null;
+        let depth = 0;
+        for (let i = 0; i < str.length; i++) {
+            const ch = str[i];
+            if (quote) {
+                current += ch;
+                if (ch === quote) {
+                    if (str[i + 1] === quote) {
+                        current += str[++i];
+                    } else {
+                        quote = null;
+                    }
+                }
+                continue;
+            }
+            if (ch === "'" || ch === '"') {
+                quote = ch;
+                current += ch;
+            } else if (ch === '(') {
+                depth++;
+                current += ch;
+            } else if (ch === ')') {
+                depth--;
+                current += ch;
+            } else if (ch === delimiter && depth === 0) {
+                parts.push(current);
+                current = '';
+            } else {
+                current += ch;
+            }
+        }
+        parts.push(current);
+        return parts;
+    }
+
+    // SQLの値リテラルを文字列に変換する（'O''Reilly' → O'Reilly、NULL → null）
+    parseLiteral(token) {
+        const t = token.trim();
+        if (/^'.*'$/s.test(t)) return t.slice(1, -1).replace(/''/g, "'");
+        if (/^".*"$/s.test(t)) return t.slice(1, -1).replace(/""/g, '"');
+        if (/^NULL$/i.test(t)) return null;
+        return t;
+    }
+
+    // 行オブジェクトから列の値を取り出す（「テーブル名.列名」と「列名」のどちらでも引けるようにする）
+    getRowValue(row, column) {
+        if (Object.prototype.hasOwnProperty.call(row, column)) return row[column];
+
+        const keys = Object.keys(row);
+        if (column.includes('.')) {
+            // テーブル名.列名 で指定されたが、行のキーが列名だけの場合
+            const colOnly = column.slice(column.lastIndexOf('.') + 1);
+            if (Object.prototype.hasOwnProperty.call(row, colOnly)) return row[colOnly];
+        } else {
+            // 列名だけで指定されたが、行のキーが「テーブル名.列名」の場合（JOIN後）
+            const hits = keys.filter(k => k.endsWith('.' + column));
+            if (hits.length === 1) return row[hits[0]];
+            if (hits.length > 1) {
+                throw new Error(`列 '${column}' が複数のテーブルにあります。「テーブル名.${column}」のように指定してください`);
+            }
+        }
+        throw new Error(`列 '${column}' が存在しません`);
+    }
+
+    // ===== WHERE句の評価（AND / OR / NOT / 括弧に対応） =====
+
+    tokenizeCondition(str) {
+        const tokens = [];
+        let i = 0;
+        while (i < str.length) {
+            const ch = str[i];
+            if (/\s/.test(ch)) { i++; continue; }
+            if (ch === "'" || ch === '"') {
+                let j = i + 1;
+                let value = '';
+                while (j < str.length) {
+                    if (str[j] === ch) {
+                        if (str[j + 1] === ch) { value += ch; j += 2; continue; }
+                        break;
+                    }
+                    value += str[j++];
+                }
+                if (j >= str.length) throw new Error('クォート（\'）が閉じられていません');
+                tokens.push({ type: 'string', value });
+                i = j + 1;
+                continue;
+            }
+            const op = str.slice(i).match(/^(<>|!=|>=|<=|=|>|<)/);
+            if (op) { tokens.push({ type: 'op', value: op[1] }); i += op[1].length; continue; }
+            if (ch === '(' || ch === ')' || ch === ',') { tokens.push({ type: ch }); i++; continue; }
+            let j = i;
+            while (j < str.length && !/[\s'"(),<>=!]/.test(str[j])) j++;
+            if (j === i) throw new Error(`WHERE句の構文エラー: 「${ch}」`);
+            const word = str.slice(i, j);
+            const upper = word.toUpperCase();
+            if (['AND', 'OR', 'NOT', 'LIKE', 'IN', 'BETWEEN', 'IS', 'NULL'].includes(upper)) {
+                tokens.push({ type: 'kw', value: upper });
+            } else {
+                tokens.push({ type: 'word', value: word });
+            }
+            i = j;
+        }
+        return tokens;
+    }
+
+    // WHERE句を「行を受け取って真偽を返す関数」に変換する
+    compileCondition(whereClause) {
+        const tokens = this.tokenizeCondition(whereClause);
+        let pos = 0;
+        const peek = () => tokens[pos];
+        const isKw = (kw) => peek() && peek().type === 'kw' && peek().value === kw;
+        const expect = (type, value) => {
+            const t = tokens[pos];
+            if (!t || t.type !== type || (value && t.value !== value)) {
+                throw new Error(`WHERE句の構文エラー: ${value || type} が必要です`);
+            }
+            pos++;
+            return t;
+        };
+        const readValue = () => {
+            const t = tokens[pos++];
+            if (!t) throw new Error('WHERE句の構文エラー: 値がありません');
+            if (t.type === 'string') return { literal: true, value: t.value };
+            if (t.type === 'word') return { literal: false, value: t.value };
+            if (t.type === 'kw' && t.value === 'NULL') return { literal: true, value: null };
+            throw new Error('WHERE句の構文エラー: 値がありません');
+        };
+        // クォートなしの値は「数値」か「列名」として扱う
+        const resolve = (row, v) => {
+            if (v.literal) return v.value;
+            if (/^-?\d+(\.\d+)?$/.test(v.value)) return v.value;
+            try {
+                return this.getRowValue(row, v.value);
+            } catch (e) {
+                return v.value;
+            }
+        };
+
+        const parseOr = () => {
+            let left = parseAnd();
+            while (isKw('OR')) {
+                pos++;
+                const l = left, r = parseAnd();
+                left = (row) => l(row) || r(row);
+            }
+            return left;
+        };
+        const parseAnd = () => {
+            let left = parseNot();
+            while (isKw('AND')) {
+                pos++;
+                const l = left, r = parseNot();
+                left = (row) => l(row) && r(row);
+            }
+            return left;
+        };
+        const parseNot = () => {
+            if (isKw('NOT')) {
+                pos++;
+                const inner = parseNot();
+                return (row) => !inner(row);
+            }
+            return parsePrimary();
+        };
+        const parsePrimary = () => {
+            if (peek() && peek().type === '(') {
+                pos++;
+                const inner = parseOr();
+                expect(')');
+                return inner;
+            }
+            const colTok = expect('word');
+            const column = colTok.value;
+            const getValue = (row) => this.getRowValue(row, column);
+
+            let negate = false;
+            if (isKw('NOT')) { pos++; negate = true; }
+
+            if (isKw('IS')) {
+                pos++;
+                let isNot = false;
+                if (isKw('NOT')) { pos++; isNot = true; }
+                expect('kw', 'NULL');
+                return (row) => {
+                    const v = getValue(row);
+                    const isNull = v === null || v === undefined || v === '';
+                    return isNot ? !isNull : isNull;
+                };
+            }
+            if (isKw('LIKE')) {
+                pos++;
+                const pattern = readValue();
+                const fn = (row) => {
+                    const v = getValue(row);
+                    if (v === null || v === undefined) return false;
+                    const p = String(resolve(row, pattern));
+                    const regexPattern = p
+                        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+                        .replace(/%/g, '.*')
+                        .replace(/_/g, '.');
+                    return new RegExp(`^${regexPattern}$`, 'is').test(String(v));
+                };
+                return negate ? (row) => !fn(row) : fn;
+            }
+            if (isKw('IN')) {
+                pos++;
+                expect('(');
+                const values = [readValue()];
+                while (peek() && peek().type === ',') { pos++; values.push(readValue()); }
+                expect(')');
+                const fn = (row) => {
+                    const v = getValue(row);
+                    if (v === null || v === undefined) return false;
+                    return values.some(x => this.compareValues(v, resolve(row, x)) === 0);
+                };
+                return negate ? (row) => !fn(row) : fn;
+            }
+            if (isKw('BETWEEN')) {
+                pos++;
+                const low = readValue();
+                expect('kw', 'AND');
+                const high = readValue();
+                const fn = (row) => {
+                    const v = getValue(row);
+                    if (v === null || v === undefined || v === '') return false;
+                    return this.compareValues(v, resolve(row, low)) >= 0 &&
+                           this.compareValues(v, resolve(row, high)) <= 0;
+                };
+                return negate ? (row) => !fn(row) : fn;
+            }
+            if (negate) throw new Error('WHERE句の構文エラー: NOT の使い方が正しくありません');
+
+            const opTok = peek();
+            if (!opTok || opTok.type !== 'op') {
+                throw new Error(`WHERE句の構文エラー: 「${column}」の後に比較演算子（=, >, < など）が必要です`);
+            }
+            pos++;
+            const right = readValue();
+            const op = opTok.value;
+            return (row) => {
+                const v = getValue(row);
+                if (v === null || v === undefined) return false;
+                const c = this.compareValues(v, resolve(row, right));
+                switch (op) {
+                    case '=': return c === 0;
+                    case '!=':
+                    case '<>': return c !== 0;
+                    case '>': return c > 0;
+                    case '<': return c < 0;
+                    case '>=': return c >= 0;
+                    case '<=': return c <= 0;
+                }
+                return false;
+            };
+        };
+
+        if (tokens.length === 0) throw new Error('WHERE句に条件がありません');
+        const fn = parseOr();
+        if (pos < tokens.length) {
+            const t = tokens[pos];
+            throw new Error(`WHERE句の構文エラー: 「${t.value || t.type}」の付近`);
+        }
+        return fn;
+    }
+
+    // 2つの値を比較する（数値どうしは数値として、日付どうしは日付として、それ以外は文字列として）
+    compareValues(a, b) {
+        if (b === null || b === undefined) return (a === null || a === undefined || a === '') ? 0 : 1;
+        const sa = String(a);
+        const sb = String(b);
+        const numRe = /^-?\d+(\.\d+)?$/;
+        if (numRe.test(sa.trim()) && numRe.test(sb.trim())) {
+            return Math.sign(parseFloat(sa) - parseFloat(sb));
+        }
+        const dateRe = /^\d{4}[-/]\d{1,2}[-/]\d{1,2}$/;
+        if (dateRe.test(sa) && dateRe.test(sb)) {
+            const da = new Date(sa.replace(/\//g, '-')).getTime();
+            const db = new Date(sb.replace(/\//g, '-')).getTime();
+            if (!isNaN(da) && !isNaN(db)) return Math.sign(da - db);
+        }
+        // 文字列は大文字・小文字を区別しない（入力欄が自動で大文字になるため。MySQLの既定と同じ）
+        const ua = sa.toUpperCase();
+        const ub = sb.toUpperCase();
+        return ua === ub ? 0 : (ua > ub ? 1 : -1);
+    }
+
+    // 主キーの値が空・重複になっていないか確認する（candidates: 追加・変更した行）
+    // ※正規化の途中では既存の行どうしが重複していることがあるので、調べるのは candidates だけ
+    checkPrimaryKey(tableName, candidates) {
+        const table = this.tables[tableName];
+        const pkCols = table.columns.filter(c => c.isPrimaryKey).map(c => c.name);
+        if (pkCols.length === 0) return;
+        const keyOf = (row) => JSON.stringify(pkCols.map(c => String(row[c] ?? '')));
+        for (const cand of candidates) {
+            const values = pkCols.map(c => cand[c]);
+            if (values.some(v => v === null || v === undefined || v === '')) {
+                throw new Error(`主キー（${pkCols.join(', ')}）を空にすることはできません`);
+            }
+            const key = keyOf(cand);
+            if (table.rows.some(r => r !== cand && keyOf(r) === key)) {
+                throw new Error(`主キー（${pkCols.join(', ')}）の値「${values.join(', ')}」はすでに使われています`);
+            }
+        }
+    }
+
     // データベースシミュレータのテーブルをインポート
     importTables(simulatorTables) {
         this.tables = {};
@@ -78,7 +389,7 @@ class SQLEngine {
             }
 
             // セミコロンで分割して複数コマンドを抽出
-            const commands = sql.split(';')
+            const commands = this.splitTopLevel(sql, ';')
                 .map(cmd => cmd.trim())
                 .filter(cmd => cmd.length > 0);
 
@@ -111,10 +422,54 @@ class SQLEngine {
         }
     }
 
+    // 入力欄で全部大文字になっても使えるよう、テーブル名・列名を実際の名前に置き換える
+    // （例: 英小文字の列名 item を ITEM と書いても item として扱う。'…' の中は変えない）
+    normalizeIdentifiers(sql) {
+        const names = new Map();
+        for (const [tableName, table] of Object.entries(this.tables)) {
+            names.set(tableName.toUpperCase(), tableName);
+            for (const col of table.columns) {
+                if (!names.has(col.name.toUpperCase())) names.set(col.name.toUpperCase(), col.name);
+            }
+        }
+        let result = '';
+        let quote = null;
+        let i = 0;
+        while (i < sql.length) {
+            const ch = sql[i];
+            if (quote) {
+                result += ch;
+                if (ch === quote) quote = null;
+                i++;
+            } else if (ch === "'" || ch === '"') {
+                quote = ch;
+                result += ch;
+                i++;
+            } else if (/[A-Za-z_]/.test(ch) && (i === 0 || !/[^\s(),;=<>!*.]/.test(sql[i - 1]))) {
+                let j = i;
+                while (j < sql.length && /[A-Za-z0-9_]/.test(sql[j])) j++;
+                // 日本語などと続いている名前（例: ID番号）は丸ごと別の名前なので変えない
+                if (j < sql.length && /[^\s(),;=<>!*.]/.test(sql[j])) {
+                    result += sql.slice(i, j);
+                    i = j;
+                    continue;
+                }
+                const word = sql.slice(i, j);
+                const actual = names.get(word.toUpperCase());
+                result += actual !== undefined ? actual : word;
+                i = j;
+            } else {
+                result += ch;
+                i++;
+            }
+        }
+        return result;
+    }
+
     // 単一のSQLコマンドを実行
     executeSingleCommand(sql) {
         try {
-            sql = sql.trim();
+            sql = this.normalizeIdentifiers(sql.trim());
 
             if (!sql) {
                 return { success: true, message: '' };
@@ -675,7 +1030,7 @@ class SQLEngine {
         }
 
         // WHERE句の処理（改行対応）
-        const whereMatch = sql.match(/WHERE\s+([\s\S]+?)(?:\s+(?:GROUP|ORDER)|$)/i);
+        const whereMatch = sql.match(/WHERE\s+([\s\S]+?)(?:\s+(?:GROUP\s+BY|ORDER\s+BY|LIMIT)\b|$)/i);
         if (whereMatch) {
             let whereClause = whereMatch[1].trim();
 
@@ -1337,316 +1692,163 @@ class SQLEngine {
         return result;
     }
 
-    // WHERE句のフィルタリング
+    // WHERE句で行を絞り込む（AND / OR / NOT / 括弧、=, !=, <>, >, <, >=, <=, LIKE, IN, BETWEEN, IS NULL に対応）
     filterRows(rows, whereClause) {
-        // LIKE句のパターン: 列名 LIKE 'パターン' （テーブル名.列名 にも対応）
-        const likeMatch = whereClause.match(/([^\s]+)\s+LIKE\s+'([^']+)'/i);
-        if (likeMatch) {
-            const column = likeMatch[1];
-            const pattern = likeMatch[2];
-
-            // SQLのLIKEパターンを正規表現に変換
-            // % -> .* (0文字以上の任意の文字)
-            // _ -> . (1文字の任意の文字)
-            // その他の特殊文字はエスケープ
-            const regexPattern = pattern
-                .replace(/%/g, '<<<PERCENT>>>')  // %を一時プレースホルダーに
-                .replace(/_/g, '<<<UNDERSCORE>>>')  // _を一時プレースホルダーに
-                .replace(/[.*+?^${}()|[\]\\]/g, '\\$&') // 正規表現の特殊文字をエスケープ
-                .replace(/<<<PERCENT>>>/g, '.*')  // プレースホルダーを.*に
-                .replace(/<<<UNDERSCORE>>>/g, '.'); // プレースホルダーを.に
-
-            const regex = new RegExp(`^${regexPattern}$`, 'i'); // 大文字小文字を区別しない
-
-            console.log('[LIKE Debug]', {
-                column,
-                pattern,
-                regexPattern,
-                regex: regex.toString(),
-                rowCount: rows.length,
-                sampleRow: rows[0]
-            });
-
-            const filtered = rows.filter(row => {
-                const rowValue = row[column];
-                if (!rowValue) return false;
-                const matches = regex.test(rowValue.toString());
-                console.log(`  Row value: "${rowValue}" -> ${matches}`);
-                return matches;
-            });
-
-            console.log(`[LIKE Result] ${filtered.length} rows matched`);
-            return filtered;
-        }
-
-        // IN句のパターン: 列名 IN ('値1', '値2', ...) （テーブル名.列名 にも対応）
-        const inMatch = whereClause.match(/([^\s]+)\s+IN\s+\(([^)]+)\)/i);
-        if (inMatch) {
-            const column = inMatch[1];
-            const valuesStr = inMatch[2];
-
-            // カンマ区切りの値をパース（クォートを除去）
-            const values = valuesStr.split(',').map(v => v.trim().replace(/^['"]|['"]$/g, ''));
-
-            return rows.filter(row => {
-                const rowValue = row[column];
-                if (!rowValue) return false;
-
-                // 値のリストに含まれるかチェック
-                return values.includes(rowValue.toString());
-            });
-        }
-
-        // BETWEEN句のパターン: 列名 BETWEEN '値1' AND '値2' （テーブル名.列名 にも対応）
-        const betweenMatch = whereClause.match(/([^\s]+)\s+BETWEEN\s+'([^']+)'\s+AND\s+'([^']+)'/i);
-        if (betweenMatch) {
-            const column = betweenMatch[1];
-            const value1 = betweenMatch[2];
-            const value2 = betweenMatch[3];
-
-            return rows.filter(row => {
-                const rowValue = row[column];
-                if (!rowValue) return false;
-
-                // 日付形式の場合
-                const datePattern = /^\d{4}-\d{2}-\d{2}$/;
-                if (datePattern.test(value1) && datePattern.test(value2) && datePattern.test(rowValue)) {
-                    const rowDate = new Date(rowValue);
-                    const date1 = new Date(value1);
-                    const date2 = new Date(value2);
-                    return rowDate >= date1 && rowDate <= date2;
-                }
-
-                // 数値の場合
-                const rowNum = parseFloat(rowValue);
-                const num1 = parseFloat(value1);
-                const num2 = parseFloat(value2);
-                if (!isNaN(rowNum) && !isNaN(num1) && !isNaN(num2)) {
-                    return rowNum >= num1 && rowNum <= num2;
-                }
-
-                // 文字列比較
-                return rowValue >= value1 && rowValue <= value2;
-            });
-        }
-
-        // 比較演算子対応: 列名 演算子 '値' または 列名 演算子 値 の形式 （テーブル名.列名 にも対応）
-        // 対応演算子: =, !=, <>, >=, <=, >, <
-        const match = whereClause.match(/([^\s]+)\s*(!=|<>|>=|<=|>|<|=)\s*'?([^']*)'?/);
-
-        if (!match) {
-            throw new Error(`WHERE句の構文エラー: ${whereClause}`);
-        }
-
-        const column = match[1];
-        const operator = match[2];
-        const value = match[3];
-
-        return rows.filter(row => {
-            const rowValue = row[column];
-            if (rowValue === undefined || rowValue === null) return false;
-            const rowStr = rowValue.toString();
-
-            // 数値として比較可能か判定
-            const rowNum = parseFloat(rowStr);
-            const valNum = parseFloat(value);
-            const isNumeric = !isNaN(rowNum) && !isNaN(valNum);
-
-            // 日付として比較可能か判定（YYYY-MM-DD形式）
-            const datePattern = /^\d{4}-\d{2}-\d{2}$/;
-            const isDate = datePattern.test(rowStr) && datePattern.test(value);
-
-            switch (operator) {
-                case '=':
-                    return rowStr === value;
-                case '!=':
-                case '<>':
-                    return rowStr !== value;
-                case '>':
-                    if (isDate) return new Date(rowStr) > new Date(value);
-                    if (isNumeric) return rowNum > valNum;
-                    return rowStr > value;
-                case '<':
-                    if (isDate) return new Date(rowStr) < new Date(value);
-                    if (isNumeric) return rowNum < valNum;
-                    return rowStr < value;
-                case '>=':
-                    if (isDate) return new Date(rowStr) >= new Date(value);
-                    if (isNumeric) return rowNum >= valNum;
-                    return rowStr >= value;
-                case '<=':
-                    if (isDate) return new Date(rowStr) <= new Date(value);
-                    if (isNumeric) return rowNum <= valNum;
-                    return rowStr <= value;
-                default:
-                    throw new Error(`未対応の演算子: ${operator}`);
-            }
-        });
+        const condition = this.compileCondition(whereClause);
+        return rows.filter(row => condition(row));
     }
 
     // INSERT文の実行
+    // INSERT INTO テーブル名 [(列名1, 列名2, ...)] VALUES (値1, 値2, ...)[, (...)]
     executeInsert(sql) {
-        // INSERT INTO table (columns) VALUES (values)
-        // テーブル名を抽出
-        const tableNameMatch = sql.match(/INSERT\s+INTO\s+(\S+)/i);
-
-        if (!tableNameMatch) {
+        const match = sql.match(/^INSERT\s+INTO\s+("[^"]+"|[^\s(]+)\s*(?:\(([\s\S]*?)\))?\s*VALUES\s*([\s\S]+)$/i);
+        if (!match) {
             throw new Error('構文エラー: INSERT INTO テーブル名 (列名1, 列名2, ...) VALUES (値1, 値2, ...)');
         }
 
-        const tableName = tableNameMatch[1].trim();
-
-        // 列名リストを抽出（最初の括弧）
-        const firstOpenParen = sql.indexOf('(');
-        const firstCloseParen = sql.indexOf(')', firstOpenParen);
-
-        if (firstOpenParen === -1 || firstCloseParen === -1) {
-            throw new Error('構文エラー: 列名リストが見つかりません');
-        }
-
-        const columnsStr = sql.substring(firstOpenParen + 1, firstCloseParen).trim();
-
-        // VALUES句の位置を探す
-        const valuesIndex = sql.toUpperCase().indexOf('VALUES');
-        if (valuesIndex === -1) {
-            throw new Error('構文エラー: VALUES句が見つかりません');
-        }
-
-        // VALUES後の括弧を抽出（最後の括弧ペア）
-        const valuesStartParen = sql.indexOf('(', valuesIndex);
-        const valuesEndParen = sql.lastIndexOf(')');
-
-        if (valuesStartParen === -1 || valuesEndParen === -1 || valuesStartParen >= valuesEndParen) {
-            throw new Error('構文エラー: VALUES句の値リストが見つかりません');
-        }
-
-        const valuesStr = sql.substring(valuesStartParen + 1, valuesEndParen).trim();
-
+        const tableName = this.removeQuotes(match[1].trim());
         if (!this.tables[tableName]) {
             throw new Error(`テーブル '${tableName}' が存在しません`);
         }
+        const table = this.tables[tableName];
 
-        const columns = columnsStr.split(',').map(col => col.trim());
-        const values = valuesStr.split(',').map(val => val.trim().replace(/^'|'$/g, ''));
+        // 列名リスト（省略時はテーブルの全列）
+        const columns = match[2] !== undefined
+            ? this.splitTopLevel(match[2]).map(c => this.removeQuotes(c.trim()))
+            : table.columns.map(c => c.name);
 
-        if (columns.length !== values.length) {
-            throw new Error('列数と値の数が一致しません');
-        }
-
-        // 新しい行を作成
-        const newRow = {};
-        for (let i = 0; i < columns.length; i++) {
-            newRow[columns[i]] = values[i];
-        }
-
-        // 既存の列で値が指定されていないものは空文字列
-        for (const col of this.tables[tableName].columns) {
-            if (!(col.name in newRow)) {
-                newRow[col.name] = '';
+        for (const col of columns) {
+            if (!table.columns.some(c => c.name === col)) {
+                throw new Error(`列 '${col}' はテーブル '${tableName}' にありません`);
             }
         }
 
-        this.tables[tableName].rows.push(newRow);
+        // VALUES (...), (...) を1件ずつ取り出す
+        const groups = this.splitTopLevel(match[3].trim()).map(g => g.trim()).filter(g => g);
+        const newRows = groups.map(group => {
+            if (!/^\([\s\S]*\)$/.test(group)) {
+                throw new Error('構文エラー: VALUES の値は ( ) で囲んでください');
+            }
+            const values = this.splitTopLevel(group.slice(1, -1)).map(v => this.parseLiteral(v));
+            if (values.length !== columns.length) {
+                throw new Error(`列数（${columns.length}）と値の数（${values.length}）が一致しません`);
+            }
+            const row = {};
+            for (const col of table.columns) row[col.name] = '';
+            columns.forEach((col, i) => { row[col] = values[i] ?? ''; });
+            return row;
+        });
+
+        // 主キーの重複チェック（追加する行どうしも含めて確認する）
+        const before = table.rows;
+        table.rows = before.concat(newRows);
+        try {
+            this.checkPrimaryKey(tableName, newRows);
+        } catch (e) {
+            table.rows = before;
+            throw e;
+        }
 
         return {
             success: true,
-            message: '1件のレコードを挿入しました'
+            message: `${newRows.length}件のレコードを挿入しました`
         };
     }
 
     // UPDATE文の実行
+    // UPDATE テーブル名 SET 列名 = 値[, 列名 = 値 ...] [WHERE 条件]
     executeUpdate(sql) {
-        // UPDATE table SET column = value [WHERE condition]
-        const match = sql.match(/UPDATE\s+(\S+)\s+SET\s+(.+?)(?:\s+WHERE\s+(.+))?$/i);
-
+        const match = sql.match(/^UPDATE\s+("[^"]+"|\S+)\s+SET\s+([\s\S]+)$/i);
         if (!match) {
             throw new Error('構文エラー: UPDATE テーブル名 SET 列名 = 値 [WHERE 条件]');
         }
 
-        const tableName = match[1].trim();
-        const setClause = match[2].trim();
-        const whereClause = match[3] ? match[3].trim() : null;
-
+        const tableName = this.removeQuotes(match[1].trim());
         if (!this.tables[tableName]) {
             throw new Error(`テーブル '${tableName}' が存在しません`);
         }
+        const table = this.tables[tableName];
 
-        // SET句のパース
-        const setMatch = setClause.match(/(\S+)\s*=\s*'?([^']+)'?/);
-        if (!setMatch) {
-            throw new Error(`SET句の構文エラー: ${setClause}`);
-        }
+        // SET句とWHERE句を分ける（クォートの中の WHERE は無視する）
+        const { before: setClause, after: whereClause } = this.splitAtKeyword(match[2], 'WHERE');
 
-        const updateColumn = setMatch[1];
-        const updateValue = setMatch[2];
-
-        let rows = this.tables[tableName].rows;
-        let updatedCount = 0;
-
-        // WHERE句がある場合はフィルタリング
-        if (whereClause) {
-            const filteredRows = this.filterRows(rows, whereClause);
-
-            for (const row of filteredRows) {
-                row[updateColumn] = updateValue;
-                updatedCount++;
+        const assignments = this.splitTopLevel(setClause).map(a => {
+            const m = a.trim().match(/^("[^"]+"|[^\s=]+)\s*=\s*([\s\S]+)$/);
+            if (!m) throw new Error(`SET句の構文エラー: ${a.trim()}`);
+            const column = this.removeQuotes(m[1]);
+            if (!table.columns.some(c => c.name === column)) {
+                throw new Error(`列 '${column}' はテーブル '${tableName}' にありません`);
             }
-        } else {
-            // WHERE句がない場合は全行を更新
-            for (const row of rows) {
-                row[updateColumn] = updateValue;
-                updatedCount++;
+            return { column, value: this.parseLiteral(m[2]) ?? '' };
+        });
+
+        const targetRows = whereClause ? this.filterRows(table.rows, whereClause) : table.rows;
+
+        // 変更前の値を覚えておき、主キーが重複したら元に戻す
+        const backup = targetRows.map(row => ({ ...row }));
+        for (const row of targetRows) {
+            for (const { column, value } of assignments) row[column] = value;
+        }
+        const pkChanged = assignments.some(a => table.columns.some(c => c.isPrimaryKey && c.name === a.column));
+        if (pkChanged) {
+            try {
+                this.checkPrimaryKey(tableName, targetRows);
+            } catch (e) {
+                targetRows.forEach((row, i) => Object.assign(row, backup[i]));
+                throw e;
             }
         }
 
         return {
             success: true,
-            message: `${updatedCount}件のレコードを更新しました`
+            message: `${targetRows.length}件のレコードを更新しました`
         };
     }
 
-    // DELETE文の実行
-    executeDelete(sql) {
-        // DELETE FROM table [WHERE condition]
-        const match = sql.match(/DELETE\s+FROM\s+(\S+)(?:\s+WHERE\s+(.+))?/i);
+    // クォートの外にある最初のキーワードで文字列を2つに分ける
+    splitAtKeyword(str, keyword) {
+        let quote = null;
+        const re = new RegExp(`^\\s${keyword}\\s`, 'i');
+        for (let i = 0; i < str.length; i++) {
+            const ch = str[i];
+            if (quote) {
+                if (ch === quote) quote = null;
+                continue;
+            }
+            if (ch === "'" || ch === '"') { quote = ch; continue; }
+            if (re.test(str.slice(i, i + keyword.length + 2))) {
+                return { before: str.slice(0, i).trim(), after: str.slice(i + keyword.length + 2).trim() };
+            }
+        }
+        return { before: str.trim(), after: null };
+    }
 
+    // DELETE文の実行
+    // DELETE FROM テーブル名 [WHERE 条件]
+    executeDelete(sql) {
+        const match = sql.match(/^DELETE\s+FROM\s+("[^"]+"|\S+)(?:\s+WHERE\s+([\s\S]+))?$/i);
         if (!match) {
             throw new Error('構文エラー: DELETE FROM テーブル名 [WHERE 条件]');
         }
 
-        const tableName = match[1].trim();
-        const whereClause = match[2] ? match[2].trim() : null;
-
+        const tableName = this.removeQuotes(match[1].trim());
         if (!this.tables[tableName]) {
             throw new Error(`テーブル '${tableName}' が存在しません`);
         }
+        const table = this.tables[tableName];
+        const whereClause = match[2] ? match[2].trim() : null;
 
-        let rows = this.tables[tableName].rows;
-        let deletedCount = 0;
-
+        const beforeCount = table.rows.length;
         if (whereClause) {
-            // WHERE句がある場合は条件に一致する行を削除
-            const beforeCount = rows.length;
-            this.tables[tableName].rows = rows.filter(row => {
-                const match = whereClause.match(/(\S+)\s*=\s*'?([^']+)'?/);
-                if (!match) return true;
-
-                const column = match[1];
-                const value = match[2];
-                const rowValue = row[column];
-
-                return !(rowValue && rowValue.toString() === value);
-            });
-            deletedCount = beforeCount - this.tables[tableName].rows.length;
+            const condition = this.compileCondition(whereClause);
+            table.rows = table.rows.filter(row => !condition(row));
         } else {
-            // WHERE句がない場合は全行を削除
-            deletedCount = rows.length;
-            this.tables[tableName].rows = [];
+            table.rows = [];
         }
 
         return {
             success: true,
-            message: `${deletedCount}件のレコードを削除しました`
+            message: `${beforeCount - table.rows.length}件のレコードを削除しました`
         };
     }
 
@@ -1676,14 +1878,22 @@ class SQLEngine {
         }
 
         // 列定義をパース
-        const columnDefs = columnsStr.split(',').map(def => def.trim());
+        const columnDefs = this.splitTopLevel(columnsStr).map(def => def.trim()).filter(def => def);
         const columns = [];
         const foreignKeys = [];
+        const tablePrimaryKeys = [];
 
         for (const def of columnDefs) {
             // テーブル制約としてのFOREIGN KEYをチェック
             // 例: FOREIGN KEY (列名) REFERENCES 参照先テーブル(参照先列)
-            const tableFkMatch = def.match(/FOREIGN\s+KEY\s*\(\s*(\w+)\s*\)\s+REFERENCES\s+(\w+)\s*\(\s*(\w+)\s*\)/i);
+            // テーブル制約としてのPRIMARY KEY（例: PRIMARY KEY (列名1, 列名2)）
+            const tablePkMatch = def.match(/^PRIMARY\s+KEY\s*\(([^)]+)\)/i);
+            if (tablePkMatch) {
+                tablePrimaryKeys.push(...tablePkMatch[1].split(',').map(c => this.removeQuotes(c.trim())));
+                continue;
+            }
+
+            const tableFkMatch = def.match(/FOREIGN\s+KEY\s*\(\s*([^\s()]+)\s*\)\s+REFERENCES\s+([^\s()]+)\s*\(\s*([^\s()]+)\s*\)/i);
             if (tableFkMatch) {
                 foreignKeys.push({
                     columnName: tableFkMatch[1],
@@ -1695,13 +1905,13 @@ class SQLEngine {
 
             // 通常の列定義をパース
             const parts = def.split(/\s+/);
-            const columnName = parts[0];
+            const columnName = this.removeQuotes(parts[0]);
             const dataType = parts[1] || 'VARCHAR';
             const isPrimaryKey = def.toUpperCase().includes('PRIMARY KEY');
 
             // 列定義内のREFERENCESキーワードをチェック
             // 例: 列名 型 REFERENCES 参照先テーブル(参照先列)
-            const columnFkMatch = def.match(/REFERENCES\s+(\w+)\s*\(\s*(\w+)\s*\)/i);
+            const columnFkMatch = def.match(/REFERENCES\s+([^\s()]+)\s*\(\s*([^\s()]+)\s*\)/i);
             let foreignKey = null;
             if (columnFkMatch) {
                 foreignKey = {
@@ -1716,6 +1926,15 @@ class SQLEngine {
                 isPrimaryKey: isPrimaryKey,
                 foreignKey: foreignKey // 外部キー情報（nullまたは{refTable, refColumn}）
             });
+        }
+
+        // テーブル制約として定義された主キーを列に適用
+        for (const pkName of tablePrimaryKeys) {
+            const column = columns.find(col => col.name === pkName);
+            if (!column) {
+                throw new Error(`PRIMARY KEY に指定した列 '${pkName}' がありません`);
+            }
+            column.isPrimaryKey = true;
         }
 
         // テーブル制約として定義された外部キーを列に適用

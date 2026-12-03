@@ -112,8 +112,9 @@ class DatabaseSimulator {
     setupEventListeners() {
         // マウスイベント
         this.canvas.addEventListener('mousedown', this.handleMouseDown.bind(this));
-        this.canvas.addEventListener('mousemove', this.handleMouseMove.bind(this));
-        this.canvas.addEventListener('mouseup', this.handleMouseUp.bind(this));
+        // キャンバスの外（ツールバーなど）でボタンを離しても操作が終わるよう、移動・離すはwindowで受ける
+        window.addEventListener('mousemove', this.handleMouseMove.bind(this));
+        window.addEventListener('mouseup', this.handleMouseUp.bind(this));
         this.canvas.addEventListener('dblclick', this.handleDoubleClick.bind(this));
         this.canvas.addEventListener('wheel', this.handleWheel.bind(this));
         this.canvas.addEventListener('contextmenu', this.handleContextMenu.bind(this));
@@ -170,6 +171,9 @@ class DatabaseSimulator {
 
         // キーボードショートカット（Undo/Redo）
         document.addEventListener('keydown', (e) => {
+            // 入力欄で打っているときは、入力欄の「元に戻す」を優先する
+            if (this.isTextInput(e.target)) return;
+
             // Ctrl+Z または Cmd+Z（Mac）で Undo
             if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
                 e.preventDefault();
@@ -185,6 +189,29 @@ class DatabaseSimulator {
 
         // 削除エリアの初期化
         this.deleteArea = document.getElementById('delete-area');
+
+        // iPadなどで長押し・ダブルタップしたときに、画面全体の文字が選択されて
+        // 操作できなくなるのを防ぐ（SQLの入力欄だけは選択できるようにする）
+        const appContainer = document.querySelector('.app-container');
+        if (appContainer) {
+            appContainer.addEventListener('selectstart', (e) => {
+                if (!this.isTextInput(e.target)) e.preventDefault();
+            });
+        }
+    }
+
+    // 入力欄（textarea / input）かどうか
+    isTextInput(el) {
+        if (!el || el.nodeType !== 1) el = el && el.parentElement;
+        return !!(el && el.closest && el.closest('textarea, input, [contenteditable="true"]'));
+    }
+
+    // 選択されてしまった文字の範囲を解除する
+    clearTextSelection() {
+        const sel = window.getSelection && window.getSelection();
+        if (sel && sel.rangeCount > 0 && !this.isTextInput(document.activeElement)) {
+            sel.removeAllRanges();
+        }
     }
 
     // ヘルプパネルの表示/非表示を切り替え
@@ -269,10 +296,35 @@ class DatabaseSimulator {
         this.tables.set(table1.id, table1);
     }
 
+    // 同じ名前のテーブルがあるか（exceptId のテーブルは除く）
+    isTableNameTaken(name, exceptId = null) {
+        for (const table of this.tables.values()) {
+            if (table.id !== exceptId && table.name === name) return true;
+        }
+        return false;
+    }
+
+    // テーブル名を入力してもらう（空や同じ名前のときは聞き直す）。キャンセルしたら null
+    promptTableName(message, defaultName, exceptId = null) {
+        let name = defaultName;
+        while (true) {
+            name = prompt(message, name);
+            if (name === null) return null;
+            name = name.trim();
+            if (!name) return null;
+            if (!this.isTableNameTaken(name, exceptId)) return name;
+            alert(`「${name}」という名前のテーブルはすでにあります。別の名前にしてください。`);
+        }
+    }
+
     // 新しいテーブルを追加
     addNewTable() {
-        const name = prompt('テーブル名を入力してください:', `新しいテーブル${this.nextTableId}`);
-        if (!name || !name.trim()) return;
+        let defaultName = `新しいテーブル${this.nextTableId}`;
+        for (let n = this.nextTableId + 1; this.isTableNameTaken(defaultName); n++) {
+            defaultName = `新しいテーブル${n}`;
+        }
+        const name = this.promptTableName('テーブル名を入力してください:', defaultName);
+        if (!name) return;
 
         // テーブル名の幅を計算（1文字あたり約16px + パディング）
         const nameWidth = (name.trim().length * 16) + 80; // 絵文字とパディング分を追加
@@ -478,7 +530,10 @@ class DatabaseSimulator {
             const isForeignKey = this.isForeignKey(table, column);
 
             // ヘッダーの背景
-            if (column.isPrimaryKey) {
+            const isSelected = this.selectedColumns.has(column.id);
+            if (isSelected) {
+                this.ctx.fillStyle = '#a5b4fc';  // 選択中: 紫
+            } else if (column.isPrimaryKey) {
                 this.ctx.fillStyle = '#fde68a';  // 主キー: 黄色
             } else if (isForeignKey) {
                 this.ctx.fillStyle = '#dbeafe';  // 外部キー: 青色
@@ -852,9 +907,13 @@ class DatabaseSimulator {
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
 
-        const table = this.getTableAt(x, y);
+        if (e.button !== 0) return; // 左ボタン以外（右クリックはコンテキストメニュー）
 
-        if (e.button === 2) return; // 右クリックはコンテキストメニュー
+        this.clearTextSelection();
+        this.mouseDownPos = { x, y };
+        this.mouseDownWithModifier = e.ctrlKey || e.metaKey;
+
+        const table = this.getTableAt(x, y);
 
         if (table) {
             // テーブルをクリックしたら最前面に移動
@@ -871,11 +930,15 @@ class DatabaseSimulator {
                     } else {
                         this.selectedColumns.add(columnInfo.column.id);
                     }
-                } else {
+                } else if (!(this.selectedColumns.has(columnInfo.column.id) &&
+                             this.selectedColumns.size > 1 &&
+                             this.selectedTable === table.id)) {
+                    // 複数選択中の列をつかんだときは、選択をそのままにしてまとめて動かす
                     this.selectedColumns.clear();
                     this.selectedColumns.add(columnInfo.column.id);
                 }
 
+                this.selectedTable = table.id;
                 this.draggedColumn = columnInfo.column.id;
                 this.draggedFromTable = table.id;
                 this.isDraggingColumn = true;
@@ -910,6 +973,9 @@ class DatabaseSimulator {
         const rect = this.canvas.getBoundingClientRect();
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
+
+        const isActive = this.isDraggingTable || this.isDraggingColumn || this.isPanning;
+        if (!isActive && e.target !== this.canvas) return;
 
         this.currentMousePos = { x, y };
 
@@ -949,15 +1015,22 @@ class DatabaseSimulator {
 
     // マウスアップ
     handleMouseUp(e) {
+        if (!this.isDraggingTable && !this.isDraggingColumn && !this.isPanning) return;
+
         const rect = this.canvas.getBoundingClientRect();
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
 
+        // ほとんど動かさずに離した場合は「クリック」（列の選択だけ）として扱う
+        const moved = this.mouseDownPos
+            ? Math.hypot(x - this.mouseDownPos.x, y - this.mouseDownPos.y) > 5
+            : true;
+
         let needsSave = false;
 
         if (this.isDraggingColumn) {
-            // 列のドロップ先を確認
-            const targetTable = this.getTableAt(x, y);
+            // 列のドロップ先を確認（キャンバスの外で離したときは何もしない）
+            const targetTable = (moved && e.target === this.canvas) ? this.getTableAt(x, y) : null;
 
             if (targetTable) {
                 if (targetTable.id === this.draggedFromTable) {
@@ -1012,7 +1085,7 @@ class DatabaseSimulator {
                     );
                     needsSave = true;
                 }
-            } else {
+            } else if (moved) {
                 // テーブルが移動した（削除されなかった）
                 needsSave = true;
             }
@@ -1025,6 +1098,7 @@ class DatabaseSimulator {
         this.draggedTable = null;
         this.isPanning = false;
         this.lastPanPoint = null;
+        this.mouseDownPos = null;
 
         this.render();
 
@@ -1105,9 +1179,9 @@ class DatabaseSimulator {
 
     // テーブル名を変更
     renameTable(table) {
-        const newName = prompt('新しいテーブル名を入力してください:', table.name);
-        if (newName && newName.trim() && newName.trim() !== table.name) {
-            table.name = newName.trim();
+        const newName = this.promptTableName('新しいテーブル名を入力してください:', table.name, table.id);
+        if (newName && newName !== table.name) {
+            table.name = newName;
 
             // テーブル名の長さに応じて幅を再計算（列がない場合のみ）
             if (table.columns.length === 0) {
@@ -1124,7 +1198,14 @@ class DatabaseSimulator {
     // タッチスタート
     handleTouchStart(e) {
         e.preventDefault();
+        this.clearTextSelection();
         this.touches = Array.from(e.touches);
+
+        // 2本目の指が触れたら、長押し（主キー切り替え）は取り消す
+        if (this.touches.length !== 1 && this.longPressTimer) {
+            clearTimeout(this.longPressTimer);
+            this.longPressTimer = null;
+        }
 
         if (this.touches.length === 1) {
             const touch = this.touches[0];
@@ -1134,6 +1215,7 @@ class DatabaseSimulator {
 
             this.touchStartTime = Date.now();
             this.touchStartPos = { x, y };
+            this.isLongPress = false;
 
             // タッチ開始位置がテーブルの列かどうかをチェック
             const table = this.getTableAt(x, y);
@@ -1223,9 +1305,13 @@ class DatabaseSimulator {
                         // テーブルを最前面に移動
                         this.touchStartTable.zIndex = this.nextZIndex++;
 
-                        // 列を選択
-                        this.selectedColumns.clear();
-                        this.selectedColumns.add(this.touchStartColumn.id);
+                        // 列を選択（タップで複数選んである列をつかんだときは、まとめて動かす）
+                        if (!(this.selectedColumns.has(this.touchStartColumn.id) &&
+                              this.selectedTable === this.touchStartTable.id)) {
+                            this.selectedColumns.clear();
+                            this.selectedColumns.add(this.touchStartColumn.id);
+                        }
+                        this.selectedTable = this.touchStartTable.id;
 
                         // 列ドラッグ開始
                         this.isDraggingColumn = true;
@@ -1381,6 +1467,10 @@ class DatabaseSimulator {
                         // テーブルを最前面に移動
                         table.zIndex = this.nextZIndex++;
 
+                        // 別のテーブルをタップしたら、前のテーブルの列選択は解除する
+                        if (this.selectedTable !== table.id) {
+                            this.selectedColumns.clear();
+                        }
                         this.selectedTable = table.id;
                         const columnInfo = this.getColumnAt(table, x, y);
                         if (columnInfo) {
@@ -1649,7 +1739,19 @@ class DatabaseSimulator {
 
         if (!fromTable || !toTable) return;
 
-        const columnsToMove = fromTable.columns.filter(c => columnIds.includes(c.id));
+        let columnsToMove = fromTable.columns.filter(c => columnIds.includes(c.id));
+
+        // 移動先にすでに同じ名前の列がある場合は、その列は移動しない
+        const duplicated = columnsToMove.filter(c => toTable.columns.some(tc => tc.name === c.name));
+        if (duplicated.length > 0) {
+            alert(`「${toTable.name}」にはすでに次の列があります：${duplicated.map(c => c.name).join('、')}`);
+            columnsToMove = columnsToMove.filter(c => !duplicated.includes(c));
+            if (columnsToMove.length === 0) {
+                this.selectedColumns.clear();
+                this.render();
+                return;
+            }
+        }
 
         // 主キーと非主キーを分離
         const primaryKeyColumns = columnsToMove.filter(c => c.isPrimaryKey);
@@ -1893,8 +1995,13 @@ class DatabaseSimulator {
             reader.onload = (event) => {
                 try {
                     const data = JSON.parse(event.target.result);
+                    if (!data || !Array.isArray(data.tables)) {
+                        throw new Error('このシミュレータで保存したファイルではないようです');
+                    }
 
                     this.tables.clear();
+                    this.selectedTable = null;
+                    this.selectedColumns.clear();
                     data.tables.forEach((table, index) => {
                         // 古いファイルでzIndexがない場合は自動設定
                         if (table.zIndex === undefined) {
@@ -1904,9 +2011,14 @@ class DatabaseSimulator {
                     });
 
                     this.relations = data.relations || [];
-                    this.nextTableId = data.nextTableId || 1;
-                    this.nextColumnId = data.nextColumnId || 1;
-                    this.nextZIndex = data.nextZIndex || this.tables.size + 1;
+                    // IDが重ならないよう、ファイル内の最大値より大きい番号から使う
+                    const tables = Array.from(this.tables.values());
+                    const maxTableId = Math.max(0, ...tables.map(t => t.id));
+                    const maxColumnId = Math.max(0, ...tables.flatMap(t => (t.columns || []).map(c => c.id)));
+                    const maxZ = Math.max(0, ...tables.map(t => t.zIndex));
+                    this.nextTableId = Math.max(data.nextTableId || 1, maxTableId + 1);
+                    this.nextColumnId = Math.max(data.nextColumnId || 1, maxColumnId + 1);
+                    this.nextZIndex = Math.max(data.nextZIndex || 1, maxZ + 1);
 
                     // 履歴をクリア
                     this.history = [];
@@ -1981,8 +2093,8 @@ class DatabaseSimulator {
 
                     // テーブル名を入力
                     const fileName = file.name.replace(/\.csv$/i, '');
-                    const tableName = prompt('テーブル名を入力してください:', fileName);
-                    if (!tableName || !tableName.trim()) return;
+                    const tableName = this.promptTableName('テーブル名を入力してください:', fileName);
+                    if (!tableName) return;
 
                     // データ型を推測して列を作成
                     const columns = headers.map(header => ({
