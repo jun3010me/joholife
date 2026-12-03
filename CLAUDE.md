@@ -779,7 +779,24 @@ AtCoderのような、Pythonのコードを入力してその場で判定でき�
 - **読込**: 保存したJSONファイルを読み込み
 - **リセット**: 初期状態（図書館貸出管理の非正規化テーブル）に戻す
 
-#### 8. SQLコマンド機能
+#### 8. シナリオモード
+
+- **ファイル**: `public/database-simulator/scripts/scenario/scenarios.js`（シナリオのデータ）、`scenario-mode.js`（引き出しUI・判定）、`styles/scenario.css`
+- 本体（`database-simulator.js`）は変更せず、`window.simulator` の `saveState` / `restoreState` / `reset` / `saveDatabase` を包んで動かす
+- ツールバーの「📖 シナリオ／🛠️ 自由」で切り替え。ページを開くとシナリオ①から始まる（`?scenario=library|festival|grades`、`?mode=free` で指定可）
+- シナリオを選ぶと、`public/database-normalization/normalization-N.csv` を自動で読み込む
+- 左の引き出しに手順・今の手順のヒント・遠回りしたときの助言（`advice`）を表示。完了すると、問題演習（課題①〜③）へのリンクを表示
+- 保存するJSONに `scenario`（id・完了したか・各手順の状態）を追加する（判定ページは無視するので、提出には影響しない）
+- 各手順の `check(sim)` は、その時点の状態だけで判定する（順番には依存しない）。テーブル名ではなく列と主キーで判定する
+- シナリオを足すときは、`scenarios.js` の `DB_SCENARIOS` に追加し、CSVを `public/database-normalization/` に置く
+
+| シナリオ | CSV | 問題演習 |
+|---|---|---|
+| ① 図書館の貸出 | normalization-1.csv | `/quiz/database-normalization` |
+| ② 文化祭の模擬店（推移的関数従属） | normalization-2.csv | `/quiz/database-normalization-2` |
+| ③ 定期テストの成績（複合主キー） | normalization-3.csv | `/quiz/database-normalization-3` |
+
+#### 9. SQLコマンド機能
 
 - **SQLターミナル**: ツールバーの「💻 SQLコマンド」ボタンでターミナルを開く
 - **対応コマンド**:

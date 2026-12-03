@@ -1,0 +1,196 @@
+/* データベース正規化シミュレータ：シナリオモード（キー交換シミュレータの引き出しと同じ形） */
+
+/* モード切り替え（ツールバー） */
+.dbsc-modes {
+    display: flex;
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    border-radius: 0.5rem;
+    overflow: hidden;
+}
+.dbsc-modes .toolbar-btn {
+    flex: 1;
+    border: 0;
+    border-radius: 0;
+}
+.dbsc-modes .toolbar-btn:hover {
+    transform: none;
+    box-shadow: none;
+}
+.dbsc-modes .toolbar-btn[aria-pressed="true"] {
+    background: #fff;
+    color: #4338ca;
+}
+
+/* 引き出し */
+.dbsc-drawer {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 45;
+    display: flex;
+    align-items: flex-start;
+    pointer-events: none;
+}
+.dbsc-drawer[hidden] {
+    display: none;
+}
+.dbsc-panel {
+    pointer-events: auto;
+    width: 290px;
+    max-width: calc(100vw - 56px);
+    height: 100%;
+    box-sizing: border-box;
+    overflow-y: auto;
+    background: #fff;
+    border-right: 1px solid #e2e8f0;
+    box-shadow: 2px 0 10px rgba(0, 0, 0, 0.08);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    color: #1e293b;
+}
+.dbsc-drawer.dbsc-closed .dbsc-panel {
+    display: none;
+}
+.dbsc-tab {
+    pointer-events: auto;
+    margin-top: 12px;
+    border: 1px solid #e2e8f0;
+    border-left: 0;
+    background: #fff;
+    color: #4338ca;
+    border-radius: 0 8px 8px 0;
+    padding: 8px 10px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.08);
+    touch-action: manipulation;
+    white-space: nowrap;
+}
+.dbsc-drawer.dbsc-closed .dbsc-tab {
+    margin-left: 8px;
+    border-left: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+.dbsc-panel h2 {
+    margin: 0;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.dbsc-count {
+    font-size: 12px;
+    color: #4338ca;
+    background: #eef2ff;
+    border-radius: 999px;
+    padding: 2px 8px;
+}
+.dbsc-panel select {
+    width: 100%;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 6px 8px;
+    background: #fff;
+    font-size: 13px;
+}
+.dbsc-desc,
+.dbsc-note {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #64748b;
+}
+
+/* 手順リスト */
+.dbsc-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    counter-reset: dbsc;
+}
+.dbsc-steps li {
+    display: grid;
+    grid-template-columns: 22px 1fr;
+    gap: 8px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #64748b;
+    counter-increment: dbsc;
+}
+.dbsc-steps li::before {
+    content: counter(dbsc);
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: 2px solid #cbd5e1;
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
+    font-weight: 700;
+}
+.dbsc-steps li.dbsc-done {
+    color: #1e293b;
+}
+.dbsc-steps li.dbsc-done::before {
+    content: "✓";
+    background: #10b981;
+    border-color: #10b981;
+    color: #fff;
+}
+.dbsc-steps li.dbsc-now {
+    color: #1e293b;
+    font-weight: 700;
+}
+.dbsc-steps li.dbsc-now::before {
+    border-color: #4f46e5;
+    color: #4f46e5;
+}
+.dbsc-hint {
+    grid-column: 2;
+    font-weight: 400;
+    font-size: 12px;
+    color: #475569;
+    background: #f1f5f9;
+    border-radius: 6px;
+    padding: 7px 9px;
+}
+
+.dbsc-result {
+    font-size: 12.5px;
+    line-height: 1.6;
+    border-radius: 8px;
+    padding: 8px 10px;
+}
+.dbsc-ok {
+    background: #ecfdf5;
+    border: 1px solid #10b981;
+    color: #065f46;
+}
+.dbsc-ok a {
+    color: #047857;
+    font-weight: 700;
+}
+.dbsc-advice {
+    background: #fffbeb;
+    border: 1px solid #f59e0b;
+    color: #78350f;
+}
+
+/* スマホ：引き出しは画面いっぱいに近い幅で重ねる */
+@media (max-width: 759px) {
+    .dbsc-panel {
+        width: calc(100vw - 96px);
+    }
+    .dbsc-modes .toolbar-btn {
+        padding: 0.4rem 0.6rem;
+    }
+}

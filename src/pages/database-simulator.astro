@@ -7,8 +7,9 @@ import Layout from '../layouts/Layout.astro';
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0, viewport-fit=cover, shrink-to-fit=no">
 
     <link rel="stylesheet" href="/database-simulator/styles/main.css?v=20261203d">
-    <link rel="stylesheet" href="/database-simulator/styles/mobile.css?v=20261203d">
+    <link rel="stylesheet" href="/database-simulator/styles/mobile.css?v=20261204a">
     <link rel="stylesheet" href="/database-simulator/styles/terminal.css?v=20261203d">
+    <link rel="stylesheet" href="/database-simulator/styles/scenario.css?v=20261204a">
 
     <div class="app-container">
         <!-- ツールバー -->
@@ -18,6 +19,17 @@ import Layout from '../layouts/Layout.astro';
                 データベース正規化シミュレータ
             </div>
             <div class="toolbar-buttons">
+                <!-- モード切り替え（シナリオ／自由） -->
+                <div class="dbsc-modes" role="group" aria-label="モード">
+                    <button type="button" class="toolbar-btn" data-dbsc-mode="scenario" aria-pressed="true">
+                        <span>📖</span>
+                        シナリオ
+                    </button>
+                    <button type="button" class="toolbar-btn" data-dbsc-mode="free" aria-pressed="false">
+                        <span>🛠️</span>
+                        自由
+                    </button>
+                </div>
                 <button id="add-table-btn" class="toolbar-btn">
                     <span>➕</span>
                     新しいテーブル
@@ -69,6 +81,12 @@ import Layout from '../layouts/Layout.astro';
         <div class="main-canvas">
             <div class="canvas-container">
                 <canvas id="database-canvas"></canvas>
+
+                <!-- シナリオの引き出し（中身は scenario-mode.js が描く） -->
+                <aside class="dbsc-drawer" id="dbsc-drawer" hidden>
+                    <div class="dbsc-panel" id="dbsc-panel" aria-live="polite"></div>
+                    <button type="button" class="dbsc-tab" id="dbsc-tab" aria-controls="dbsc-panel" aria-expanded="true">◀ 閉じる</button>
+                </aside>
 
                 <!-- 削除エリア -->
                 <div class="delete-area" id="delete-area">
@@ -160,6 +178,8 @@ import Layout from '../layouts/Layout.astro';
     <script src="/database-simulator/scripts/core/sql-engine.js?v=20261203d" is:inline></script>
     <script src="/database-simulator/scripts/core/sql-terminal.js?v=20261203d" is:inline></script>
     <script src="/database-simulator/scripts/core/database-simulator.js?v=20261203e" is:inline></script>
+    <script src="/database-simulator/scripts/scenario/scenarios.js?v=20261204a" is:inline></script>
+    <script src="/database-simulator/scripts/scenario/scenario-mode.js?v=20261204a" is:inline></script>
 
     <style>
         /* ページ固有のスタイル */
