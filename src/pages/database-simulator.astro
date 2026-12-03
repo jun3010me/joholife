@@ -6,9 +6,9 @@ import Layout from '../layouts/Layout.astro';
 <Layout title="データベース正規化シミュレータ - じょうほうらいふ">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0, minimum-scale=1.0, viewport-fit=cover, shrink-to-fit=no">
 
-    <link rel="stylesheet" href="/database-simulator/styles/main.css?v=20261203c">
-    <link rel="stylesheet" href="/database-simulator/styles/mobile.css?v=20261203c">
-    <link rel="stylesheet" href="/database-simulator/styles/terminal.css?v=20261203c">
+    <link rel="stylesheet" href="/database-simulator/styles/main.css?v=20261203d">
+    <link rel="stylesheet" href="/database-simulator/styles/mobile.css?v=20261203d">
+    <link rel="stylesheet" href="/database-simulator/styles/terminal.css?v=20261203d">
 
     <div class="app-container">
         <!-- ツールバー -->
@@ -139,16 +139,34 @@ import Layout from '../layouts/Layout.astro';
     </div>
 
     <!-- スクリプト -->
-    <script src="/database-simulator/scripts/core/sql-engine.js?v=20261203c" is:inline></script>
-    <script src="/database-simulator/scripts/core/sql-terminal.js?v=20261203c" is:inline></script>
-    <script src="/database-simulator/scripts/core/database-simulator.js?v=20261203c" is:inline></script>
+    <script is:inline>
+        // 実際に見えている画面の高さを測って、ページの高さに使う（iPadのSafari対策）
+        (function () {
+            function setAppHeight() {
+                // innerHeight はSafariでもアドレスバーを除いた高さになる（キーボードが出ても変わらない）
+                var h = window.innerHeight;
+                document.documentElement.style.setProperty('--app-height', Math.round(h) + 'px');
+            }
+            setAppHeight();
+            window.addEventListener('resize', setAppHeight);
+            window.addEventListener('orientationchange', function () { setTimeout(setAppHeight, 300); });
+        })();
+    </script>
+    <script src="/database-simulator/scripts/core/sql-engine.js?v=20261203d" is:inline></script>
+    <script src="/database-simulator/scripts/core/sql-terminal.js?v=20261203d" is:inline></script>
+    <script src="/database-simulator/scripts/core/database-simulator.js?v=20261203d" is:inline></script>
 
     <style>
         /* ページ固有のスタイル */
+        /* iPad・スマホのSafariでは 100vh が「アドレスバーなどを隠したときの高さ」になり、
+           実際に見えている高さより大きくなる。そこで、JavaScriptで測った見えている高さ（--app-height）を使う。
+           Layout の body に付いている min-height: 100vh も打ち消す */
         :global(html),
-        :global(body) {
+        :global(html body) {
             height: 100vh;
-            height: 100dvh; /* iPad・スマホのSafariで、アドレスバーを除いた実際の表示領域に合わせる */
+            height: 100dvh;
+            height: var(--app-height, 100dvh);
+            min-height: 0;
             overflow: hidden;
             margin: 0;
             padding: 0;
