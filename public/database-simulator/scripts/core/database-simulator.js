@@ -1931,9 +1931,10 @@ class DatabaseSimulator {
         input.type = 'file';
         // Android版Chromeは accept='.csv' を text/comma-separated-values に変換するため、
         // text/csv などで登録されたダウンロード済みCSVが選択できなくなる。
-        // Androidでは accept を付けずに全ファイルを選べるようにし、選択後に拡張子で確認する。
-        const isAndroid = /Android/i.test(navigator.userAgent);
-        if (!isAndroid) {
+        // スマホ・タブレット（タッチ端末）では accept を付けずに全ファイルを選べるようにし、選択後に拡張子で確認する。
+        // ※「PC版サイト」表示ではUser-AgentからAndroidの文字が消えるため、タッチ対応かどうかでも判定する
+        const isMobileLike = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || navigator.maxTouchPoints > 0;
+        if (!isMobileLike) {
             input.accept = '.csv,text/csv,text/comma-separated-values,application/csv,application/vnd.ms-excel';
         }
 
@@ -1941,8 +1942,8 @@ class DatabaseSimulator {
             const file = e.target.files[0];
             if (!file) return;
 
-            if (!/\.(csv|txt)$/i.test(file.name)) {
-                alert('CSVファイル（拡張子 .csv）を選んでください');
+            if (!/\.(csv|txt)$/i.test(file.name) &&
+                !confirm(`「${file.name}」はCSVファイルではないかもしれません。このまま読み込みますか？`)) {
                 return;
             }
 
