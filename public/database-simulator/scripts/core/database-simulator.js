@@ -1929,16 +1929,27 @@ class DatabaseSimulator {
     importCSV() {
         const input = document.createElement('input');
         input.type = 'file';
-        input.accept = '.csv';
+        // Android版Chromeは accept='.csv' を text/comma-separated-values に変換するため、
+        // text/csv などで登録されたダウンロード済みCSVが選択できなくなる。
+        // Androidでは accept を付けずに全ファイルを選べるようにし、選択後に拡張子で確認する。
+        const isAndroid = /Android/i.test(navigator.userAgent);
+        if (!isAndroid) {
+            input.accept = '.csv,text/csv,text/comma-separated-values,application/csv,application/vnd.ms-excel';
+        }
 
         input.onchange = (e) => {
             const file = e.target.files[0];
             if (!file) return;
 
+            if (!/\.(csv|txt)$/i.test(file.name)) {
+                alert('CSVファイル（拡張子 .csv）を選んでください');
+                return;
+            }
+
             const reader = new FileReader();
             reader.onload = (event) => {
                 try {
-                    const csvText = event.target.result;
+                    const csvText = this.decodeCSVBuffer(event.target.result);
                     const lines = csvText.split(/\r?\n/).filter(line => line.trim());
 
                     if (lines.length < 2) {
@@ -2004,10 +2015,21 @@ class DatabaseSimulator {
                 }
             };
 
-            reader.readAsText(file);
+            reader.readAsArrayBuffer(file);
         };
 
         input.click();
+    }
+
+    // CSVのバイト列を文字列に変換（UTF-8を優先し、失敗したらShift_JISとして読む。BOMは除去）
+    decodeCSVBuffer(buffer) {
+        let text;
+        try {
+            text = new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+        } catch (e) {
+            text = new TextDecoder('shift_jis').decode(buffer);
+        }
+        return text.replace(/^﻿/, '');
     }
 
     // CSV行をパース（カンマ区切り、ダブルクォート対応）
