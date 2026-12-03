@@ -409,9 +409,9 @@ class DatabaseSimulator {
             });
         }
 
-        // 主キーマーク分の余裕を追加
+        // 主キーマーク分の余裕を追加（主キー兼外部キーは🔑🔗の2つ分）
         if (column.isPrimaryKey) {
-            maxLength += 2;
+            maxLength += this.isForeignKey(table, column) ? 4 : 2;
         }
 
         // 1文字あたり8pxとして計算 + パディング
@@ -517,7 +517,15 @@ class DatabaseSimulator {
         this.ctx.font = `bold ${16 * this.scale}px sans-serif`;
         this.ctx.textAlign = 'left';
         this.ctx.textBaseline = 'middle';
-        this.ctx.fillText('📋 ' + table.name, pos.x + padding * this.scale, pos.y + (titleHeight / 2) * this.scale);
+        // 複合主キーのテーブルは、タイトルに「（複合主キー）」と添える
+        const isComposite = this.hasCompositeKey(table);
+        const titleText = '📋 ' + table.name + (isComposite ? '（複合主キー）' : '');
+        this.ctx.save();
+        this.ctx.beginPath();
+        this.ctx.rect(pos.x, pos.y, scaledWidth, titleHeight * this.scale);
+        this.ctx.clip();
+        this.ctx.fillText(titleText, pos.x + padding * this.scale, pos.y + (titleHeight / 2) * this.scale);
+        this.ctx.restore();
 
         // 列ヘッダー行
         let currentX = pos.x;
@@ -547,12 +555,25 @@ class DatabaseSimulator {
             this.ctx.lineWidth = 1;
             this.ctx.strokeRect(currentX, headerY, colWidth, headerHeight * this.scale);
 
+            // 複合主キーの列は、上辺にオレンジの帯をかけて「セット」であることを示す
+            if (isComposite && column.isPrimaryKey) {
+                this.ctx.fillStyle = '#f59e0b';
+                this.ctx.fillRect(currentX, headerY, colWidth, 4 * this.scale);
+            }
+            // 主キー兼外部キーの列は、下辺に青い帯をかける
+            if (column.isPrimaryKey && isForeignKey) {
+                this.ctx.fillStyle = '#3b82f6';
+                this.ctx.fillRect(currentX, headerY + (headerHeight - 4) * this.scale, colWidth, 4 * this.scale);
+            }
+
             // 列名
             this.ctx.fillStyle = '#1e293b';
             this.ctx.font = `bold ${12 * this.scale}px sans-serif`;
             this.ctx.textAlign = 'left';
             this.ctx.textBaseline = 'middle';
-            const icon = column.isPrimaryKey ? '🔑 ' : (isForeignKey ? '🔗 ' : '');
+            const icon = column.isPrimaryKey
+                ? (isForeignKey ? '🔑🔗 ' : '🔑 ')
+                : (isForeignKey ? '🔗 ' : '');
             const text = icon + column.name;
 
             // テキストを切り詰め
@@ -1151,6 +1172,9 @@ class DatabaseSimulator {
 
         this.render();
         this.saveState();
+
+        // 主キーで行を1つに決められるかを知らせる
+        this.reportPrimaryKeyCheck(table);
     }
 
     // ダブルクリック
@@ -1245,6 +1269,9 @@ class DatabaseSimulator {
                     this.detectRelations();
                     this.render();
                     this.saveState();
+                    if (this.touchStartTable) {
+                        this.reportPrimaryKeyCheck(this.touchStartTable);
+                    }
 
                     // 触覚フィードバック
                     if (navigator.vibrate) {
@@ -1764,10 +1791,23 @@ class DatabaseSimulator {
             isPrimaryKey: true  // 移動先で主キーとして設定
         }));
 
-        // 移動元の主キー列を外部キーに変更（isPrimaryKeyをfalseに）
-        primaryKeyColumns.forEach(pkCol => {
-            pkCol.isPrimaryKey = false;
-        });
+        // 移動元の主キー列の🔑を外すかどうかを、実データで判定する
+        // ・残りの主キーだけで行を1つに決められる → 🔑を外す（外部キーになる）…従来どおり
+        // ・残りの主キーだけでは決められない → 複合主キーの一部なので🔑を残す（主キー兼外部キー）
+        //   例：成績(🔑生徒ID, 🔑科目ID, 科目名, 点数) から「科目ID＋科目名」を移すと、
+        //       生徒IDだけでは行が決まらないので、科目IDの🔑は成績テーブルに残す
+        const remainingPkNames = fromTable.columns
+            .filter(c => c.isPrimaryKey && !primaryKeyColumns.includes(c))
+            .map(c => c.name);
+        const keepPrimaryKeyInSource = primaryKeyColumns.length > 0 &&
+            remainingPkNames.length > 0 &&
+            this.checkKeyUniqueness(fromTable, remainingPkNames) === 'conflict';
+
+        if (!keepPrimaryKeyInSource) {
+            primaryKeyColumns.forEach(pkCol => {
+                pkCol.isPrimaryKey = false;
+            });
+        }
 
         // 移動する列の名前を取得
         const columnsToMoveNames = columnsToMove.map(c => c.name);
@@ -1846,6 +1886,14 @@ class DatabaseSimulator {
         this.selectedColumns.clear();
         this.render();
         this.saveState();
+
+        if (keepPrimaryKeyInSource) {
+            const names = primaryKeyColumns.map(c => c.name).join('、');
+            this.showToast(
+                `🔑🔗 ${names} は「${fromTable.name}」の複合主キーの一部なので、主キーのまま残しました（外部キーも兼ねます）。`,
+                'info'
+            );
+        }
     }
 
     // 同じテーブル内で列を並び替え
@@ -1898,15 +1946,9 @@ class DatabaseSimulator {
             tableNameToId.set(table.name, tableId);
         });
 
-        // 全テーブルの主キーを収集
-        const primaryKeys = new Map();
-        this.tables.forEach((table, tableId) => {
-            table.columns.forEach(column => {
-                if (column.isPrimaryKey) {
-                    primaryKeys.set(column.name, tableId);
-                }
-            });
-        });
+        // 参照される側の主キーを収集（主キーが1列だけのテーブルに限る）
+        // ※ 複合主キーのテーブル（例：成績）は、他のテーブルから参照される側にはしない
+        const primaryKeys = this.getSingleKeyTableMap();
 
         // 外部キーを検出
         this.tables.forEach((table, tableId) => {
@@ -1923,7 +1965,8 @@ class DatabaseSimulator {
                     }
                 }
                 // 2. 暗黙的な外部キー検出（他のテーブルの主キーと同名の列）
-                else if (!column.isPrimaryKey && primaryKeys.has(column.name)) {
+                //    複合主キーの一部になっている列は、主キーであると同時に外部キーにもなれる
+                else if (this.canBeForeignKey(table, column) && primaryKeys.has(column.name)) {
                     const fromTableId = primaryKeys.get(column.name);
                     if (fromTableId !== tableId) {
                         this.relations.push({
@@ -1939,24 +1982,133 @@ class DatabaseSimulator {
 
     // 列が外部キーかどうかを判定
     isForeignKey(table, column) {
-        if (column.isPrimaryKey) return false;
-
         // 1. 明示的に定義された外部キー（foreignKeyプロパティ）を優先
         if (column.foreignKey) {
             return true;
         }
 
-        // 2. 暗黙的な外部キー判定（全テーブルの主キーと同名の列）
-        for (const [tableId, t] of this.tables) {
-            if (tableId === table.id) continue;
+        if (!this.canBeForeignKey(table, column)) return false;
 
-            for (const col of t.columns) {
-                if (col.isPrimaryKey && col.name === column.name) {
-                    return true;
-                }
+        // 2. 暗黙的な外部キー判定（主キーが1列だけのテーブルの、その主キーと同名の列）
+        const refTableId = this.getSingleKeyTableMap().get(column.name);
+        return refTableId !== undefined && refTableId !== table.id;
+    }
+
+    // ===== 複合主キー関連のヘルパー =====
+
+    // テーブルの主キー列を取得
+    getPrimaryKeyColumns(table) {
+        return table.columns.filter(c => c.isPrimaryKey);
+    }
+
+    // 主キーが2列以上（複合主キー）かどうか
+    hasCompositeKey(table) {
+        return this.getPrimaryKeyColumns(table).length >= 2;
+    }
+
+    // 外部キーになれる列かどうか
+    // ・主キーでない列 → なれる
+    // ・複合主キーの一部の列 → なれる（主キーであり外部キーでもある）
+    // ・主キーが1列だけのテーブルの主キー列 → なれない（そのテーブル自身のキー）
+    canBeForeignKey(table, column) {
+        if (!column.isPrimaryKey) return true;
+        return this.hasCompositeKey(table);
+    }
+
+    // 「列名 → その列だけを主キーにしているテーブルID」の対応表
+    getSingleKeyTableMap() {
+        const map = new Map();
+        this.tables.forEach((table, tableId) => {
+            const pkColumns = this.getPrimaryKeyColumns(table);
+            if (pkColumns.length === 1) {
+                map.set(pkColumns[0].name, tableId);
+            }
+        });
+        return map;
+    }
+
+    // 指定した列の組み合わせで、行を1つに決められるかを実データで調べる
+    // 戻り値: 'unique'（決められる） / 'conflict'（同じキーで中身が違う行がある） / 'unknown'（データなし）
+    // ※ 中身まで全く同じ行（重複レコード）は、まだ重複削除をしていないだけなので conflict にしない
+    checkKeyUniqueness(table, keyNames) {
+        if (!keyNames || keyNames.length === 0) return 'unknown';
+        const rows = table.sampleData || [];
+        const allNames = table.columns.map(c => c.name);
+        const seen = new Map();
+        let hasData = false;
+
+        for (const record of rows) {
+            const isEmpty = allNames.every(n => record[n] === undefined || record[n] === null || record[n] === '');
+            if (isEmpty) continue;
+            hasData = true;
+
+            const key = keyNames.map(n => String(record[n] ?? '')).join('\u0001');
+            const whole = allNames.map(n => String(record[n] ?? '')).join('\u0001');
+            if (seen.has(key)) {
+                if (seen.get(key) !== whole) return 'conflict';
+            } else {
+                seen.set(key, whole);
             }
         }
-        return false;
+        return hasData ? 'unique' : 'unknown';
+    }
+
+    // 主キーを付け外ししたときに、行を1つに決められるかを知らせる
+    reportPrimaryKeyCheck(table) {
+        const pkNames = this.getPrimaryKeyColumns(table).map(c => c.name);
+        if (pkNames.length === 0) return;
+
+        const label = pkNames.join('＋');
+        const result = this.checkKeyUniqueness(table, pkNames);
+
+        if (result === 'conflict') {
+            this.showToast(
+                `⚠️ 主キー（${label}）が同じなのに、中身が違う行があります。` +
+                (pkNames.length === 1 ? 'この列だけでは、行を1つに決められません。' : 'この組み合わせでは、行を1つに決められません。'),
+                'warning'
+            );
+        } else if (result === 'unique' && pkNames.length >= 2) {
+            // 1列減らしても決められるなら、複合主キーにする必要はないので何も言わない
+            const isMinimal = pkNames.every(name =>
+                this.checkKeyUniqueness(table, pkNames.filter(n => n !== name)) === 'conflict'
+            );
+            if (isMinimal) {
+                this.showToast(`✅ ${label} の組み合わせで、行を1つに決められます（複合主キー）。`, 'success');
+            }
+        }
+    }
+
+    // 画面下にお知らせを数秒表示する（alertと違って操作を止めない）
+    showToast(message, type = 'info') {
+        const colors = {
+            info: { bg: '#eef2ff', border: '#6366f1', text: '#312e81' },
+            success: { bg: '#ecfdf5', border: '#10b981', text: '#065f46' },
+            warning: { bg: '#fffbeb', border: '#f59e0b', text: '#78350f' }
+        };
+        const c = colors[type] || colors.info;
+
+        if (this.toastElement) {
+            this.toastElement.remove();
+            clearTimeout(this.toastTimer);
+        }
+
+        const el = document.createElement('div');
+        el.setAttribute('role', 'status');
+        el.textContent = message;
+        el.style.cssText = [
+            'position: fixed', 'left: 50%', 'bottom: 24px', 'transform: translateX(-50%)',
+            'max-width: min(90vw, 560px)', 'padding: 12px 16px', 'border-radius: 10px',
+            `background: ${c.bg}`, `border: 2px solid ${c.border}`, `color: ${c.text}`,
+            'font-size: 14px', 'line-height: 1.6', 'box-shadow: 0 4px 12px rgba(0,0,0,0.15)',
+            'z-index: 10000', 'pointer-events: none'
+        ].join(';');
+        document.body.appendChild(el);
+        this.toastElement = el;
+
+        this.toastTimer = setTimeout(() => {
+            el.remove();
+            if (this.toastElement === el) this.toastElement = null;
+        }, 5000);
     }
 
     // データベースを保存
