@@ -1,0 +1,31 @@
+id: database-normalization-3
+title: データベース正規化課題③
+description: 定期テストの成績データを、複合主キーを使って正規化し、完成したJSONファイルをアップロードして判定します
+icon: 🗄️
+difficulty: hard
+estimatedTime: 40
+category: データベース
+tags:
+  - データベース
+  - 正規化
+  - 複合主キー
+  - シミュレータ
+  - 部分関数従属
+questions:
+  - id: grades-normalization
+    type: file-upload
+    title: 定期テストの成績データの正規化（複合主キー）
+    description: |
+      **課題内容**
+
+      定期テストの成績データを、複合主キー（生徒ID＋科目ID）を使って正規化してください。
+      データベース正規化シミュレータのシナリオ「③ 定期テストの成績」で取り組み、保存したJSONファイルをアップロードして判定します。
+    explanation: |
+      生徒名・クラスは生徒IDだけで、科目名・担当教員は科目IDだけで決まります（部分関数従属）。これらを別のテーブルに分け、成績テーブルは生徒ID＋科目IDの複合主キーにします。
+    difficulty: hard
+    points: 30
+    tags:
+      - 複合主キー
+      - 第2正規形
+      - 部分関数従属
+      - 中間テーブル

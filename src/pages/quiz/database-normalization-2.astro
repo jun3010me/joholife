@@ -21,271 +21,116 @@ async function loadDatabaseQuestions() {
   return {
     id: 'database-normalization-2',
     title: 'データベース正規化課題②',
-    description: '病院予約システムのデータを正規化し、完成したJSONファイルをアップロードして、正規化が正しく行われているかを判定します',
+    description: '文化祭の模擬店の売上データを正規化し、完成したJSONファイルをアップロードして、正規化が正しく行われているかを判定します',
     icon: '🗄️',
     difficulty: 'hard',
     estimatedTime: 40,
     category: 'データベース',
-    tags: ['データベース', '正規化', 'テーブル設計', 'シミュレータ', '複数マスタ'],
+    tags: ['データベース', '正規化', 'テーブル設計', 'シミュレータ', '推移的関数従属'],
     questions: [{
-      id: 'hospital-normalization',
+      id: 'festival-normalization',
       type: 'file-analysis',
-      title: '病院予約システムデータの正規化',
+      title: '文化祭の模擬店の売上データの正規化',
       description: `**課題内容**
 
-病院の予約管理システムのデータを第3正規形まで正規化してください。
-
-**配布ファイル**
-- <a href="/database-normalization/normalization-2.csv" download style="color: #3b82f6; text-decoration: underline;">normalization-2.csv</a>をダウンロードしてください
+文化祭の模擬店の売上データを第3正規形まで正規化してください。売上の記録に、商品・クラス・担任の情報がくり返し書かれています。
 
 **正規化の手順**
-1. データベース正規化シミュレータ（<a href="/database-simulator" target="_blank" style="color: #3b82f6; text-decoration: underline;">/database-simulator</a>）を開く
-2. 「リセット」ボタンを押して初期状態にする
-3. 「CSV読込」ボタンを押し、ダウンロードしたnormalization-2.csvを読み込む
-4. 列を適切なテーブルに移動して正規化を行う
-5. 完成したら「保存」ボタンでJSONファイルをダウンロード
-6. このページにJSONファイルをアップロードして判定
+1. データベース正規化シミュレータの<a href="/database-simulator?scenario=festival" target="_blank" style="color: #3b82f6; text-decoration: underline;">シナリオ「② 文化祭の模擬店」</a>を開く（データは自動で読み込まれます）
+2. 左の「📖 シナリオ」の手順どおりに正規化する
+3. 完成したら「保存」ボタンでJSONファイルをダウンロード
+4. このページにJSONファイルをアップロードして判定
+
+※ 自由モードで取り組む場合は、<a href="/database-normalization/normalization-2.csv" download style="color: #3b82f6; text-decoration: underline;">normalization-2.csv</a>をダウンロードし、「CSV読込」で読み込んでください（最初からある「貸出管理テーブル」は削除しておきます）。
 
 **判定条件**
-- 5つのテーブルが存在する
-- 各テーブルに適切な列が配置されている
-- 主キーが正しく設定されている（テーブル名は問わない）
-- データの整合性が保たれている
-- リレーションが適切に設定されている`,
+- 売上・商品・クラス・担任の4つのテーブルが存在する（テーブル名は問わない）
+- 各テーブルに適切な列が配置され、主キーが正しく設定されている
+- 売上テーブルにクラスや担任の列が残っていない（推移的関数従属の排除）
+- 重複レコードが削除されている`,
       validation: function validateDatabase(databaseData) {
         const { tables, relations } = databaseData;
+        console.log('=== データベース正規化判定開始（課題②）===');
 
-        console.log('=== データベース正規化判定開始 ===');
-        console.log('テーブル数:', tables ? tables.length : 0);
-        console.log('リレーション数:', relations ? relations.length : 0);
-
-        // テーブル数の確認
-        if (!tables || tables.length !== 5) {
-          return { valid: false, message: `テーブル数が5つではありません（現在: ${tables ? tables.length : 0}個）` };
+        if (!tables || tables.length !== 4) {
+          return { valid: false, message: `テーブル数が4つではありません（現在: ${tables ? tables.length : 0}個）` };
         }
 
-        // 各テーブルの列名を取得
-        const tableColumns = tables.map(table => ({
-          name: table.name,
-          columns: table.columns.map(col => col.name),
-          primaryKeys: table.columns.filter(col => col.isPrimaryKey).map(col => col.name)
-        }));
-
-        console.log('テーブル構成:', JSON.stringify(tableColumns, null, 2));
-
-        // 必要な列の定義
-        const requiredColumns = {
-          reservation: ['予約ID', '予約日時', '患者ID', '診療科ID', '医師ID', '診察室', '診察時間', '診察内容', '処方箋番号'],
-          patient: ['患者ID', '患者名', '患者生年月日', '患者電話番号', '患者住所', '患者保険証番号'],
-          department: ['診療科ID', '診療科名', '診療科フロア'],
-          doctor: ['医師ID', '医師名', '医師専門分野', '医師免許番号', '診療科ID'],
-          prescription: ['処方箋番号', '薬剤名', '投薬日数']
+        const names = (t) => t.columns.map(c => c.name);
+        const pks = (t) => t.columns.filter(c => c.isPrimaryKey).map(c => c.name);
+        const has = (t, cols) => cols.every(c => names(t).includes(c));
+        const find = (cols) => tables.find(t => has(t, cols));
+        const keyIsUnique = (t, key) => {
+          const values = (t.sampleData || []).map(r => String(r[key] ?? ''));
+          return new Set(values).size === values.length;
         };
 
-        // 各テーブルタイプを識別
-        let reservationTable = null;
-        let patientTable = null;
-        let departmentTable = null;
-        let doctorTable = null;
-        let prescriptionTable = null;
+        const defs = [
+          { label: '売上テーブル', find: ['売上ID', '売上日時'], cols: ['売上ID', '売上日時', '商品ID', '数量'], pk: '売上ID' },
+          { label: '商品テーブル', find: ['商品ID', '商品名'], cols: ['商品ID', '商品名', '価格', 'クラスID'], pk: '商品ID' },
+          { label: 'クラステーブル', find: ['クラスID', 'クラス名'], cols: ['クラスID', 'クラス名', '出店名', '担任ID'], pk: 'クラスID' },
+          { label: '担任テーブル', find: ['担任ID', '担任名'], cols: ['担任ID', '担任名', '担当教科'], pk: '担任ID' }
+        ];
 
-        for (const table of tables) {
-          const columnNames = table.columns.map(col => col.name);
+        const found = {};
+        for (const d of defs) {
+          const t = find(d.find);
+          if (!t) {
+            return { valid: false, message: `${d.label}が見つかりません。${d.find.join('、')}を含むテーブルを作成してください。` };
+          }
+          const missing = d.cols.filter(c => !names(t).includes(c));
+          if (missing.length > 0) {
+            return { valid: false, message: `${d.label}に必要な列が不足しています: ${missing.join(', ')}` };
+          }
+          const extra = names(t).filter(c => !d.cols.includes(c));
+          if (extra.length > 0) {
+            return { valid: false, message: `${d.label}に、ほかのテーブルに分けるべき列が残っています: ${extra.join(', ')}` };
+          }
+          const p = pks(t);
+          if (p.length !== 1 || p[0] !== d.pk) {
+            return { valid: false, message: `${d.label}の主キーが正しく設定されていません。${d.pk}だけを主キーにしてください。` };
+          }
+          found[d.pk] = t;
+        }
 
-          // 予約トランザクションテーブルの識別
-          if (columnNames.includes('予約ID') && columnNames.includes('予約日時') && columnNames.includes('診察内容')) {
-            reservationTable = table;
-            console.log('予約トランザクションテーブル発見:', table.name);
-          }
-          // 患者マスタテーブルの識別
-          else if (columnNames.includes('患者ID') && columnNames.includes('患者名') && columnNames.includes('患者生年月日')) {
-            patientTable = table;
-            console.log('患者マスタテーブル発見:', table.name);
-          }
-          // 診療科マスタテーブルの識別
-          else if (columnNames.includes('診療科ID') && columnNames.includes('診療科名') && columnNames.includes('診療科フロア')) {
-            departmentTable = table;
-            console.log('診療科マスタテーブル発見:', table.name);
-          }
-          // 医師マスタテーブルの識別
-          else if (columnNames.includes('医師ID') && columnNames.includes('医師名') && columnNames.includes('医師専門分野')) {
-            doctorTable = table;
-            console.log('医師マスタテーブル発見:', table.name);
-          }
-          // 処方箋マスタテーブルの識別
-          else if (columnNames.includes('処方箋番号') && columnNames.includes('薬剤名') && columnNames.includes('投薬日数')) {
-            prescriptionTable = table;
-            console.log('処方箋マスタテーブル発見:', table.name);
+        for (const key of ['商品ID', 'クラスID', '担任ID']) {
+          if (!keyIsUnique(found[key], key)) {
+            return { valid: false, message: `${key}が同じ行が残っています。「重複レコード削除」を押して、重複をなくしてください。` };
           }
         }
 
-        // テーブルの存在確認
-        if (!reservationTable) {
-          return { valid: false, message: '予約トランザクションテーブルが見つかりません。予約ID、予約日時、診察内容を含むテーブルを作成してください。' };
-        }
-        if (!patientTable) {
-          return { valid: false, message: '患者マスタテーブルが見つかりません。患者ID、患者名、患者生年月日を含むテーブルを作成してください。' };
-        }
-        if (!departmentTable) {
-          return { valid: false, message: '診療科マスタテーブルが見つかりません。診療科ID、診療科名、診療科フロアを含むテーブルを作成してください。' };
-        }
-        if (!doctorTable) {
-          return { valid: false, message: '医師マスタテーブルが見つかりません。医師ID、医師名、医師専門分野を含むテーブルを作成してください。' };
-        }
-        if (!prescriptionTable) {
-          return { valid: false, message: '処方箋マスタテーブルが見つかりません。処方箋番号、薬剤名、投薬日数を含むテーブルを作成してください。' };
-        }
-
-        // 予約トランザクションテーブルの列構成チェック
-        const reservationColumns = reservationTable.columns.map(col => col.name);
-        const missingReservationCols = requiredColumns.reservation.filter(col => !reservationColumns.includes(col));
-        if (missingReservationCols.length > 0) {
-          return { valid: false, message: `予約トランザクションテーブルに必要な列が不足しています: ${missingReservationCols.join(', ')}` };
-        }
-
-        // 患者マスタテーブルの列構成チェック
-        const patientColumns = patientTable.columns.map(col => col.name);
-        const missingPatientCols = requiredColumns.patient.filter(col => !patientColumns.includes(col));
-        if (missingPatientCols.length > 0) {
-          return { valid: false, message: `患者マスタテーブルに必要な列が不足しています: ${missingPatientCols.join(', ')}` };
-        }
-
-        // 診療科マスタテーブルの列構成チェック
-        const departmentColumns = departmentTable.columns.map(col => col.name);
-        const missingDepartmentCols = requiredColumns.department.filter(col => !departmentColumns.includes(col));
-        if (missingDepartmentCols.length > 0) {
-          return { valid: false, message: `診療科マスタテーブルに必要な列が不足しています: ${missingDepartmentCols.join(', ')}` };
-        }
-
-        // 医師マスタテーブルの列構成チェック
-        const doctorColumns = doctorTable.columns.map(col => col.name);
-        const missingDoctorCols = requiredColumns.doctor.filter(col => !doctorColumns.includes(col));
-        if (missingDoctorCols.length > 0) {
-          return { valid: false, message: `医師マスタテーブルに必要な列が不足しています: ${missingDoctorCols.join(', ')}` };
-        }
-
-        // 処方箋マスタテーブルの列構成チェック
-        const prescriptionColumns = prescriptionTable.columns.map(col => col.name);
-        const missingPrescriptionCols = requiredColumns.prescription.filter(col => !prescriptionColumns.includes(col));
-        if (missingPrescriptionCols.length > 0) {
-          return { valid: false, message: `処方箋マスタテーブルに必要な列が不足しています: ${missingPrescriptionCols.join(', ')}` };
-        }
-
-        // 主キーの確認
-        const reservationPKs = reservationTable.columns.filter(col => col.isPrimaryKey).map(col => col.name);
-        if (reservationPKs.length === 0 || !reservationPKs.includes('予約ID')) {
-          return { valid: false, message: '予約トランザクションテーブルの主キーが正しく設定されていません。予約IDを主キーに設定してください。' };
-        }
-
-        const patientPKs = patientTable.columns.filter(col => col.isPrimaryKey).map(col => col.name);
-        if (patientPKs.length === 0 || !patientPKs.includes('患者ID')) {
-          return { valid: false, message: '患者マスタテーブルの主キーが正しく設定されていません。患者IDを主キーに設定してください。' };
-        }
-
-        const departmentPKs = departmentTable.columns.filter(col => col.isPrimaryKey).map(col => col.name);
-        if (departmentPKs.length === 0 || !departmentPKs.includes('診療科ID')) {
-          return { valid: false, message: '診療科マスタテーブルの主キーが正しく設定されていません。診療科IDを主キーに設定してください。' };
-        }
-
-        const doctorPKs = doctorTable.columns.filter(col => col.isPrimaryKey).map(col => col.name);
-        if (doctorPKs.length === 0 || !doctorPKs.includes('医師ID')) {
-          return { valid: false, message: '医師マスタテーブルの主キーが正しく設定されていません。医師IDを主キーに設定してください。' };
-        }
-
-        const prescriptionPKs = prescriptionTable.columns.filter(col => col.isPrimaryKey).map(col => col.name);
-        if (prescriptionPKs.length === 0 || !prescriptionPKs.includes('処方箋番号')) {
-          return { valid: false, message: '処方箋マスタテーブルの主キーが正しく設定されていません。処方箋番号を主キーに設定してください。' };
-        }
-
-        // リレーションの確認（最低5つ必要）
-        if (!relations || relations.length < 5) {
-          return { valid: false, message: 'テーブル間のリレーションが不足しています。患者ID、診療科ID、医師ID、処方箋番号を使って適切なリレーションを設定してください。' };
-        }
-
-        // 患者IDのリレーションチェック
-        const patientRelation = relations.find(rel => rel.columnName === '患者ID');
-        if (!patientRelation) {
-          return { valid: false, message: '患者マスタと予約トランザクション間のリレーション（患者ID）が設定されていません。' };
-        }
-
-        // 診療科IDのリレーションチェック（予約→診療科）
-        const departmentToReservationRelation = relations.find(rel =>
-          rel.columnName === '診療科ID' && rel.toTable === reservationTable.id
-        );
-        if (!departmentToReservationRelation) {
-          return { valid: false, message: '診療科マスタと予約トランザクション間のリレーション（診療科ID）が設定されていません。' };
-        }
-
-        // 医師IDのリレーションチェック
-        const doctorRelation = relations.find(rel =>
-          rel.columnName === '医師ID' && rel.toTable === reservationTable.id
-        );
-        if (!doctorRelation) {
-          return { valid: false, message: '医師マスタと予約トランザクション間のリレーション（医師ID）が設定されていません。' };
-        }
-
-        // 処方箋番号のリレーションチェック
-        const prescriptionRelation = relations.find(rel => rel.columnName === '処方箋番号');
-        if (!prescriptionRelation) {
-          return { valid: false, message: '処方箋マスタと予約トランザクション間のリレーション（処方箋番号）が設定されていません。' };
-        }
-
-        // 診療科IDのリレーションチェック（診療科→医師）
-        const departmentToDoctorRelation = relations.find(rel =>
-          rel.columnName === '診療科ID' && rel.toTable === doctorTable.id
-        );
-        if (!departmentToDoctorRelation) {
-          return { valid: false, message: '診療科マスタと医師マスタ間のリレーション（診療科ID）が設定されていません。' };
+        for (const key of ['商品ID', 'クラスID', '担任ID']) {
+          if (!relations || !relations.some(r => r.columnName === key)) {
+            return { valid: false, message: `${key}によるテーブル間のつながり（リレーション）がありません。` };
+          }
         }
 
         console.log('=== 判定結果: 合格 ===');
-        return { valid: true, message: '全ての条件を満たしています！データベースが正しく第3正規形まで正規化されました。' };
+        return { valid: true, message: '全ての条件を満たしています！売上 → 商品 → クラス → 担任とたどれる、第3正規形のデータベースになりました。' };
       },
-      explanation: `この課題では、非正規化された病院予約システムのデータを第3正規形まで正規化しました。
+      explanation: `この課題では、文化祭の模擬店の売上データを第3正規形まで正規化しました。
 
-**正規化のポイント**
+**元のデータの問題点**
+- 商品名・価格が、売上のたびにくり返し書かれている
+- クラス名・出店名・担任の情報も、売上のたびにくり返し書かれている
+- 担任の先生が変わると、そのクラスの売上の行をすべて直す必要がある（更新時異常）
 
-**第1正規形（1NF）**
-- すべてのカラムが原子値（分割できない値）であること
-- 繰り返しグループがないこと
+**依存関係を1本ずつたどる**
 
-**第2正規形（2NF）**
-- 1NFを満たしていること
-- 部分関数従属を排除すること
-- 主キーの一部だけに従属する列がないこと
+売上ID → 商品ID → クラスID → 担任ID と、「これがわかれば、あれも決まる」というつながりが一本道になっています。
 
-**第3正規形（3NF）**
-- 2NFを満たしていること
-- 推移的関数従属を排除すること
-- 主キー以外のキーに従属する列がないこと
+- 商品IDがわかれば、商品名・価格と、どのクラスの店かが決まる
+- クラスIDがわかれば、クラス名・出店名・担任が決まる
+- 担任IDがわかれば、担任名・担当教科が決まる
 
-**今回の正規化**
+売上IDから見ると、クラスや担任の情報は「商品を通して間接的に決まる」列です。これを**推移的関数従属**といい、別のテーブルに分けることで第3正規形になります。
 
-元のデータには以下の問題がありました：
-- 患者情報（患者名、生年月日、電話番号、住所、保険証番号）が予約レコードごとに重複
-- 診療科情報（診療科名、フロア）が予約レコードごとに重複
-- 医師情報（医師名、専門分野、免許番号）が予約レコードごとに重複
-- 処方箋情報（薬剤名、投薬日数）が予約レコードごとに重複
-- データの更新異常（患者の電話番号変更時に複数レコードを更新する必要）
-- データの削除異常（予約履歴を削除すると患者情報も消える）
-- データの挿入異常（予約がない患者や医師の情報を登録できない）
+**ポイント**
 
-正規化のヒント：
-- 予約トランザクション情報を管理するテーブル
-- 患者情報を管理するマスタテーブル
-- 診療科情報を管理するマスタテーブル
-- 医師情報を管理するマスタテーブル
-- 処方箋情報を管理するマスタテーブル
-
-この5つのテーブルに分割することで：
-- データの重複がなくなり、ストレージ効率が向上
-- 更新・削除・挿入の異常が解消
-- データの整合性が保証される
-- 各エンティティが独立して管理できる
-- 医師と診療科の関係も適切に管理できる`,
+売上テーブルにクラスIDを残す必要はありません。商品IDから商品テーブルをたどれば、どのクラスの店かがわかるからです。`,
       difficulty: 'hard',
       points: 30,
-      tags: ['第3正規形', 'テーブル設計', '主キー', '外部キー']
+      tags: ['第3正規形', '推移的関数従属', '主キー', '外部キー']
     }]
   };
 }

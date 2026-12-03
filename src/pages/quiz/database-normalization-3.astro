@@ -1,0 +1,1416 @@
+---
+import Layout from '../../layouts/Layout.astro';
+---
+
+<Layout title="データベース正規化課題③ - じょうほうらいふ">
+  <div class="container mx-auto px-4 py-8">
+    <div id="database-quiz-app" class="max-w-4xl mx-auto">
+      <div class="flex items-center justify-center py-12">
+        <div class="flex items-center space-x-2">
+          <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
+          <span class="text-gray-600">課題を読み込み中...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</Layout>
+
+<script is:inline src="/scripts/certificate-download.js"></script>
+<script>
+async function loadDatabaseQuestions() {
+  return {
+    id: 'database-normalization-3',
+    title: 'データベース正規化課題③',
+    description: '定期テストの成績データを、複合主キーを使って正規化し、完成したJSONファイルをアップロードして判定します',
+    icon: '🗄️',
+    difficulty: 'hard',
+    estimatedTime: 40,
+    category: 'データベース',
+    tags: ['データベース', '正規化', '複合主キー', 'シミュレータ', '部分関数従属'],
+    questions: [{
+      id: 'grades-normalization',
+      type: 'file-analysis',
+      title: '定期テストの成績データの正規化（複合主キー）',
+      description: `**課題内容**
+
+定期テストの成績データを第3正規形まで正規化してください。成績の1行は「だれの」「どの科目の」点数かで決まります。2つの列を組み合わせた主キー（**複合主キー**）を使いましょう。
+
+**正規化の手順**
+1. データベース正規化シミュレータの<a href="/database-simulator?scenario=grades" target="_blank" style="color: #3b82f6; text-decoration: underline;">シナリオ「③ 定期テストの成績」</a>を開く（データは自動で読み込まれます）
+2. 左の「📖 シナリオ」の手順どおりに正規化する
+3. 完成したら「保存」ボタンでJSONファイルをダウンロード
+4. このページにJSONファイルをアップロードして判定
+
+※ 自由モードで取り組む場合は、<a href="/database-normalization/normalization-3.csv" download style="color: #3b82f6; text-decoration: underline;">normalization-3.csv</a>をダウンロードし、「CSV読込」で読み込んでください（最初からある「貸出管理テーブル」は削除しておきます）。
+
+**判定条件**
+- 成績・生徒・科目の3つのテーブルが存在する（テーブル名は問わない）
+- 成績テーブルの主キーが「生徒ID＋科目ID」の複合主キーになっている
+- 生徒・科目の情報が、それぞれのテーブルに分けられている（部分関数従属の排除）
+- 重複レコードが削除されている`,
+      validation: function validateDatabase(databaseData) {
+        const { tables, relations } = databaseData;
+        console.log('=== データベース正規化判定開始（課題③）===');
+
+        if (!tables || tables.length !== 3) {
+          return { valid: false, message: `テーブル数が3つではありません（現在: ${tables ? tables.length : 0}個）` };
+        }
+
+        const names = (t) => t.columns.map(c => c.name);
+        const pks = (t) => t.columns.filter(c => c.isPrimaryKey).map(c => c.name);
+        const has = (t, cols) => cols.every(c => names(t).includes(c));
+        const find = (cols) => tables.find(t => has(t, cols));
+        const keyIsUnique = (t, keys) => {
+          const values = (t.sampleData || []).map(r => keys.map(k => String(r[k] ?? '')).join('|'));
+          return new Set(values).size === values.length;
+        };
+
+        const defs = [
+          { label: '成績テーブル', find: ['点数'], cols: ['生徒ID', '科目ID', '点数'], pk: ['生徒ID', '科目ID'] },
+          { label: '生徒テーブル', find: ['生徒ID', '生徒名'], cols: ['生徒ID', '生徒名', 'クラス'], pk: ['生徒ID'] },
+          { label: '科目テーブル', find: ['科目ID', '科目名'], cols: ['科目ID', '科目名', '担当教員'], pk: ['科目ID'] }
+        ];
+
+        const found = [];
+        for (const d of defs) {
+          const t = find(d.find);
+          if (!t) {
+            return { valid: false, message: `${d.label}が見つかりません。${d.find.join('、')}を含むテーブルを作成してください。` };
+          }
+          const missing = d.cols.filter(c => !names(t).includes(c));
+          if (missing.length > 0) {
+            return { valid: false, message: `${d.label}に必要な列が不足しています: ${missing.join(', ')}` };
+          }
+          const extra = names(t).filter(c => !d.cols.includes(c));
+          if (extra.length > 0) {
+            return { valid: false, message: `${d.label}に、ほかのテーブルに分けるべき列が残っています: ${extra.join(', ')}` };
+          }
+          const p = pks(t);
+          if (p.length !== d.pk.length || !d.pk.every(k => p.includes(k))) {
+            return {
+              valid: false,
+              message: d.pk.length > 1
+                ? `${d.label}の主キーが正しく設定されていません。${d.pk.join('と')}の両方に🔑を付けて、複合主キーにしてください。`
+                : `${d.label}の主キーが正しく設定されていません。${d.pk[0]}だけを主キーにしてください。`
+            };
+          }
+          found.push({ def: d, table: t });
+        }
+
+        for (const { def, table } of found) {
+          if (!keyIsUnique(table, def.pk)) {
+            return { valid: false, message: `${def.label}に、主キー（${def.pk.join('＋')}）が同じ行が残っています。「重複レコード削除」を押してください。` };
+          }
+        }
+
+        for (const key of ['生徒ID', '科目ID']) {
+          if (!relations || !relations.some(r => r.columnName === key)) {
+            return { valid: false, message: `${key}によるテーブル間のつながり（リレーション）がありません。` };
+          }
+        }
+
+        console.log('=== 判定結果: 合格 ===');
+        return { valid: true, message: '全ての条件を満たしています！成績テーブルは「生徒ID＋科目ID」の複合主キーで、生徒・科目のテーブルとつながっています。' };
+      },
+      explanation: `この課題では、複合主キーを使って定期テストの成績データを正規化しました。
+
+**複合主キー**
+
+成績の1行は、生徒IDだけでも、科目IDだけでも決まりません。「生徒ID＋科目ID」の組み合わせで、初めて1行に決まります。このように2つ以上の列を組み合わせた主キーを**複合主キー**といいます。
+
+**部分関数従属をなくす（第2正規形）**
+- 生徒名・クラスは、生徒IDだけで決まる → 生徒テーブルへ
+- 科目名・担当教員は、科目IDだけで決まる → 科目テーブルへ
+- 点数だけは、生徒IDと科目IDの両方がそろって初めて決まる → 成績テーブルに残す
+
+主キーの一部だけで決まる列があることを**部分関数従属**といい、これを別のテーブルに分けることで第2正規形になります。
+
+**主キー兼外部キー**
+
+成績テーブルの生徒ID・科目IDは、複合主キーの一部であると同時に、生徒テーブル・科目テーブルを指す外部キーでもあります。このように、2つのテーブルを結びつける表を**中間テーブル（交差テーブル）**と呼びます。`,
+      difficulty: 'hard',
+      points: 30,
+      tags: ['複合主キー', '第2正規形', '部分関数従属', '中間テーブル']
+    }]
+  };
+}
+
+function parseMarkdown(text) {
+  if (!text) return '';
+
+  return text
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/(?<!\*)\*(?!\*)([^*]+)\*(?!\*)/g, '<em>$1</em>')
+    .replace(/`([^`]+)`/g, '<code style="background: #f3f4f6; padding: 0.125rem 0.25rem; border-radius: 0.25rem; font-family: monospace;">$1</code>')
+    .replace(/<br>/g, '<br>')
+    .replace(/\n/g, '<br>')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" style="color: var(--primary-color); text-decoration: underline;">$1</a>');
+}
+
+class DatabaseQuizSession {
+  constructor() {
+    this.questionSet = null;
+    this.questions = [];
+    this.currentQuestionIndex = 0;
+    this.results = {};
+    this.startTime = new Date();
+    this.userName = '';
+    this.showingNameInput = true;
+    this.showingCertificate = false;
+    this.isCompleted = false;
+    this.currentUploadedFile = null;
+
+    this.cachedIpAddress = null;
+    this.sessionId = null;
+    this.tryGetIPAddress();
+
+    this.init();
+  }
+
+  async init() {
+    try {
+      this.questionSet = await loadDatabaseQuestions();
+      if (!this.questionSet) {
+        throw new Error('Question set not found');
+      }
+
+      this.questions = this.questionSet.questions;
+      this.render();
+    } catch (error) {
+      console.error('Error loading question set:', error);
+      this.renderError();
+    }
+  }
+
+  render() {
+    const container = document.getElementById('database-quiz-app');
+    if (!container) return;
+
+    if (this.showingNameInput) {
+      this.renderNameInput();
+      return;
+    }
+
+    if (this.showingCertificate) {
+      this.renderCertificate();
+      return;
+    }
+
+    if (this.isCompleted) {
+      this.renderResult();
+      return;
+    }
+
+    const currentQuestion = this.questions[this.currentQuestionIndex];
+    const timeElapsed = Math.floor((new Date() - this.startTime) / 1000);
+    const completedQuestions = Object.keys(this.results).length;
+    const correctAnswers = Object.values(this.results).filter(result => result.isCorrect).length;
+
+    container.innerHTML = `
+      <div class="space-y-6">
+        <!-- Progress Bar -->
+        <div class="card" style="margin-bottom: 2rem;">
+          <div style="margin-bottom: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+              <span style="font-size: 0.875rem; font-weight: 500; color: var(--text-primary);">進捗</span>
+              <span style="font-size: 0.875rem; color: var(--text-secondary);">
+                ${this.currentQuestionIndex + 1} / ${this.questions.length}
+              </span>
+            </div>
+            <div style="width: 100%; background: var(--border); border-radius: var(--radius-md); height: 8px;">
+              <div
+                style="background: linear-gradient(90deg, var(--primary-color), var(--secondary-color)); height: 8px; border-radius: var(--radius-md); transition: all 0.3s ease; width: ${((this.currentQuestionIndex + 1) / this.questions.length) * 100}%;"
+              ></div>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1rem; text-align: center;">
+            <div style="background: var(--surface); border-radius: var(--radius-md); padding: 1rem;">
+              <div style="font-size: 1.5rem; font-weight: 700; color: var(--primary-color);">${completedQuestions}</div>
+              <div style="font-size: 0.75rem; color: var(--primary-color); font-weight: 500;">提出済み</div>
+            </div>
+            <div style="background: var(--surface); border-radius: var(--radius-md); padding: 1rem;">
+              <div style="font-size: 1.5rem; font-weight: 700; color: var(--secondary-color);">${correctAnswers}</div>
+              <div style="font-size: 0.75rem; color: var(--secondary-color); font-weight: 500;">合格</div>
+            </div>
+            <div style="background: var(--surface); border-radius: var(--radius-md); padding: 1rem;">
+              <div style="font-size: 1.5rem; font-weight: 700; color: var(--accent-color);">
+                ${completedQuestions > 0 ? Math.round((correctAnswers / completedQuestions) * 100) : 0}%
+              </div>
+              <div style="font-size: 0.75rem; color: var(--accent-color); font-weight: 500;">合格率</div>
+            </div>
+            <div style="background: var(--surface); border-radius: var(--radius-md); padding: 1rem;">
+              <div style="font-size: 1.5rem; font-weight: 700; color: var(--primary-color);">
+                ${Math.floor(timeElapsed / 60)}:${(timeElapsed % 60).toString().padStart(2, '0')}
+              </div>
+              <div style="font-size: 0.75rem; color: var(--primary-color); font-weight: 500;">経過時間</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Question Card -->
+        <div class="card" style="overflow: hidden; margin-bottom: 2rem;">
+          <!-- Header -->
+          <div style="background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); padding: 2rem; color: white;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+              <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <span style="font-size: 1.5rem; font-weight: 700;">課題 ${this.currentQuestionIndex + 1}</span>
+                <span style="opacity: 0.8;">/ ${this.questions.length}</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <span style="background: rgba(255,255,255,0.2); padding: 0.25rem 0.75rem; border-radius: var(--radius-md); font-size: 0.875rem; font-weight: 500;">
+                  ${this.getDifficultyText(currentQuestion.difficulty)}
+                </span>
+                <span style="background: rgba(255,255,255,0.2); padding: 0.25rem 0.75rem; border-radius: var(--radius-md); font-size: 0.875rem; font-weight: 500;">
+                  ${currentQuestion.points}点
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Question Content -->
+          <div style="padding: 2rem;">
+            <h3 style="font-size: 1.25rem; font-weight: 600; color: var(--text-primary); margin-bottom: 1rem;">
+              ${parseMarkdown(currentQuestion.title)}
+            </h3>
+
+            <div style="color: var(--text-secondary); margin-bottom: 2rem; line-height: 1.6;">
+              ${parseMarkdown(currentQuestion.description)}
+            </div>
+
+            <!-- File Upload Area -->
+            <div style="margin-bottom: 2rem;">
+              <div
+                id="file-drop-zone"
+                style="
+                  border: 2px dashed var(--border);
+                  border-radius: var(--radius-md);
+                  padding: 2rem;
+                  text-align: center;
+                  background: var(--surface);
+                  transition: all 0.3s ease;
+                  cursor: pointer;
+                "
+                ondragover="event.preventDefault(); this.style.borderColor = 'var(--primary-color)'; this.style.background = 'var(--primary-bg-light)';"
+                ondragleave="this.style.borderColor = 'var(--border)'; this.style.background = 'var(--surface)';"
+                ondrop="event.preventDefault(); this.style.borderColor = 'var(--border)'; this.style.background = 'var(--surface)'; handleFileDrop(event);"
+              >
+                <div style="margin-bottom: 1rem;">
+                  <svg style="width: 48px; height: 48px; margin: 0 auto; color: var(--text-muted);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                  </svg>
+                </div>
+                <p style="color: var(--text-primary); font-weight: 500; margin-bottom: 0.5rem;">
+                  JSONファイルをドラッグ＆ドロップまたはクリックしてアップロード
+                </p>
+                <p style="color: var(--text-muted); font-size: 0.875rem;">
+                  データベース正規化シミュレータからエクスポートしたJSONファイルをアップロードしてください
+                </p>
+                <input
+                  type="file"
+                  id="file-input"
+                  accept=".json"
+                  style="display: none;"
+                  onchange="handleFileSelect(event)"
+                />
+              </div>
+
+              <!-- File Info Display -->
+              <div id="file-info" style="display: none; margin-top: 1rem; padding: 1rem; background: #f0fdf4; border: 1px solid #22c55e; border-radius: var(--radius-md);">
+                <div style="display: flex; align-items: center; gap: 0.5rem; color: #065f46;">
+                  <svg style="width: 20px; height: 20px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  <span id="file-name" style="font-weight: 500;"></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Navigation -->
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div></div>
+              <button
+                id="submit-button"
+                disabled
+                class="btn btn-secondary"
+                style="display: flex; align-items: center; opacity: 0.5; cursor: not-allowed;"
+              >
+                判定を実行
+                <svg style="width: 20px; height: 20px; margin-left: 8px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    setTimeout(() => {
+      const dropZone = document.getElementById('file-drop-zone');
+      const fileInput = document.getElementById('file-input');
+      const submitButton = document.getElementById('submit-button');
+
+      if (dropZone) {
+        dropZone.addEventListener('click', () => {
+          fileInput.click();
+        });
+      }
+
+      if (submitButton && this.currentUploadedFile) {
+        submitButton.disabled = false;
+        submitButton.className = 'btn btn-primary';
+        submitButton.style.opacity = '1';
+        submitButton.style.cursor = 'pointer';
+
+        submitButton.addEventListener('click', () => this.evaluateDatabase());
+      }
+    }, 0);
+  }
+
+  renderNameInput() {
+    const container = document.getElementById('database-quiz-app');
+    if (!container) return;
+
+    const savedName = localStorage.getItem('quizStudentName');
+
+    container.innerHTML = `
+      <div style="max-width: 600px; margin: 0 auto; text-align: center;">
+        <div class="card" style="padding: 3rem;">
+          <div style="margin-bottom: 2rem;">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">
+              ${this.questionSet?.icon || '🗄️'}
+            </div>
+            <h2 style="font-size: 1.75rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.5rem; line-height: 1.2; hyphens: auto; word-break: break-word;">
+              <span style="display: inline-block; max-width: 100%; font-size: clamp(1.25rem, 4vw, 1.75rem);">
+                ${this.questionSet?.title || 'データベース正規化課題①'}
+              </span>
+            </h2>
+            <p style="color: var(--text-secondary); margin-bottom: 2rem;">
+              ${this.questionSet?.description || ''}
+            </p>
+            <div style="display: flex; justify-content: center; gap: 2rem; margin-bottom: 2rem; font-size: 0.875rem; color: var(--text-muted);">
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <svg style="width: 16px; height: 16px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                約${this.questionSet?.estimatedTime || 0}分
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <svg style="width: 16px; height: 16px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                全${this.questions?.length || 0}課題
+              </div>
+            </div>
+          </div>
+
+          <div style="border-top: 1px solid var(--border); padding-top: 2rem;">
+            ${savedName && savedName.trim() ? `
+              <h3 style="font-size: 1.25rem; font-weight: 600; color: var(--text-primary); margin-bottom: 1rem;">
+                🎯 データベース正規化課題③開始！
+              </h3>
+              <p style="color: var(--text-secondary); margin-bottom: 2rem; font-size: 1rem;">
+                ${savedName}さん、課題③を開始しますか？
+              </p>
+
+              <div style="display: flex; flex-direction: column; gap: 1rem; align-items: center;">
+                <button
+                  id="start-quiz-button"
+                  class="btn btn-primary"
+                  style="padding: 0.75rem 2rem; font-size: 1rem;"
+                >
+                  はい、開始する
+                </button>
+
+                <button
+                  id="change-name-button"
+                  class="btn btn-secondary"
+                  style="font-size: 0.875rem;"
+                >
+                  別の名前で開始
+                </button>
+
+                <button
+                  onclick="window.location.href='/quiz'"
+                  class="btn btn-secondary"
+                  style="font-size: 0.875rem;"
+                >
+                  メニューに戻る
+                </button>
+              </div>
+            ` : `
+              <h3 style="font-size: 1.25rem; font-weight: 600; color: var(--text-primary); margin-bottom: 1rem;">
+                お名前を入力してください
+              </h3>
+              <p style="color: var(--text-secondary); margin-bottom: 2rem; font-size: 0.875rem;">
+                100%の合格率で全課題をクリアすると、修了証が発行されます<br>
+                ※入力された氏名は、修了証発行にのみ使用されます。
+              </p>
+
+              <div style="margin-bottom: 2rem;">
+                <input
+                  type="text"
+                  id="user-name-input"
+                  placeholder="山田太郎"
+                  style="
+                    width: 100%;
+                    max-width: 300px;
+                    padding: 0.75rem 1rem;
+                    border: 2px solid var(--border);
+                    border-radius: var(--radius-md);
+                    font-size: 1rem;
+                    text-align: center;
+                    transition: border-color 0.2s ease;
+                  "
+                  maxlength="20"
+                />
+              </div>
+
+              <div style="display: flex; flex-direction: column; gap: 1rem; align-items: center;">
+                <button
+                  id="start-quiz-button"
+                  class="btn btn-primary"
+                  style="padding: 0.75rem 2rem; font-size: 1rem;"
+                  disabled
+                >
+                  課題を開始
+                </button>
+
+                <button
+                  onclick="window.location.href='/quiz'"
+                  class="btn btn-secondary"
+                  style="font-size: 0.875rem;"
+                >
+                  メニューに戻る
+                </button>
+              </div>
+            `}
+          </div>
+        </div>
+      </div>
+    `;
+
+    setTimeout(() => {
+      const nameInput = document.getElementById('user-name-input');
+      const startButton = document.getElementById('start-quiz-button');
+      const changeNameButton = document.getElementById('change-name-button');
+
+      const savedName = localStorage.getItem('quizStudentName');
+      if (savedName && savedName.trim()) {
+        if (startButton) {
+          startButton.addEventListener('click', () => {
+            this.userName = savedName;
+            this.startQuiz();
+          });
+        }
+
+        if (changeNameButton) {
+          changeNameButton.addEventListener('click', () => {
+            localStorage.removeItem('quizStudentName');
+            this.renderNameInput();
+          });
+        }
+      } else {
+        if (nameInput && startButton) {
+          const validateInput = () => {
+            const name = nameInput.value.trim();
+            startButton.disabled = name.length === 0;
+            startButton.style.opacity = name.length === 0 ? '0.5' : '1';
+          };
+
+          nameInput.addEventListener('input', validateInput);
+          nameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && nameInput.value.trim()) {
+              this.startQuiz();
+            }
+          });
+
+          startButton.addEventListener('click', () => this.startQuiz());
+          nameInput.focus();
+        }
+      }
+    }, 0);
+  }
+
+  startQuiz() {
+    if (this.userName && this.userName.trim()) {
+      this.showingNameInput = false;
+      this.startTime = new Date();
+      this.render();
+      return;
+    }
+
+    const nameInput = document.getElementById('user-name-input');
+    if (nameInput) {
+      this.userName = nameInput.value.trim();
+      if (this.userName) {
+        localStorage.setItem('quizStudentName', this.userName);
+        console.log('Name saved to localStorage:', this.userName);
+
+        this.showingNameInput = false;
+        this.startTime = new Date();
+        this.render();
+      }
+    }
+  }
+
+  async evaluateDatabase() {
+    if (!this.currentUploadedFile) return;
+
+    const currentQuestion = this.questions[this.currentQuestionIndex];
+    console.log('Evaluating database for question:', currentQuestion.id);
+
+    try {
+      const validationResult = currentQuestion.validation(this.currentUploadedFile);
+
+      console.log('Validation result:', validationResult);
+
+      this.results[currentQuestion.id] = {
+        isCorrect: validationResult.valid,
+        message: validationResult.message,
+        uploadedFile: this.currentUploadedFile
+      };
+
+      this.showValidationResult(validationResult);
+
+    } catch (error) {
+      console.error('Error evaluating database:', error);
+      const errorResult = {
+        valid: false,
+        message: 'データベース正規化の判定中にエラーが発生しました。JSONファイルの形式を確認してください。'
+      };
+
+      this.results[currentQuestion.id] = {
+        isCorrect: false,
+        message: errorResult.message,
+        uploadedFile: this.currentUploadedFile
+      };
+
+      this.showValidationResult(errorResult);
+    }
+  }
+
+  showValidationResult(result) {
+    const container = document.getElementById('database-quiz-app');
+    if (!container) return;
+
+    const currentQuestion = this.questions[this.currentQuestionIndex];
+    const timeElapsed = Math.floor((new Date() - this.startTime) / 1000);
+    const completedQuestions = Object.keys(this.results).length;
+    const correctAnswers = Object.values(this.results).filter(result => result.isCorrect).length;
+
+    container.innerHTML = `
+      <div class="space-y-6">
+        <!-- Progress Bar -->
+        <div class="card" style="margin-bottom: 2rem;">
+          <div style="margin-bottom: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+              <span style="font-size: 0.875rem; font-weight: 500; color: var(--text-primary);">進捗</span>
+              <span style="font-size: 0.875rem; color: var(--text-secondary);">
+                ${this.currentQuestionIndex + 1} / ${this.questions.length}
+              </span>
+            </div>
+            <div style="width: 100%; background: var(--border); border-radius: var(--radius-md); height: 8px;">
+              <div
+                style="background: linear-gradient(90deg, var(--primary-color), var(--secondary-color)); height: 8px; border-radius: var(--radius-md); transition: all 0.3s ease; width: ${((this.currentQuestionIndex + 1) / this.questions.length) * 100}%;"
+              ></div>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1rem; text-align: center;">
+            <div style="background: var(--surface); border-radius: var(--radius-md); padding: 1rem;">
+              <div style="font-size: 1.5rem; font-weight: 700; color: var(--primary-color);">${completedQuestions}</div>
+              <div style="font-size: 0.75rem; color: var(--primary-color); font-weight: 500;">提出済み</div>
+            </div>
+            <div style="background: var(--surface); border-radius: var(--radius-md); padding: 1rem;">
+              <div style="font-size: 1.5rem; font-weight: 700; color: var(--secondary-color);">${correctAnswers}</div>
+              <div style="font-size: 0.75rem; color: var(--secondary-color); font-weight: 500;">合格</div>
+            </div>
+            <div style="background: var(--surface); border-radius: var(--radius-md); padding: 1rem;">
+              <div style="font-size: 1.5rem; font-weight: 700; color: var(--accent-color);">
+                ${Math.round((correctAnswers / completedQuestions) * 100)}%
+              </div>
+              <div style="font-size: 0.75rem; color: var(--accent-color); font-weight: 500;">合格率</div>
+            </div>
+            <div style="background: var(--surface); border-radius: var(--radius-md); padding: 1rem;">
+              <div style="font-size: 1.5rem; font-weight: 700; color: var(--primary-color);">
+                ${Math.floor(timeElapsed / 60)}:${(timeElapsed % 60).toString().padStart(2, '0')}
+              </div>
+              <div style="font-size: 0.75rem; color: var(--primary-color); font-weight: 500;">経過時間</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Result Card -->
+        <div class="card" style="overflow: hidden; margin-bottom: 2rem;">
+          <!-- Header -->
+          <div style="background: linear-gradient(135deg, ${result.valid ? '#10b981, #059669' : '#ef4444, #dc2626'}); padding: 2rem; color: white;">
+            <div style="text-align: center;">
+              <div style="font-size: 3rem; margin-bottom: 1rem;">
+                ${result.valid ? '🎉' : '❌'}
+              </div>
+              <h2 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem;">
+                ${result.valid ? '合格です！' : '不合格です'}
+              </h2>
+              <p style="opacity: 0.9;">
+                課題 ${this.currentQuestionIndex + 1}: ${parseMarkdown(currentQuestion.title)}
+              </p>
+            </div>
+          </div>
+
+          <!-- Content -->
+          <div style="padding: 2rem;">
+            <div style="margin-bottom: 2rem;">
+              <h3 style="font-size: 1.125rem; font-weight: 600; color: var(--text-primary); margin-bottom: 1rem;">判定結果</h3>
+              <div style="
+                background: ${result.valid ? '#f0fdf4' : '#fef2f2'};
+                border: 1px solid ${result.valid ? '#22c55e' : '#ef4444'};
+                border-radius: var(--radius-md);
+                padding: 1.5rem;
+                color: ${result.valid ? '#065f46' : '#991b1b'};
+              ">
+                <p style="margin: 0; line-height: 1.6;">
+                  ${result.message}
+                </p>
+              </div>
+            </div>
+
+            <!-- Explanation -->
+            ${currentQuestion.explanation ? `
+              <div style="margin-bottom: 2rem;">
+                <h3 style="font-size: 1.125rem; font-weight: 600; color: var(--text-primary); margin-bottom: 1rem;">解説</h3>
+                <div style="
+                  background: var(--surface);
+                  border-radius: var(--radius-md);
+                  padding: 1.5rem;
+                  border-left: 4px solid var(--primary-color);
+                ">
+                  <div style="color: var(--text-secondary); line-height: 1.6;">
+                    ${parseMarkdown(currentQuestion.explanation)}
+                  </div>
+                </div>
+              </div>
+            ` : ''}
+
+            <!-- Navigation -->
+            <div style="display: flex; justify-content: center; gap: 1rem;">
+              <button
+                id="continue-button"
+                class="btn btn-primary"
+                style="display: flex; align-items: center; padding: 0.75rem 2rem;"
+              >
+                ${this.currentQuestionIndex === this.questions.length - 1 ? '結果を見る' : '次の課題へ'}
+                <svg style="width: 20px; height: 20px; margin-left: 8px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    setTimeout(() => {
+      const continueButton = document.getElementById('continue-button');
+      if (continueButton) {
+        continueButton.addEventListener('click', () => this.continueAfterResult());
+      }
+    }, 0);
+  }
+
+  continueAfterResult() {
+    if (this.currentQuestionIndex < this.questions.length - 1) {
+      this.currentQuestionIndex++;
+      this.currentUploadedFile = null;
+      this.render();
+    } else {
+      this.isCompleted = true;
+      this.render();
+    }
+  }
+
+  renderResult() {
+    const container = document.getElementById('database-quiz-app');
+    if (!container) return;
+
+    const endTime = new Date();
+    const timeSpent = Math.floor((endTime - this.startTime) / 1000);
+    const totalQuestions = this.questions.length;
+    const correctAnswers = Object.values(this.results).filter(result => result.isCorrect).length;
+    const percentage = Math.round((correctAnswers / totalQuestions) * 100);
+
+    if (percentage === 100) {
+      this.showingCertificate = true;
+      this.render();
+      return;
+    }
+
+    container.innerHTML = `
+      <div style="max-width: 800px; margin: 0 auto;">
+        <div style="text-align: center; margin-bottom: 2rem;">
+          <h2 style="font-size: 2rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.5rem;">課題完了！</h2>
+          <p style="color: var(--text-secondary);">お疲れ様でした。結果を確認してください。</p>
+        </div>
+
+        <div class="card" style="overflow: hidden; margin-bottom: 2rem;">
+          <div style="background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)); padding: 2rem; color: white;">
+            <div style="text-align: center;">
+              <div style="
+                font-size: 3rem;
+                font-weight: 700;
+                margin-bottom: 0.5rem;
+                background: rgba(255,255,255,0.2);
+                border-radius: 50%;
+                width: 96px;
+                height: 96px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                margin: 0 auto 1rem auto;
+              ">
+                <span style="color: white;">${this.getScoreGrade(percentage)}</span>
+              </div>
+              <div style="font-size: 1.5rem; font-weight: 700; margin-bottom: 0.25rem;">${percentage}%</div>
+              <div style="opacity: 0.9;">${correctAnswers} / ${totalQuestions} 課題合格</div>
+            </div>
+          </div>
+
+          <div style="padding: 2rem;">
+            <div style="text-align: center; margin-bottom: 2rem;">
+              <p style="font-size: 1.125rem; color: var(--text-primary);">${this.getScoreMessage(percentage)}</p>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1rem; margin-bottom: 2rem; text-align: center;">
+              <div style="background: var(--surface); border-radius: var(--radius-md); padding: 1rem;">
+                <div style="font-size: 1.5rem; font-weight: 700; color: var(--primary-color);">${totalQuestions}</div>
+                <div style="font-size: 0.875rem; color: var(--primary-color); font-weight: 500;">総課題数</div>
+              </div>
+              <div style="background: var(--surface); border-radius: var(--radius-md); padding: 1rem;">
+                <div style="font-size: 1.5rem; font-weight: 700; color: var(--secondary-color);">${correctAnswers}</div>
+                <div style="font-size: 0.875rem; color: var(--secondary-color); font-weight: 500;">合格数</div>
+              </div>
+              <div style="background: var(--surface); border-radius: var(--radius-md); padding: 1rem;">
+                <div style="font-size: 1.5rem; font-weight: 700; color: var(--accent-color);">${totalQuestions - correctAnswers}</div>
+                <div style="font-size: 0.875rem; color: var(--accent-color); font-weight: 500;">不合格数</div>
+              </div>
+              <div style="background: var(--surface); border-radius: var(--radius-md); padding: 1rem;">
+                <div style="font-size: 1.5rem; font-weight: 700; color: var(--primary-color);">
+                  ${Math.floor(timeSpent / 60)}:${(timeSpent % 60).toString().padStart(2, '0')}
+                </div>
+                <div style="font-size: 0.875rem; color: var(--primary-color); font-weight: 500;">所要時間</div>
+              </div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 0.75rem; align-items: center;">
+              <button
+                id="retry-button"
+                class="btn btn-primary"
+                style="display: flex; align-items: center; margin-bottom: 0.5rem;"
+              >
+                <svg style="width: 20px; height: 20px; margin-right: 8px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                もう一度挑戦
+              </button>
+              <button
+                onclick="window.location.href='/quiz'"
+                class="btn btn-secondary"
+                style="display: flex; align-items: center;"
+              >
+                <svg style="width: 20px; height: 20px; margin-right: 8px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                </svg>
+                メニューに戻る
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    setTimeout(() => {
+      const retryButton = document.getElementById('retry-button');
+      if (retryButton) {
+        retryButton.addEventListener('click', () => {
+          this.currentQuestionIndex = 0;
+          this.results = {};
+          this.startTime = new Date();
+          this.isCompleted = false;
+          this.showingNameInput = false;
+          this.showingCertificate = false;
+          this.currentUploadedFile = null;
+
+          this.render();
+        });
+      }
+    }, 0);
+  }
+
+  renderCertificate() {
+    const container = document.getElementById('database-quiz-app');
+    if (!container) return;
+    const endTime = new Date();
+    const timeSpent = Math.floor((endTime - this.startTime) / 1000);
+    const formattedDate = endTime.toLocaleDateString('ja-JP', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+    container.innerHTML = `
+      <div style="max-width: 800px; margin: 0 auto; text-align: center;">
+        <div style="margin-bottom: 2rem;">
+          <div style="font-size: 3rem; margin-bottom: 1rem;">🎉</div>
+          <h2 style="font-size: 2rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.5rem;">
+            おめでとうございます！
+          </h2>
+          <p style="color: var(--text-secondary); font-size: 1.125rem;">
+            全問正解で修了証が発行されました
+          </p>
+        </div>
+        <!-- Certificate Preview -->
+        <div class="card" style="margin-bottom: 2rem; padding: 0; overflow: hidden; background: #f8fafb;">
+          <div style="padding: 1rem; background: var(--surface); border-bottom: 1px solid var(--border);">
+            <h3 style="margin: 0; color: var(--text-primary); font-weight: 600;">修了証プレビュー</h3>
+          </div>
+          <div style="padding: 2rem; background: white;">
+            <canvas
+              id="certificate-canvas"
+              width="800"
+              height="600"
+              style="max-width: 100%; height: auto; border: 1px solid #e5e7eb;"
+            ></canvas>
+          </div>
+        </div>
+        <!-- Download Button -->
+        <div style="display: flex; flex-direction: column; gap: 1rem; align-items: center;">
+          <button
+            id="download-certificate-button"
+            class="btn btn-primary"
+            style="padding: 0.75rem 2rem; font-size: 1rem; display: flex; align-items: center; gap: 0.5rem;"
+          >
+            <svg style="width: 20px; height: 20px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            修了証をダウンロード
+          </button>
+
+          <div style="display: flex; gap: 1rem;">
+            <button
+              id="certificate-retry-button"
+              class="btn btn-secondary"
+            >
+              もう一度挑戦
+            </button>
+            <button
+              onclick="window.location.href='/quiz'"
+              class="btn btn-secondary"
+            >
+              メニューに戻る
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+    // Generate certificate after DOM is ready
+    setTimeout(() => {
+      this.generateCertificate();
+
+      const downloadButton = document.getElementById('download-certificate-button');
+      if (downloadButton) {
+        downloadButton.addEventListener('click', () => this.downloadCertificate());
+      }
+
+      const retryButton = document.getElementById('certificate-retry-button');
+      if (retryButton) {
+        retryButton.addEventListener('click', () => {
+          // Reset quiz state
+          this.currentQuestionIndex = 0;
+          this.results = {};
+          this.startTime = new Date();
+          this.isCompleted = false;
+          this.showingCertificate = false;
+          this.showingNameInput = false;
+
+          this.render();
+        });
+      }
+    }, 0);
+  }
+
+  renderError() {
+    const container = document.getElementById('database-quiz-app');
+    if (!container) return;
+
+    container.innerHTML = `
+      <div class="text-center py-12">
+        <div class="text-red-400 text-6xl mb-4">⚠️</div>
+        <h3 class="text-xl font-semibold text-gray-600 mb-2">
+          課題データの読み込みに失敗しました
+        </h3>
+        <p class="text-gray-500 mb-4">
+          データベース正規化課題①が見つかりませんでした。
+        </p>
+        <button
+          onclick="window.location.href='/quiz'"
+          class="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600 transition-colors"
+        >
+          問題一覧に戻る
+        </button>
+      </div>
+    `;
+  }
+
+  getDifficultyText(difficulty) {
+    switch (difficulty) {
+      case 'easy': return '初級';
+      case 'medium': return '中級';
+      case 'hard': return '上級';
+      default: return '中級';
+    }
+  }
+
+  getScoreGrade(percentage) {
+    if (percentage >= 90) return 'A';
+    if (percentage >= 80) return 'B';
+    if (percentage >= 70) return 'C';
+    if (percentage >= 60) return 'D';
+    return 'F';
+  }
+
+  getScoreMessage(percentage) {
+    if (percentage >= 100) return '完璧！全ての課題をクリアしました。';
+    if (percentage >= 80) return 'よくできました！ほとんどの課題をクリアできています。';
+    if (percentage >= 60) return '合格ライン！不合格だった課題を見直してみましょう。';
+    return '復習が必要です。基礎からもう一度確認しましょう。';
+  }
+
+  async tryGetIPAddress() {
+    try {
+      const response = await fetch('https://api.ipify.org?format=json');
+      const data = await response.json();
+      this.cachedIpAddress = data.ip;
+    } catch (error) {
+      this.cachedIpAddress = 'Unknown';
+    }
+  }
+
+  generateCertificate() {
+    const canvas = document.getElementById('certificate-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const width = canvas.width;
+    const height = canvas.height;
+    // Clear canvas
+    ctx.clearRect(0, 0, width, height);
+    // Background gradient
+    const gradient = ctx.createLinearGradient(0, 0, width, height);
+    gradient.addColorStop(0, '#f8fafc');
+    gradient.addColorStop(1, '#e2e8f0');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, width, height);
+    // Border
+    ctx.strokeStyle = '#059669';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(20, 20, width - 40, height - 40);
+    // Inner border
+    ctx.strokeStyle = '#047857';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(40, 40, width - 80, height - 80);
+    // Title
+    ctx.fillStyle = '#1e293b';
+    ctx.font = 'bold 48px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('修了証', width / 2, 120);
+    // Subtitle
+    ctx.font = '24px sans-serif';
+    ctx.fillStyle = '#475569';
+    ctx.fillText('Certificate of Completion', width / 2, 160);
+    // User name
+    ctx.font = 'bold 36px sans-serif';
+    ctx.fillStyle = '#0f172a';
+    ctx.fillText(this.userName, width / 2, 240);
+    // Course info
+    ctx.font = '20px sans-serif';
+    ctx.fillStyle = '#374151';
+    ctx.fillText('上記の方は、以下の課題を', width / 2, 290);
+    ctx.fillText('100%の正答率で修了されました', width / 2, 320);
+    // Course title
+    ctx.font = 'bold 28px sans-serif';
+    ctx.fillStyle = '#047857';
+    ctx.fillText(`「${this.questionSet?.title || 'データベース正規化課題①'}」`, width / 2, 370);
+    // Date
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('ja-JP', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    });
+    ctx.font = '18px sans-serif';
+    ctx.fillStyle = '#6b7280';
+    ctx.fillText(`発行日: ${dateStr}`, width / 2, 450);
+    // Site name
+    ctx.font = 'bold 20px sans-serif';
+    ctx.fillStyle = '#059669';
+    ctx.fillText('じょうほうらいふ', width / 2, 520);
+    // --- なりすまし防止情報 ---
+    // 追跡情報を収集
+    const trackingInfo = this.generateTrackingInfo();
+    // 下端に追跡情報を小さく表示（黄色で見やすく）
+    ctx.font = '10px monospace';
+    ctx.fillStyle = '#f59e0b';
+    ctx.textAlign = 'left';
+    const bottomY = height - 40;
+    ctx.fillText(`発行時刻: ${trackingInfo.timestamp}`, 43, bottomY - 20);
+    ctx.fillText(`アクセス元: ${trackingInfo.ipAddress}`, 43, bottomY - 5);
+    ctx.textAlign = 'right';
+    ctx.fillText(`端末: ${trackingInfo.userAgent}`, width - 43, bottomY - 20);
+    ctx.fillText(`画面: ${trackingInfo.screenInfo}`, width - 43, bottomY - 5);
+    // 中央下部に端末識別コードを配置
+    ctx.textAlign = 'center';
+    ctx.fillText(`端末識別: ${trackingInfo.deviceUserHash}`, width / 2, bottomY + 12);
+    // Decorative elements
+    ctx.fillStyle = '#10b981';
+    ctx.beginPath();
+    ctx.arc(150, 150, 20, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.fillStyle = '#059669';
+    ctx.beginPath();
+    ctx.arc(width - 150, 150, 20, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.fillStyle = '#047857';
+    ctx.beginPath();
+    ctx.arc(150, height - 150, 20, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.fillStyle = '#065f46';
+    ctx.beginPath();
+    ctx.arc(width - 150, height - 150, 20, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+
+  downloadCertificate() {
+    const canvas = document.getElementById('certificate-canvas');
+    if (!canvas) return;
+
+    // iOS（iPhone・iPad）は共有シート、PC・Androidは従来どおりダウンロード（共通処理：public/scripts/certificate-download.js）
+    const fileName = `修了証_${this.questionSet?.title || 'データベース正規化課題①'}_${this.userName}_${new Date().toISOString().split('T')[0]}.png`;
+    window.downloadCertificateImage(canvas, fileName);
+  }
+
+  generateTrackingInfo() {
+    const now = new Date();
+    // IPアドレス取得（非同期だが、できる限り試行）
+    let ipAddress = this.cachedIpAddress || 'N/A';
+    if (!this.cachedIpAddress) {
+      this.tryGetIPAddress();
+    }
+    // User-Agent情報の簡略化
+    const userAgent = navigator.userAgent;
+    const browserInfo = userAgent.includes('Chrome') ? 'Chrome' :
+                       userAgent.includes('Firefox') ? 'Firefox' :
+                       userAgent.includes('Safari') ? 'Safari' : 'Other';
+    const osInfo = userAgent.includes('Windows') ? 'Win' :
+                   userAgent.includes('Mac') ? 'Mac' :
+                   userAgent.includes('Linux') ? 'Linux' : 'Other';
+    // セッションID（ページ読み込み時に生成）
+    if (!this.sessionId) {
+      this.sessionId = this.generateSessionId();
+    }
+    // 端末識別コード（ブラウザフィンガープリントのみ）
+    const deviceUserHash = this.generateDeviceUserHash(this.userName);
+    return {
+      timestamp: now.toLocaleString('ja-JP', {
+        year: '2-digit',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      }),
+      ipAddress: ipAddress,
+      userAgent: `${browserInfo}/${osInfo}`,
+      screenInfo: `${screen.width}x${screen.height}`,
+      sessionId: this.sessionId,
+      deviceUserHash: deviceUserHash
+    };
+  }
+
+  generateSessionId() {
+    // 8桁のランダムなセッションID
+    return Math.random().toString(36).substr(2, 8).toUpperCase();
+  }
+
+  generateDeviceUserHash(userName) {
+    // 永続化された端末IDを使用
+    return this.getOrCreateDeviceId();
+  }
+
+  getOrCreateDeviceId() {
+    // ローカルストレージから端末IDを取得、なければ新規作成
+    const DEVICE_ID_KEY = 'joholife_device_id';
+    let deviceId = localStorage.getItem(DEVICE_ID_KEY);
+    if (!deviceId) {
+      // 初回アクセス時: 高精度フィンガープリンティングで端末IDを生成
+      console.log('端末ID初回生成中...');
+      const fingerprint = this.generateBrowserFingerprint();
+      deviceId = this.generateHash(fingerprint).substr(0, 8).toUpperCase();
+      // ローカルストレージに保存
+      localStorage.setItem(DEVICE_ID_KEY, deviceId);
+      console.log('端末ID生成完了:', deviceId);
+    } else {
+      console.log('保存済み端末IDを使用:', deviceId);
+    }
+    return deviceId;
+  }
+
+  generateBrowserFingerprint() {
+    // 基本的なブラウザ情報
+    const basicFingerprint = {
+      userAgent: navigator.userAgent || 'unknown',
+      language: navigator.language || 'unknown',
+      languages: navigator.languages ? navigator.languages.join(',') : 'unknown',
+      platform: navigator.platform || 'unknown',
+      vendor: navigator.vendor || 'unknown',
+      cookieEnabled: navigator.cookieEnabled || false,
+      doNotTrack: navigator.doNotTrack || 'unknown',
+      screenResolution: `${screen.width}x${screen.height}` || 'unknown',
+      colorDepth: screen.colorDepth || 'unknown',
+      pixelDepth: screen.pixelDepth || 'unknown',
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'unknown',
+      touchSupport: 'ontouchstart' in window || navigator.maxTouchPoints > 0 ? 'yes' : 'no',
+      hardwareConcurrency: navigator.hardwareConcurrency || 'unknown',
+      pixelRatio: window.devicePixelRatio || 1,
+      plugins: this.getPluginsList()
+    };
+    // Canvas Fingerprinting - GPU固有の描画特性
+    const canvasFingerprint = this.generateCanvasFingerprint();
+    // WebGL Fingerprinting - グラフィックカード情報
+    const webglFingerprint = this.generateWebGLFingerprint();
+    // Audio Context Fingerprinting - オーディオ処理の特性
+    const audioFingerprint = this.generateAudioFingerprint();
+    // すべてのフィンガープリントを組み合わせ
+    const combinedFingerprint = {
+      basic: basicFingerprint,
+      canvas: canvasFingerprint,
+      webgl: webglFingerprint,
+      audio: audioFingerprint
+    };
+    return this.generateHash(JSON.stringify(combinedFingerprint)).substr(0, 12);
+  }
+
+  getPluginsList() {
+    try {
+      return Array.from(navigator.plugins || [])
+        .map(plugin => plugin.name)
+        .sort()
+        .join(',');
+    } catch (e) {
+      return 'unknown';
+    }
+  }
+
+  generateCanvasFingerprint() {
+    try {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      // 複雑な描画パターンを作成
+      canvas.width = 200;
+      canvas.height = 50;
+      // テキスト描画（フォントレンダリングの違いを検出）
+      ctx.textBaseline = 'top';
+      ctx.font = '14px Arial';
+      ctx.fillText('Canvas fingerprint test 🎯', 2, 2);
+      // 図形描画（アンチエイリアシングの違いを検出）
+      ctx.fillStyle = 'rgba(255, 0, 0, 0.5)';
+      ctx.fillRect(50, 1, 62, 20);
+      return this.generateHash(canvas.toDataURL()).substr(0, 8);
+    } catch (e) {
+      return 'canvas_error';
+    }
+  }
+
+  generateWebGLFingerprint() {
+    try {
+      const canvas = document.createElement('canvas');
+      const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+      if (!gl) return 'no_webgl';
+      const webglInfo = {
+        vendor: gl.getParameter(gl.VENDOR),
+        renderer: gl.getParameter(gl.RENDERER),
+        version: gl.getParameter(gl.VERSION),
+        shadingLanguageVersion: gl.getParameter(gl.SHADING_LANGUAGE_VERSION),
+        maxTextureSize: gl.getParameter(gl.MAX_TEXTURE_SIZE),
+        maxViewportDims: gl.getParameter(gl.MAX_VIEWPORT_DIMS),
+        aliasedLineWidthRange: gl.getParameter(gl.ALIASED_LINE_WIDTH_RANGE),
+        aliasedPointSizeRange: gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE),
+        maxVertexAttribs: gl.getParameter(gl.MAX_VERTEX_ATTRIBS),
+        maxVertexUniformVectors: gl.getParameter(gl.MAX_VERTEX_UNIFORM_VECTORS),
+        maxFragmentUniformVectors: gl.getParameter(gl.MAX_FRAGMENT_UNIFORM_VECTORS),
+        maxVaryingVectors: gl.getParameter(gl.MAX_VARYING_VECTORS)
+      };
+      // 拡張機能情報も追加
+      const extensions = gl.getSupportedExtensions();
+      webglInfo.extensions = extensions ? extensions.sort().join(',') : '';
+      return this.generateHash(JSON.stringify(webglInfo)).substr(0, 8);
+    } catch (e) {
+      return 'webgl_error';
+    }
+  }
+
+  generateAudioFingerprint() {
+    try {
+      // Audio Context APIを使用してオーディオフィンガープリントを生成
+      const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      const audioInfo = {
+        sampleRate: audioContext.sampleRate,
+        maxChannelCount: audioContext.destination.maxChannelCount,
+        numberOfInputs: audioContext.destination.numberOfInputs,
+        numberOfOutputs: audioContext.destination.numberOfOutputs,
+        channelCount: audioContext.destination.channelCount,
+        channelCountMode: audioContext.destination.channelCountMode,
+        channelInterpretation: audioContext.destination.channelInterpretation
+      };
+      return this.generateHash(JSON.stringify(audioInfo)).substr(0, 8);
+    } catch (e) {
+      return 'audio_error';
+    }
+  }
+
+  generateHash(input) {
+    // 改良されたハッシュ関数
+    let hash = 0;
+    if (input.length === 0) return hash.toString();
+    for (let i = 0; i < input.length; i++) {
+      const char = input.charCodeAt(i);
+      hash = ((hash << 5) - hash) + char;
+      hash = hash & hash; // 32bit integer
+    }
+    return Math.abs(hash).toString(16);
+  }
+}
+
+window.handleFileDrop = function(event) {
+  const files = event.dataTransfer.files;
+  if (files.length > 0) {
+    const file = files[0];
+    if (file.type === 'application/json' || file.name.endsWith('.json')) {
+      processFile(file);
+    } else {
+      alert('JSONファイルを選択してください。');
+    }
+  }
+};
+
+window.handleFileSelect = function(event) {
+  const files = event.target.files;
+  if (files.length > 0) {
+    processFile(files[0]);
+  }
+};
+
+function processFile(file) {
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const databaseData = JSON.parse(e.target.result);
+      console.log('Uploaded database data:', databaseData);
+
+      databaseQuizSession.currentUploadedFile = databaseData;
+
+      const fileInfo = document.getElementById('file-info');
+      const fileName = document.getElementById('file-name');
+      const submitButton = document.getElementById('submit-button');
+
+      if (fileInfo && fileName && submitButton) {
+        fileName.textContent = file.name;
+        fileInfo.style.display = 'block';
+
+        submitButton.disabled = false;
+        submitButton.className = 'btn btn-primary';
+        submitButton.style.opacity = '1';
+        submitButton.style.cursor = 'pointer';
+
+        submitButton.replaceWith(submitButton.cloneNode(true));
+        const newSubmitButton = document.getElementById('submit-button');
+        newSubmitButton.addEventListener('click', () => {
+          if (databaseQuizSession) {
+            databaseQuizSession.evaluateDatabase();
+          }
+        });
+      }
+
+    } catch (error) {
+      console.error('Error parsing JSON:', error);
+      alert('JSONファイルの形式が正しくありません。データベース正規化シミュレータからエクスポートしたファイルを使用してください。');
+    }
+  };
+
+  reader.readAsText(file);
+}
+
+let databaseQuizSession;
+
+document.addEventListener('DOMContentLoaded', () => {
+  databaseQuizSession = new DatabaseQuizSession();
+});
+</script>
+
+<style>
+#file-drop-zone:hover {
+  border-color: var(--primary-color) !important;
+  background: var(--primary-bg-light) !important;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  border-radius: 0.375rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  border: none;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+  color: white;
+}
+
+.btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.btn-secondary {
+  background: var(--surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+}
+
+.btn-secondary:hover {
+  background: var(--border);
+}
+
+.card {
+  background: white;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+:root {
+  --primary-color: #3b82f6;
+  --secondary-color: #10b981;
+  --accent-color: #f59e0b;
+  --text-primary: #1f2937;
+  --text-secondary: #6b7280;
+  --text-muted: #9ca3af;
+  --surface: #f9fafb;
+  --border: #e5e7eb;
+  --radius-sm: 0.125rem;
+  --radius-md: 0.375rem;
+  --primary-bg-light: rgba(59, 130, 246, 0.1);
+}
+</style>

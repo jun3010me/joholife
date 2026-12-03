@@ -35,16 +35,13 @@ async function loadDatabaseQuestions() {
 
 図書館の貸出管理システムのデータを第3正規形まで正規化してください。
 
-**配布ファイル**
-- <a href="/database-normalization/normalization-1.csv" download style="color: #3b82f6; text-decoration: underline;">normalization-1.csv</a>をダウンロードしてください
-
 **正規化の手順**
-1. データベース正規化シミュレータ（<a href="/database-simulator" target="_blank" style="color: #3b82f6; text-decoration: underline;">/database-simulator</a>）を開く
-2. 「リセット」ボタンを押して初期状態にする
-3. 「CSV読込」ボタンを押し、ダウンロードしたnormalization-1.csvを読み込む
-4. 列を適切なテーブルに移動して正規化を行う
-5. 完成したら「保存」ボタンでJSONファイルをダウンロード
-6. このページにJSONファイルをアップロードして判定
+1. データベース正規化シミュレータの<a href="/database-simulator?scenario=library" target="_blank" style="color: #3b82f6; text-decoration: underline;">シナリオ「① 図書館の貸出」</a>を開く（データは自動で読み込まれます）
+2. 左の「📖 シナリオ」の手順どおりに正規化する
+3. 完成したら「保存」ボタンでJSONファイルをダウンロード
+4. このページにJSONファイルをアップロードして判定
+
+※ 自由モードで取り組む場合は、<a href="/database-normalization/normalization-1.csv" download style="color: #3b82f6; text-decoration: underline;">normalization-1.csv</a>をダウンロードし、「CSV読込」で読み込んでください（最初からある「貸出管理テーブル」は削除しておきます）。
 
 **判定条件**
 - 3つのテーブルが存在する

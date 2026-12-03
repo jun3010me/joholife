@@ -155,7 +155,14 @@ questionSets:
   category: データベース
 - id: database-normalization-2
   title: データベース正規化課題②
-  description: 病院予約システムのデータを正規化し、完成したJSONファイルをアップロードして、正規化が正しく行われているかを判定します
+  description: 文化祭の模擬店の売上データを正規化し、完成したJSONファイルをアップロードして、正規化が正しく行われているかを判定します
+  icon: 🗄️
+  difficulty: hard
+  estimatedTime: 40
+  category: データベース
+- id: database-normalization-3
+  title: データベース正規化課題③
+  description: 定期テストの成績データを、複合主キーを使って正規化し、完成したJSONファイルをアップロードして判定します
   icon: 🗄️
   difficulty: hard
   estimatedTime: 40
