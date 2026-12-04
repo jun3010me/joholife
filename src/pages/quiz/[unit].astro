@@ -98,6 +98,12 @@ async function loadQuestionSet(setId) {
           questionSet.estimatedTime = parseInt(value) || 10;
         } else if (key === 'category') {
           questionSet.category = value.replace(/['"]/g, '');
+        } else if (key === 'keepOrder') {
+          // 問題を出す順番をYAMLのとおりにする（シナリオ形式の課題用。指定しなければ従来どおりシャッフル）
+          questionSet.keepOrder = value.replace(/['"]/g, '') === 'true';
+        } else if (key === 'timeOnCertificate') {
+          // 所要時間・挑戦回数を修了証に載せる（指定した問題セットだけ）
+          questionSet.timeOnCertificate = value.replace(/['"]/g, '') === 'true';
         } else if (key === 'questions') {
           inQuestions = true;
           inTags = false;
@@ -358,7 +364,7 @@ class QuizSession {
         throw new Error('Question set not found');
       }
       
-      this.questions = shuffleArray(this.questionSet.questions);
+      this.questions = this.orderQuestions();
       this.render();
     } catch (error) {
       console.error('Error loading question set:', error);
@@ -1150,7 +1156,7 @@ class QuizSession {
     // 名前が既に設定されている場合（保存された名前を使用）
     if (this.userName && this.userName.trim()) {
       this.showingNameInput = false;
-      this.startTime = new Date(); // Reset start time
+      this.beginAttempt();
       this.render();
       return;
     }
@@ -1165,7 +1171,7 @@ class QuizSession {
         console.log('Name saved to localStorage:', this.userName);
         
         this.showingNameInput = false;
-        this.startTime = new Date(); // Reset start time
+        this.beginAttempt();
         this.render();
       }
     }
@@ -1175,7 +1181,7 @@ class QuizSession {
     const container = document.getElementById('quiz-app');
     if (!container) return;
 
-    const endTime = new Date();
+    const endTime = this.endTime || new Date();
     const timeSpent = Math.floor((endTime - this.startTime) / 1000);
     const correctAnswers = Object.keys(this.firstAnswers).filter(questionId => {
       const question = this.questions.find(q => q.id === questionId);
@@ -1283,14 +1289,14 @@ class QuizSession {
           this.answers = {};
           this.firstAnswers = {};
           this.score = 0;
-          this.startTime = new Date();
+          this.beginAttempt();
           this.isCompleted = false;
           this.showingExplanation = false;
           this.showingNameInput = false; // Skip name input since we already have the name
           this.showingCertificate = false;
           
           // Re-shuffle questions for retry
-          this.questions = shuffleArray(this.questionSet.questions);
+          this.questions = this.orderQuestions();
           
           this.render();
         });
@@ -1302,7 +1308,7 @@ class QuizSession {
     const container = document.getElementById('quiz-app');
     if (!container) return;
 
-    const endTime = new Date();
+    const endTime = this.endTime || new Date();
     const timeSpent = Math.floor((endTime - this.startTime) / 1000);
     const formattedDate = endTime.toLocaleDateString('ja-JP', {
       year: 'numeric',
@@ -1385,14 +1391,14 @@ class QuizSession {
           this.answers = {};
           this.firstAnswers = {};
           this.score = 0;
-          this.startTime = new Date();
+          this.beginAttempt();
           this.isCompleted = false;
           this.showingExplanation = false;
           this.showingNameInput = false;
           this.showingCertificate = false;
           
           // Re-shuffle questions for retry
-          this.questions = shuffleArray(this.questionSet.questions);
+          this.questions = this.orderQuestions();
           
           this.render();
         });
@@ -1451,9 +1457,33 @@ class QuizSession {
     ctx.fillText('100%の正答率で修了されました', width / 2, 320);
 
     // Course title
-    ctx.font = 'bold 28px sans-serif';
+    // 課題名が枠からはみ出すときだけ、文字を小さくする（収まる課題名は従来どおり28px）
+    const courseTitle = `「${this.questionSet?.title || this.unit}」`;
+    let titleSize = 28;
+    ctx.font = `bold ${titleSize}px sans-serif`;
+    while (titleSize > 18 && ctx.measureText(courseTitle).width > width - 120) {
+      titleSize -= 1;
+      ctx.font = `bold ${titleSize}px sans-serif`;
+    }
     ctx.fillStyle = '#047857';
-    ctx.fillText(`「${this.questionSet?.title || this.unit}」`, width / 2, 370);
+    ctx.fillText(courseTitle, width / 2, 370);
+
+    // 所要時間・挑戦回数（timeOnCertificate を指定した問題セットだけ）
+    let dateY = 450;
+    if (this.questionSet?.timeOnCertificate) {
+      const end = this.endTime || new Date();
+      const spent = Math.floor((end - this.startTime) / 1000);
+      const log = this.loadTimeLog();
+      ctx.font = 'bold 22px sans-serif';
+      ctx.fillStyle = '#b45309';
+      ctx.fillText(`所要時間 ${this.formatDuration(spent)}`, width / 2, 412);
+      if (log.attempts > 0) {
+        ctx.font = '16px sans-serif';
+        ctx.fillStyle = '#374151';
+        ctx.fillText(`${log.attempts}回目の挑戦（この端末での合計 ${this.formatDuration(log.totalMs / 1000)}）`, width / 2, 440);
+      }
+      dateY = 475;
+    }
 
     // Date
     const now = new Date();
@@ -1464,7 +1494,7 @@ class QuizSession {
     });
     ctx.font = '18px sans-serif';
     ctx.fillStyle = '#6b7280';
-    ctx.fillText(`発行日: ${dateStr}`, width / 2, 450);
+    ctx.fillText(`発行日: ${dateStr}`, width / 2, dateY);
 
     // Site name
     ctx.font = 'bold 20px sans-serif';
@@ -2068,8 +2098,88 @@ class QuizSession {
       this.render();
     } else {
       this.isCompleted = true;
+      this.endTime = new Date();
+      this.saveTimeLog();
       this.render();
     }
+  }
+
+  // ---- 問題の順番・所要時間の記録（keepOrder / timeOnCertificate を指定した問題セットだけが使う） ----
+
+  orderQuestions() {
+    if (this.questionSet && this.questionSet.keepOrder) {
+      return [...this.questionSet.questions];
+    }
+    return shuffleArray(this.questionSet.questions);
+  }
+
+  timeLogKey() {
+    return `quizTimeLog:${this.unit}`;
+  }
+
+  loadTimeLog() {
+    try {
+      const raw = localStorage.getItem(this.timeLogKey());
+      const log = raw ? JSON.parse(raw) : null;
+      if (log && typeof log.attempts === 'number' && typeof log.totalMs === 'number') return log;
+    } catch (e) {
+      // localStorageが使えない端末では記録しない
+    }
+    return { attempts: 0, totalMs: 0 };
+  }
+
+  // 挑戦を始める（氏名入力の後・もう一度挑戦のとき）
+  beginAttempt() {
+    this.startTime = new Date();
+    this.endTime = null;
+    if (!this.questionSet || !this.questionSet.timeOnCertificate) return;
+    // 挑戦のたびに選択肢の並びも変える（答えの位置を覚えて解くのを防ぐ）
+    this.shuffledOptionsCache = {};
+    // 前の挑戦の時間を確定してから、新しい挑戦を数える
+    if (this.attemptStartMs) this.saveTimeLog();
+    const log = this.loadTimeLog();
+    this.timeLogBaseMs = log.totalMs;
+    this.attemptNumber = log.attempts + 1;
+    this.attemptStartMs = Date.now();
+    this.saveTimeLog();
+    if (!this.timeLogListening) {
+      this.timeLogListening = true;
+      // 途中でページを閉じた・リロードした挑戦の時間も合計に入れる
+      window.addEventListener('pagehide', () => this.saveTimeLog());
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') this.saveTimeLog();
+      });
+    }
+  }
+
+  saveTimeLog() {
+    if (!this.questionSet || !this.questionSet.timeOnCertificate || !this.attemptStartMs) return;
+    const end = this.endTime ? this.endTime.getTime() : Date.now();
+    const log = {
+      attempts: this.attemptNumber,
+      totalMs: this.timeLogBaseMs + Math.max(0, end - this.attemptStartMs)
+    };
+    try {
+      localStorage.setItem(this.timeLogKey(), JSON.stringify(log));
+    } catch (e) {
+      // 保存できなくても演習は続けられる
+    }
+    // 完了した挑戦は二重に数えないよう、ここで区切る
+    if (this.endTime) {
+      this.timeLogBaseMs = log.totalMs;
+      this.attemptStartMs = null;
+    }
+    return log;
+  }
+
+  formatDuration(seconds) {
+    const s = Math.max(0, Math.floor(seconds));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    if (h > 0) return `${h}時間${m}分${sec}秒`;
+    if (m > 0) return `${m}分${sec}秒`;
+    return `${sec}秒`;
   }
 
 

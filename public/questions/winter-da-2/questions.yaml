@@ -1,0 +1,275 @@
+id: winter-da-2
+title: 冬休み課題（情報Ⅱ）②伝わるグラフを選ぶ
+description: 生徒会だよりに載せるグラフを選び、見る人をまちがえさせるグラフを見抜く
+icon: 📊
+difficulty: easy
+estimatedTime: 15
+category: 冬休み課題（情報Ⅱ）
+keepOrder: true
+timeOnCertificate: true
+tags:
+  - データの分析
+  - グラフ
+  - 情報の受け取り方
+questions:
+  - id: q1
+    type: single-choice
+    title: お題1 クラスごとの遅刻した人数
+    description: |
+      あなたは生徒会だよりの担当です。アンケートや学校のデータをグラフにして載せます。
+      最初のお題は「12月に遅刻した人数を、6つのクラスで並べて見せたい」です。
+      **いちばん合うグラフはどれですか。**
+    hint: 伝えたいことは、比べる・移り変わり・割合・散らばり・関係のどれかな（シナリオ②）
+    explanation: |
+      クラスごとの人数の大きさを比べたいときは、棒の高さで比べられる棒グラフが合います。
+    options:
+      - id: a
+        text: 棒グラフ
+        isCorrect: true
+        explanation: 棒の高さで、クラスごとの人数の大小をひと目で比べられます。
+      - id: b
+        text: 折れ線グラフ
+        isCorrect: false
+        explanation: 線でつなぐと、A組からF組へ変化しているように見えてしまいます。
+      - id: c
+        text: 散布図
+        isCorrect: false
+        explanation: 散布図は2つの量の関係を見るグラフです。
+      - id: d
+        text: 円グラフ
+        isCorrect: false
+        explanation: 円グラフは全体に対する割合を見るグラフで、大きさを比べるのには向きません。
+    difficulty: easy
+    points: 10
+
+  - id: q2
+    type: single-choice
+    title: お題2 図書室の利用者数の1年間
+    description: |
+      次のお題は「図書室の利用者数が、4月から12月までどう変わってきたかを見せたい」です。
+      **いちばん合うグラフはどれですか。**
+    hint: 月ごとに並んだデータの、増え方・減り方を見せたい
+    explanation: |
+      時間とともにどう変わったか（移り変わり）を見せたいときは、点を線でつないで増減がわかる折れ線グラフが合います。
+    options:
+      - id: a
+        text: 折れ線グラフ
+        isCorrect: true
+        explanation: 線の上がり下がりで、増えた時期・減った時期がわかります。
+      - id: b
+        text: 円グラフ
+        isCorrect: false
+        explanation: 円グラフでは、月ごとの増え方・減り方がわかりません。
+      - id: c
+        text: ヒストグラム
+        isCorrect: false
+        explanation: ヒストグラムは1つの量の散らばり方（分布）を見るグラフです。
+      - id: d
+        text: 帯グラフ
+        isCorrect: false
+        explanation: 帯グラフは割合を比べるグラフです。
+    difficulty: easy
+    points: 10
+
+  - id: q3
+    type: single-choice
+    title: お題3 全校の通学手段の内訳
+    description: |
+      次のお題は「全校生徒の通学手段のうち、自転車が何％を占めるかを見せたい」です。
+      **いちばん合うグラフはどれですか。**
+    hint: 全体を100％としたときの内訳
+    explanation: |
+      全体のうち、それぞれがどれだけの割合を占めるかを見せたいときは、円グラフが合います。
+    options:
+      - id: a
+        text: 円グラフ
+        isCorrect: true
+        explanation: 全体を円で表し、おうぎ形の大きさで割合を見せられます。
+      - id: b
+        text: 折れ線グラフ
+        isCorrect: false
+        explanation: 折れ線グラフは移り変わりを見るグラフです。
+      - id: c
+        text: 散布図
+        isCorrect: false
+        explanation: 散布図は2つの量の関係を見るグラフです。
+      - id: d
+        text: 箱ひげ図
+        isCorrect: false
+        explanation: 箱ひげ図は量的データの散らばりを見る図で、通学手段のような質的データには使えません。
+    difficulty: easy
+    points: 10
+
+  - id: q4
+    type: single-choice
+    title: お題4 学年ごとの通学手段の内訳
+    description: |
+      次のお題は「1年生・2年生・3年生で、通学手段の割合がどう違うかを並べて見せたい」です。
+      **いちばん合うグラフはどれですか。**
+    hint: 割合を、いくつかのグループで比べたい
+    explanation: |
+      割合をいくつかのグループで比べたいときは、同じ長さの帯を並べた帯グラフが合います。円グラフを3つ並べるより、区切りの位置を比べやすくなります。
+    options:
+      - id: a
+        text: 帯グラフ
+        isCorrect: true
+        explanation: 同じ長さの帯を縦に並べると、学年ごとの割合の違いを比べやすくなります。
+      - id: b
+        text: 折れ線グラフ
+        isCorrect: false
+        explanation: 学年が上がるにつれて変化した、という移り変わりのデータではありません。
+      - id: c
+        text: ヒストグラム
+        isCorrect: false
+        explanation: ヒストグラムは量的データの分布を見るグラフです。
+      - id: d
+        text: 散布図
+        isCorrect: false
+        explanation: 散布図は2つの量の関係を見るグラフです。
+    difficulty: medium
+    points: 10
+
+  - id: q5
+    type: single-choice
+    title: お題5 全校生徒の睡眠時間
+    description: |
+      次のお題は「全校生徒の睡眠時間が、何時間くらいの人が多く、どれくらい散らばっているかを見せたい」です。
+      **いちばん合うグラフはどれですか。**
+    hint: 1つの量的データの散らばり方（分布）
+    explanation: |
+      1つの量的データが、どのあたりに多く、どれくらい散らばっているか（分布）を見せたいときは、階級ごとの人数を柱で表すヒストグラムが合います。
+    options:
+      - id: a
+        text: ヒストグラム
+        isCorrect: true
+        explanation: 階級（例えば6時間以上7時間未満）ごとの人数で、分布の形が見えます。
+      - id: b
+        text: 円グラフ
+        isCorrect: false
+        explanation: 円グラフは割合を見るグラフで、散らばり方はわかりにくくなります。
+      - id: c
+        text: 折れ線グラフ
+        isCorrect: false
+        explanation: 生徒の睡眠時間は、時間とともに変化したデータではありません。
+      - id: d
+        text: 帯グラフ
+        isCorrect: false
+        explanation: 帯グラフは割合を比べるグラフです。
+    difficulty: medium
+    points: 10
+
+  - id: q6
+    type: single-choice
+    title: お題6 スマホの使用時間と睡眠時間
+    description: |
+      最後のお題は「スマホの使用時間が長い人ほど、睡眠時間が短いのかを見せたい」です。
+      **いちばん合うグラフはどれですか。**
+    hint: 2つの量の関係
+    explanation: |
+      2つの量的データの関係を見せたいときは、1人を1つの点として、横軸と縦軸にそれぞれの値をとる散布図が合います。
+    options:
+      - id: a
+        text: 散布図
+        isCorrect: true
+        explanation: 点が右下がりに並んでいれば、使用時間が長い人ほど睡眠時間が短い傾向があるとわかります。
+      - id: b
+        text: 棒グラフ
+        isCorrect: false
+        explanation: 棒グラフでは、1人ひとりの2つの値の関係が見えません。
+      - id: c
+        text: 円グラフ
+        isCorrect: false
+        explanation: 円グラフは割合を見るグラフです。
+      - id: d
+        text: 帯グラフ
+        isCorrect: false
+        explanation: 帯グラフは割合を比べるグラフです。
+    difficulty: medium
+    points: 10
+
+  - id: q7
+    type: single-choice
+    title: グラフに必ず入れるもの
+    description: |
+      できあがったグラフを見た先生から「このままだと、見た人が元のデータを確かめられないよ」と言われました。
+      **グラフに足りないものはどれですか。**
+    hint: グラフに必ず入れるのは、タイトル・軸ラベル・単位と、あと1つ（シナリオ②）
+    explanation: |
+      グラフには、タイトル・軸ラベル・単位・出典の4つを必ず入れます。出典（どこのデータか）があれば、見た人が元のデータを自分で確かめられます。
+    options:
+      - id: a
+        text: 出典（どこのデータか）
+        isCorrect: true
+        explanation: 出典があれば、元のデータをたどって確かめられます。
+      - id: b
+        text: グラフを作った人の感想
+        isCorrect: false
+        explanation: 感想があっても、元のデータは確かめられません。
+      - id: c
+        text: グラフの種類の名前（棒グラフなど）
+        isCorrect: false
+        explanation: グラフの種類は見ればわかります。元のデータを確かめる手がかりにはなりません。
+      - id: d
+        text: 目立つ色
+        isCorrect: false
+        explanation: 色を目立たせても、元のデータは確かめられません。
+    difficulty: easy
+    points: 10
+
+  - id: q8
+    type: single-choice
+    title: 立体の円グラフ
+    description: |
+      別の学校の生徒会だよりに、文化祭の出し物アンケートの**立体の円グラフ**が載っていました。手前の「お化け屋敷」が、奥の「喫茶店」より大きく見えます。
+      **このグラフを見るときに、気をつけることはどれですか。**
+    hint: 手前の項目は、厚み（側面）まで見えているね
+    explanation: |
+      立体の円グラフでは、手前の項目は側面（厚み）まで描かれ、さらに奥の項目は縮んで見えるので、手前の項目が実際より大きく見えます。立体にすると見た目は派手ですが、正確には伝わりません。数値を確かめましょう。
+    options:
+      - id: a
+        text: 手前の項目は側面まで見えるので、実際より大きく見えることがある
+        isCorrect: true
+        explanation: 見た目の面積ではなく、書かれている数値で比べましょう。
+      - id: b
+        text: 立体のほうが正確なので、見た目の大きさで比べてよい
+        isCorrect: false
+        explanation: 立体にすると見た目の大きさがゆがむので、正確ではありません。
+      - id: c
+        text: 奥の項目のほうが、実際より大きく見える
+        isCorrect: false
+        explanation: 大きく見えるのは手前の項目です。
+      - id: d
+        text: 色が明るい項目が、いちばん多い
+        isCorrect: false
+        explanation: 色の明るさと数の多さは関係ありません。
+    difficulty: medium
+    points: 10
+
+  - id: q9
+    type: single-choice
+    title: 縦軸が0から始まらない棒グラフ
+    description: |
+      A組とB組の12月の出席率を棒グラフにしたところ、B組の棒がA組の棒の約4倍の高さに見えました。よく見ると、縦軸の目盛りは**95％から始まって**いて、A組は96％、B組は99％でした。
+      **正しい読み取りはどれですか。**
+    hint: 縦軸の目盛りが0から始まっているかどうかを見よう（シナリオ②）
+    explanation: |
+      縦軸が0から始まっていないので、わずかな差が大きく見えています。実際の出席率は96％と99％で、ほとんど同じ（約1.03倍）です。棒グラフを読むときは、縦軸が0から始まっているかを確かめましょう。
+    options:
+      - id: a
+        text: 縦軸が0から始まっていないので差が大きく見えるが、実際はほとんど同じ
+        isCorrect: true
+        explanation: 99÷96 は約1.03で、ほとんど同じです。
+      - id: b
+        text: B組の出席率はA組の約4倍
+        isCorrect: false
+        explanation: 棒の高さは4倍に見えますが、出席率は96％と99％です。
+      - id: c
+        text: A組は欠席がとても多い
+        isCorrect: false
+        explanation: A組の出席率も96％で、B組とほとんど変わりません。
+      - id: d
+        text: 棒グラフでは、縦軸を0から始めてはいけない
+        isCorrect: false
+        explanation: 棒グラフは、棒の長さで大きさを比べるので、縦軸は0から始めるのが基本です。
+    difficulty: medium
+    points: 10

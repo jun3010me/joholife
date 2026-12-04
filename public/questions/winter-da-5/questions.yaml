@@ -1,0 +1,246 @@
+id: winter-da-5
+title: 冬休み課題（情報Ⅱ）⑤相関と第3の変数
+description: 散布図と相関係数を読み取り、相関があっても直接の関係があるとは限らないことを確かめる
+icon: 📈
+difficulty: medium
+estimatedTime: 20
+category: 冬休み課題（情報Ⅱ）
+keepOrder: true
+timeOnCertificate: true
+tags:
+  - データの分析
+  - 散布図
+  - 相関係数
+  - 第3の変数
+questions:
+  - id: q1
+    type: single-choice
+    title: 散布図の形
+    description: |
+      あなたは保健委員です。全校アンケートから「1日のスマホの使用時間」を横軸、「睡眠時間」を縦軸にとって散布図をかきました。点は全体として**右下がり**に並んでいます。
+      **この散布図から言えることはどれですか。**
+    hint: 右上がりなら正の相関、右下がりなら？（シナリオ⑧）
+    explanation: |
+      一方が大きいほど、もう一方が小さい傾向があるとき、負の相関があるといいます。散布図では、点が右下がりに並びます。
+    options:
+      - id: a
+        text: 負の相関がある
+        isCorrect: true
+        explanation: 使用時間が長いほど、睡眠時間が短い傾向があります。
+      - id: b
+        text: 正の相関がある
+        isCorrect: false
+        explanation: 正の相関なら、点は右上がりに並びます。
+      - id: c
+        text: 相関はまったくない
+        isCorrect: false
+        explanation: 点が右下がりに並んでいるので、相関があります。
+      - id: d
+        text: 散布図からは相関はわからない
+        isCorrect: false
+        explanation: 散布図は、2つの量の相関を見るためのグラフです。
+    difficulty: easy
+    points: 10
+
+  - id: q2
+    type: single-choice
+    title: 相関係数のとる値
+    description: |
+      表計算ソフトで相関係数を求めたところ、r ＝ −0.62 でした。
+      **相関係数 r がとる値の範囲として、正しいのはどれですか。**
+    hint: 完全に右上がりの直線にのると1、完全に右下がりの直線にのると？
+    explanation: |
+      相関係数は −1 から 1 までの値をとります。1に近いほど強い正の相関、−1に近いほど強い負の相関、0に近いほど相関が弱いことを表します。
+    options:
+      - id: a
+        text: −1 から 1 まで
+        isCorrect: true
+        explanation: r＝−0.62 は、負の相関があることを表します。
+      - id: b
+        text: 0 から 1 まで
+        isCorrect: false
+        explanation: 負の相関のときは、マイナスの値になります。
+      - id: c
+        text: 0 から 100 まで
+        isCorrect: false
+        explanation: 相関係数は、パーセントではありません。
+      - id: d
+        text: 決まった範囲はない
+        isCorrect: false
+        explanation: 相関係数は、必ず −1 から 1 のあいだの値になります。
+    difficulty: easy
+    points: 10
+
+  - id: q3
+    type: single-choice
+    title: 一文で書こう
+    description: |
+      保健だよりに、この結果（r ＝ −0.62）を一文で書きます。
+      **いちばん適切な書き方はどれですか。**
+    hint: 「〜ほど、〜の傾向がある」の形（シナリオ⑧）
+    explanation: |
+      相関からわかるのは「一方が多いほど、もう一方が少ない傾向」です。原因と結果まではわかりません。また、すべての生徒にあてはまるわけでもありません。
+    options:
+      - id: a
+        text: スマホの使用時間が長い生徒ほど、睡眠時間が短い傾向がある
+        isCorrect: true
+        explanation: わかったことを、言いすぎずに書けています。
+      - id: b
+        text: スマホを使うと、必ず睡眠時間が短くなることが証明された
+        isCorrect: false
+        explanation: 相関からは、原因と結果は証明できません。「必ず」とも言えません。
+      - id: c
+        text: スマホの使用時間が長い生徒は、全員睡眠時間が短い
+        isCorrect: false
+        explanation: 傾向であって、全員にあてはまるわけではありません。
+      - id: d
+        text: スマホの使用時間と睡眠時間には、関係がない
+        isCorrect: false
+        explanation: r＝−0.62 なので、負の相関があります。
+    difficulty: medium
+    points: 10
+
+  - id: q4
+    type: single-choice
+    title: 相関係数が0に近いとき
+    description: |
+      ついでに「通学時間」と「睡眠時間」の相関係数を求めると、r ＝ 0.03 でした。通学時間が長いと睡眠時間が短くなると予想していたのに、外れました。
+      **r ＝ 0.03 から言えることはどれですか。**
+    hint: 0に近い相関係数の意味（シナリオ⑧のカレールウとじゃがいも）
+    explanation: |
+      相関係数が0に近いときは、2つの量のあいだに直線的な関係がほとんど見られないということです。予想が外れることもあるので、データで確かめることが大切です。
+    options:
+      - id: a
+        text: 通学時間と睡眠時間には、ほとんど相関がない
+        isCorrect: true
+        explanation: 0に近いので、直線的な関係はほとんど見られません。
+      - id: b
+        text: 通学時間が長いほど、睡眠時間が長い強い相関がある
+        isCorrect: false
+        explanation: 強い正の相関なら、1に近い値になります。
+      - id: c
+        text: 通学時間が長いほど、睡眠時間が短い強い相関がある
+        isCorrect: false
+        explanation: 強い負の相関なら、−1に近い値になります。
+      - id: d
+        text: 計算をまちがえたので、相関係数は使えない
+        isCorrect: false
+        explanation: 予想と違う結果でも、計算のまちがいとは限りません。
+    difficulty: medium
+    points: 10
+
+  - id: q5
+    type: single-choice
+    title: アイスと熱中症
+    description: |
+      ある町の夏の毎日のデータで、「アイスクリームの売上」と「熱中症で運ばれた人数」の相関係数を求めると、r ＝ 0.80 でした。
+      **このデータについて、いちばん適切な考え方はどれですか。**
+    hint: 両方とも多くなるのは、どんな日かな（シナリオ⑨）
+    explanation: |
+      気温が高い日は、アイスもよく売れ、熱中症も多くなります。気温のように、2つの量の両方に関係して見かけの相関を生み出す変数を、第3の変数（交絡因子）といいます。
+    options:
+      - id: a
+        text: 気温が高い日は両方とも多くなるので、アイスが熱中症の原因とは限らない
+        isCorrect: true
+        explanation: 気温が、2つの量の両方に関係しています。
+      - id: b
+        text: アイスを食べると熱中症になるので、アイスの販売をやめるべき
+        isCorrect: false
+        explanation: 相関があっても、原因と結果とは限りません。
+      - id: c
+        text: 熱中症になった人が、アイスをたくさん買っている
+        isCorrect: false
+        explanation: 毎日の合計のデータからは、同じ人が両方にあてはまるかどうかはわかりません。
+      - id: d
+        text: r＝0.80 は弱い相関なので、何も考えなくてよい
+        isCorrect: false
+        explanation: 0.80 は強い正の相関です。
+    difficulty: medium
+    points: 10
+
+  - id: q6
+    type: single-choice
+    title: 見かけの相関を生む変数
+    description: |
+      アイスと熱中症の例の「気温」のように、2つの変数の両方に関係して、見かけの相関を生み出す変数があります。
+      **このような変数を何といいますか。**
+    hint: 3つめの変数
+    explanation: |
+      第3の変数（交絡因子）といいます。相関を見つけたら、両方に関係している第3の変数がないかを考えましょう。
+    options:
+      - id: a
+        text: 第3の変数（交絡因子）
+        isCorrect: true
+        explanation: 相関の正体が、第3の変数のことがあります。
+      - id: b
+        text: 外れ値
+        isCorrect: false
+        explanation: 外れ値は、ほかのデータから大きく離れた値です。
+      - id: c
+        text: 相関係数
+        isCorrect: false
+        explanation: 相関係数は、相関の強さを表す値です。
+      - id: d
+        text: 四分位数
+        isCorrect: false
+        explanation: 四分位数は、データを4つに分ける値です。
+    difficulty: easy
+    points: 10
+
+  - id: q7
+    type: single-choice
+    title: 第3の変数の影響をそろえる
+    description: |
+      気温の影響をそろえるため、最高気温が同じくらいの日どうしでくらべると、アイスの売上と熱中症で運ばれた人数の相関は、ほとんどなくなりました。
+      **ここから言えることはどれですか。**
+    hint: 気温をそろえたら、相関はどうなったかな（シナリオ⑨の食費1万円あたり）
+    explanation: |
+      第3の変数（気温）をそろえると相関がほとんどなくなったので、アイスの売上と熱中症のあいだに直接の関係があるとは言えません。相関が見かけのものかどうかは、第3の変数をそろえて確かめられます。
+    options:
+      - id: a
+        text: アイスの売上と熱中症のあいだに、直接の関係があるとは言えない
+        isCorrect: true
+        explanation: 相関の正体は、気温だったと考えられます。
+      - id: b
+        text: アイスの売上が、熱中症の原因であることが確かめられた
+        isCorrect: false
+        explanation: 気温をそろえると、相関がほとんどなくなりました。
+      - id: c
+        text: 気温をそろえるのはまちがいで、元の r＝0.80 だけを信じるべき
+        isCorrect: false
+        explanation: 第3の変数をそろえて確かめるのは、大切な考え方です。
+      - id: d
+        text: 相関はすべて見せかけなので、相関係数は信じてはいけない
+        isCorrect: false
+        explanation: 第3の変数をそろえても相関が残ることもあります（シナリオ⑨のカップ麺と炭酸飲料）。
+    difficulty: medium
+    points: 10
+
+  - id: q8
+    type: single-choice
+    title: 市ごとの平均から個人のことは言える？
+    description: |
+      47の県庁所在市ごとに「1世帯あたりのカップ麺の年間支出」と「炭酸飲料の年間支出」を調べると、正の相関がありました（r ＝ 0.71）。
+      **このデータから言えることはどれですか。**
+    hint: 点の1つ1つは、人ではなく市（の平均）（シナリオ⑧）
+    explanation: |
+      このデータの点は、市ごとの1世帯あたりの平均です。市どうしの傾向は言えますが、ある人がカップ麺を多く買うと炭酸飲料も多く買う、という個人の行動まではわかりません。
+    options:
+      - id: a
+        text: カップ麺の支出が多い市ほど、炭酸飲料の支出も多い傾向がある
+        isCorrect: true
+        explanation: 市ごとのデータなので、市どうしの傾向として書けています。
+      - id: b
+        text: カップ麺をよく食べる人は、炭酸飲料もよく飲む
+        isCorrect: false
+        explanation: 市ごとの平均のデータなので、個人の行動はわかりません。
+      - id: c
+        text: カップ麺を食べると、炭酸飲料が飲みたくなる
+        isCorrect: false
+        explanation: 相関からは、原因と結果はわかりません。
+      - id: d
+        text: カップ麺と炭酸飲料の支出には、関係がない
+        isCorrect: false
+        explanation: r＝0.71 なので、正の相関があります。
+    difficulty: hard
+    points: 10

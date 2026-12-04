@@ -1,0 +1,279 @@
+id: winter-da-4
+title: 冬休み課題（情報Ⅱ）④散らばりと偏差値
+description: 小テストの点数から偏差・分散・標準偏差を求め、偏差値で科目の違うテストの成績を比べる
+icon: 📏
+difficulty: medium
+estimatedTime: 20
+category: 冬休み課題（情報Ⅱ）
+keepOrder: true
+timeOnCertificate: true
+tags:
+  - データの分析
+  - 分散
+  - 標準偏差
+  - 偏差値
+questions:
+  - id: q1
+    type: single-choice
+    title: 平均値が同じ2つの班
+    description: |
+      あなたは学習委員です。20点満点の小テストの結果を、2つの班で比べます。
+      ・1班　6, 7, 8, 9, 10（点）
+      ・2班　2, 5, 8, 11, 14（点）
+      どちらの班も、平均値は8点です。
+      **正しいのはどれですか。**
+    hint: 点が平均値から遠くまで広がっているのはどっちかな（シナリオ④）
+    explanation: |
+      平均値が同じでも、2班のほうが平均値から遠い点数の人がいて、散らばりが大きくなっています。代表値だけでは、データの特徴はわかりません。
+    options:
+      - id: a
+        text: 平均値は同じだが、2班のほうが点数の散らばりが大きい
+        isCorrect: true
+        explanation: 2班は2点から14点まで広がっています。
+      - id: b
+        text: 平均値が同じなので、2つの班の点数の様子は同じ
+        isCorrect: false
+        explanation: 散らばりの大きさが違います。
+      - id: c
+        text: 1班のほうが点数の散らばりが大きい
+        isCorrect: false
+        explanation: 1班は6点から10点で、2班より散らばりが小さくなっています。
+      - id: d
+        text: 2班のほうが平均値が高い
+        isCorrect: false
+        explanation: どちらも合計40点を5人で割って、平均値は8点です。
+    difficulty: easy
+    points: 10
+
+  - id: q2
+    type: single-choice
+    title: 偏差を求めよう
+    description: |
+      一人ひとりの「点数−平均値」を偏差といいます。
+      **2班で14点の人の偏差はどれですか。**
+    hint: 点数から平均値（8点）を引こう
+    explanation: |
+      14−8＝＋6点です。偏差は、平均値より高ければプラス、低ければマイナスになります。
+    options:
+      - id: a
+        text: ＋6点
+        isCorrect: true
+        explanation: 14−8＝6で、平均値より6点高いので＋6点です。
+      - id: b
+        text: −6点
+        isCorrect: false
+        explanation: 平均値より高いので、偏差はプラスです。
+      - id: c
+        text: ＋14点
+        isCorrect: false
+        explanation: 点数そのものではなく、平均値との差を求めます。
+      - id: d
+        text: ＋12点
+        isCorrect: false
+        explanation: 14から引くのは、最低点の2点ではなく平均値の8点です。
+    difficulty: easy
+    points: 10
+
+  - id: q3
+    type: single-choice
+    title: 偏差を2乗するのはなぜ？
+    description: |
+      2班の偏差は −6, −3, 0, ＋3, ＋6 です。散らばりの大きさを1つの数で表すために、偏差を2乗してから平均します。
+      **偏差をそのまま足して平均しないのは、なぜですか。**
+    hint: −6, −3, 0, ＋3, ＋6 を全部足すと？
+    explanation: |
+      偏差を全部足すと、プラスとマイナスが打ち消し合って必ず0になります。そこで偏差を2乗してから平均します。これが分散です。
+    options:
+      - id: a
+        text: 偏差を全部足すと、プラスとマイナスが打ち消し合って必ず0になるから
+        isCorrect: true
+        explanation: どんなデータでも、偏差の合計は0になります。
+      - id: b
+        text: 2乗すると、計算がかんたんになるから
+        isCorrect: false
+        explanation: 計算がかんたんになるからではありません。
+      - id: c
+        text: 2乗すると、平均値が大きくなるから
+        isCorrect: false
+        explanation: 偏差を2乗しても、平均値は変わりません。
+      - id: d
+        text: 偏差は、いつもマイナスの値になるから
+        isCorrect: false
+        explanation: 平均値より高い人の偏差はプラスになります。
+    difficulty: medium
+    points: 10
+
+  - id: q4
+    type: single-choice
+    title: 1班の分散
+    description: |
+      1班（6, 7, 8, 9, 10点）の偏差は −2, −1, 0, ＋1, ＋2 です。これを2乗すると 4, 1, 0, 1, 4 になります。
+      **1班の分散はどれですか。**
+    hint: 2乗した5つの値を足して、5で割ろう
+    explanation: |
+      （4＋1＋0＋1＋4）÷5＝2 です。分散は、偏差の2乗の平均です。
+    options:
+      - id: a
+        text: 2
+        isCorrect: true
+        explanation: 10÷5＝2です。
+      - id: b
+        text: 10
+        isCorrect: false
+        explanation: 10は2乗した値の合計です。人数（5人）で割りましょう。
+      - id: c
+        text: 0
+        isCorrect: false
+        explanation: 0になるのは、2乗する前の偏差の合計です。
+      - id: d
+        text: 8
+        isCorrect: false
+        explanation: 8は平均値です。
+    difficulty: medium
+    points: 10
+
+  - id: q5
+    type: single-choice
+    title: 2班の標準偏差
+    description: |
+      2班の偏差を2乗すると 36, 9, 0, 9, 36 で、分散は 90÷5＝18 です。分散の平方根（√）をとったものが標準偏差です。
+      **2班の標準偏差はどれですか。**
+    hint: 4を2乗すると16、5を2乗すると25（シナリオ④）
+    explanation: |
+      √18 は約4.24です。4.24を2乗すると、およそ18になります。1班の標準偏差は √2 で約1.41点なので、2班の散らばりは1班の3倍です。
+    options:
+      - id: a
+        text: 約4.24点
+        isCorrect: true
+        explanation: 4.24×4.24 はおよそ18です。
+      - id: b
+        text: 18点
+        isCorrect: false
+        explanation: 18は分散です。平方根をとりましょう。
+      - id: c
+        text: 9点
+        isCorrect: false
+        explanation: 18を2で割るのではなく、平方根（√）をとります。
+      - id: d
+        text: 約1.41点
+        isCorrect: false
+        explanation: 約1.41点は1班の標準偏差（√2）です。
+    difficulty: medium
+    points: 10
+
+  - id: q6
+    type: single-choice
+    title: 分散ではなく標準偏差を使う理由
+    description: |
+      分散の単位は「点²」、標準偏差の単位は「点」です。
+      **散らばりの大きさを伝えるときに、分散より標準偏差がよく使われるのはなぜですか。**
+    hint: 2乗した値の単位を、元にもどすには？
+    explanation: |
+      分散は偏差を2乗しているので、単位も2乗（点²）になり、読み取りにくい値です。平方根をとった標準偏差は、元のデータと同じ単位（点）にもどるので、「平均値からだいたい何点くらい散らばっているか」として読み取れます。
+    options:
+      - id: a
+        text: 元のデータと同じ単位（点）にもどり、読み取りやすいから
+        isCorrect: true
+        explanation: 標準偏差は、点数と同じ物差しで散らばりを表します。
+      - id: b
+        text: 標準偏差のほうが、いつも分散より大きな値になるから
+        isCorrect: false
+        explanation: 分散が1より小さいときは、標準偏差のほうが大きくなりますが、それが理由ではありません。
+      - id: c
+        text: 分散は、マイナスの値になることがあるから
+        isCorrect: false
+        explanation: 分散は2乗の平均なので、マイナスにはなりません。
+      - id: d
+        text: 標準偏差は、平均値と同じ値になるから
+        isCorrect: false
+        explanation: 標準偏差と平均値は、別の値です。
+    difficulty: medium
+    points: 10
+
+  - id: q7
+    type: single-choice
+    title: 英語の偏差値
+    description: |
+      学年の実力テストの結果が返ってきました。あなたの英語の点数は71点です。英語の平均値は55点、標準偏差は8点でした。
+      偏差値＝50＋10×（点数−平均値）÷標準偏差
+      **あなたの英語の偏差値はどれですか。**
+    hint: 平均値より標準偏差の何個分高いかを先に求めよう（シナリオ⑤）
+    explanation: |
+      71−55＝16点高く、16÷8＝2 なので、標準偏差の2個分高い点数です。偏差値は 50＋10×2＝70 です。
+    options:
+      - id: a
+        text: 70
+        isCorrect: true
+        explanation: 標準偏差2個分高いので、50＋20＝70です。
+      - id: b
+        text: 66
+        isCorrect: false
+        explanation: 16点をそのまま足すのではなく、標準偏差で割ってから10倍します。
+      - id: c
+        text: 71
+        isCorrect: false
+        explanation: 点数と偏差値は別の値です。
+      - id: d
+        text: 52
+        isCorrect: false
+        explanation: 平均値との差（16点）を、標準偏差（8点）で割りましょう。
+    difficulty: medium
+    points: 10
+
+  - id: q8
+    type: single-choice
+    title: 情報の偏差値と比べる
+    description: |
+      情報の点数は74点でした。情報の平均値は62点、標準偏差は12点です。英語は71点で、偏差値は70でした。
+      **正しいのはどれですか。**
+    hint: 情報の偏差値も求めてから比べよう
+    explanation: |
+      情報は 74−62＝12点高く、12÷12＝1 なので標準偏差1個分、偏差値は60です。点数は情報のほうが高くても、学年の中での位置は英語（偏差値70）のほうが上です。
+    options:
+      - id: a
+        text: 情報の偏差値は60で、学年の中で比べると英語のほうがよくできた
+        isCorrect: true
+        explanation: 偏差値70の英語のほうが、平均値から標準偏差の何個分も上にいます。
+      - id: b
+        text: 点数が高い情報のほうが、学年の中で比べてもよくできた
+        isCorrect: false
+        explanation: 平均値も散らばりも違うので、点数だけでは比べられません。
+      - id: c
+        text: 情報の偏差値は74で、情報のほうがよくできた
+        isCorrect: false
+        explanation: 点数と偏差値は別の値です。
+      - id: d
+        text: 科目が違うので、どんな方法でも比べることはできない
+        isCorrect: false
+        explanation: 偏差値に直すと、科目の違うテストの成績も比べられます。
+    difficulty: medium
+    points: 10
+
+  - id: q9
+    type: single-choice
+    title: 偏差値50の意味
+    description: |
+      友だちが「数学の偏差値がちょうど50だった」と言っています。
+      **偏差値50について、正しいのはどれですか。**
+    hint: 標準偏差の何個分高いと、偏差値50になるかな
+    explanation: |
+      偏差値50は、点数が平均値とちょうど同じ（標準偏差の0個分）という意味です。点数が50点だったとか、満点の半分だったという意味ではありません。
+    options:
+      - id: a
+        text: 数学の点数が、平均値とちょうど同じだった
+        isCorrect: true
+        explanation: 平均値と同じ点数なら、どの科目でも偏差値50です。
+      - id: b
+        text: 数学の点数が50点だった
+        isCorrect: false
+        explanation: 偏差値50になる点数は、平均値によって変わります。
+      - id: c
+        text: 数学で満点の半分をとった
+        isCorrect: false
+        explanation: 偏差値は満点ではなく、平均値と標準偏差をもとにしています。
+      - id: d
+        text: 学年でちょうど50番目だった
+        isCorrect: false
+        explanation: 偏差値は順位ではありません。
+    difficulty: easy
+    points: 10

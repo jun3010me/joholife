@@ -1,0 +1,278 @@
+id: winter-da-6
+title: 冬休み課題（情報Ⅱ）⑥回帰と検定
+description: 回帰直線で予測するときの注意と、2つのクラスの平均値の差が偶然かどうかを確かめる
+icon: 🎲
+difficulty: hard
+estimatedTime: 25
+category: 冬休み課題（情報Ⅱ）
+keepOrder: true
+timeOnCertificate: true
+tags:
+  - データの分析
+  - 回帰直線
+  - 最小二乗法
+  - t検定
+  - p値
+questions:
+  - id: q1
+    type: single-choice
+    title: 回帰直線の引き方
+    description: |
+      あなたは購買部の係です。校内の自動販売機について、ある年の4月〜10月の毎日の「最高気温（℃）」と「冷たい飲み物の販売本数」で散布図をかき、点の集まりに合う直線（回帰直線）を引きます。
+      **回帰直線は、どのようにして決めますか。**
+    hint: 点と線のずれを2乗して合計する（シナリオ⑩）
+    explanation: |
+      点と直線のずれを2乗して合計し、その合計がいちばん小さくなるように直線を決めます。この方法を最小二乗法といいます。
+    options:
+      - id: a
+        text: 点と直線のずれの2乗の合計が、いちばん小さくなるように決める（最小二乗法）
+        isCorrect: true
+        explanation: ずれの2乗の合計が最小になる直線が、回帰直線です。
+      - id: b
+        text: いちばん左の点といちばん右の点を結ぶ
+        isCorrect: false
+        explanation: 2つの点だけでは、ほかの点に合うとは限りません。
+      - id: c
+        text: できるだけ多くの点の上を通るように決める
+        isCorrect: false
+        explanation: 点の上を通る数ではなく、ずれの大きさで決めます。
+      - id: d
+        text: 原点（0,0）を必ず通るように決める
+        isCorrect: false
+        explanation: 回帰直線は、原点を通るとは限りません。
+    difficulty: medium
+    points: 10
+
+  - id: q2
+    type: single-choice
+    title: 傾きの意味
+    description: |
+      回帰直線の式は、次のようになりました。
+      **販売本数 ＝ 4.2 × 最高気温 ＋ 15**
+      **傾き 4.2 の意味として、正しいのはどれですか。**
+    hint: 最高気温が1℃上がると、販売本数はどう変わるかな
+    explanation: |
+      傾きは、横軸（最高気温）が1増えると、縦軸（販売本数）がどれだけ増えるかを表します。最高気温が1℃高い日は、販売本数が約4.2本多い傾向があります。
+    options:
+      - id: a
+        text: 最高気温が1℃高い日は、販売本数が約4.2本多い傾向がある
+        isCorrect: true
+        explanation: 傾きは、横軸が1増えたときの縦軸の増え方です。
+      - id: b
+        text: 1日に必ず4.2本売れる
+        isCorrect: false
+        explanation: 4.2は、1日の販売本数そのものではありません。
+      - id: c
+        text: 最高気温が4.2℃のとき、販売本数は0本になる
+        isCorrect: false
+        explanation: 式に 4.2 を入れても0本にはなりません。傾きの意味を考えましょう。
+      - id: d
+        text: 販売本数が1本増えると、最高気温が4.2℃上がる
+        isCorrect: false
+        explanation: 販売本数が気温を上げるわけではありません。向きが逆です。
+    difficulty: medium
+    points: 10
+
+  - id: q3
+    type: single-choice
+    title: 回帰直線で予測しよう
+    description: |
+      **販売本数 ＝ 4.2 × 最高気温 ＋ 15**
+      明日の最高気温は25℃の予報です。
+      **回帰直線で予測すると、明日の販売本数は約何本ですか。**
+    hint: 式の最高気温に25を入れよう
+    explanation: |
+      4.2×25＋15＝105＋15＝120本です。
+    options:
+      - id: a
+        text: 約120本
+        isCorrect: true
+        explanation: 4.2×25＝105、105＋15＝120です。
+      - id: b
+        text: 約105本
+        isCorrect: false
+        explanation: 最後に15を足すのを忘れています。
+      - id: c
+        text: 約44本
+        isCorrect: false
+        explanation: 4.2と25を足すのではなく、かけます。
+      - id: d
+        text: 約25本
+        isCorrect: false
+        explanation: 気温をそのまま本数にするのではなく、式に入れて計算します。
+    difficulty: easy
+    points: 10
+
+  - id: q4
+    type: single-choice
+    title: データの範囲の外の予測
+    description: |
+      散布図のデータは、最高気温が12℃〜33℃の日だけでした。冬休み明けの1月、最高気温が −5℃ の日の販売本数を式で求めると、4.2×(−5)＋15＝ −6本 になりました。
+      **この結果について、正しい考え方はどれですか。**
+    hint: データのある範囲の外では、この直線が当てはまるかわからない（シナリオ⑩）
+    explanation: |
+      回帰直線は、データのある範囲（12℃〜33℃）の点に合わせて引いたものです。範囲から遠く離れたところでは、直線が当てはまるかわからないので、予測は当てになりません。販売本数がマイナスになるのも、そのためです。
+    options:
+      - id: a
+        text: データの範囲（12℃〜33℃）から外れているので、この予測は当てにならない
+        isCorrect: true
+        explanation: 範囲の外では、直線が当てはまるかわかりません。
+      - id: b
+        text: 式で求めた答えなので、−6本で正しい
+        isCorrect: false
+        explanation: 販売本数がマイナスになることはありません。
+      - id: c
+        text: マイナスはおかしいので、0本と予測すれば正確
+        isCorrect: false
+        explanation: 0本に直しても、範囲の外の予測が当てにならないことは変わりません。
+      - id: d
+        text: 寒い日は売れないので、回帰直線はまったく役に立たない
+        isCorrect: false
+        explanation: データのある範囲の中なら、予測に使えます。
+    difficulty: medium
+    points: 10
+
+  - id: q5
+    type: single-choice
+    title: 予測と原因
+    description: |
+      購買部の会議で「気温と販売本数に関係があるなら、販売本数を増やせば気温も上がるはずだ」という意見が出ました。
+      **この意見について、正しい考え方はどれですか。**
+    hint: 予測に使えることと、原因と結果は別（シナリオ⑩）
+    explanation: |
+      回帰直線は「最高気温から販売本数を予測する」ことに使えますが、どちらが原因でどちらが結果かは、データだけでは決まりません。この例では、気温が販売本数に影響していると考えるのが自然で、逆は成り立ちません。
+    options:
+      - id: a
+        text: 予測に使えても、原因と結果の向きまではデータだけでは決まらない。この意見は向きが逆
+        isCorrect: true
+        explanation: 回帰直線は、原因と結果を示すものではありません。
+      - id: b
+        text: 傾きがプラスなので、販売本数を増やすと気温も上がる
+        isCorrect: false
+        explanation: 傾きがプラスでも、原因と結果を表しているわけではありません。
+      - id: c
+        text: 回帰直線の式を逆にすれば、気温を変えられる
+        isCorrect: false
+        explanation: 式を変えても、実際の気温は変わりません。
+      - id: d
+        text: 相関があるときは、必ず両方が原因にも結果にもなる
+        isCorrect: false
+        explanation: 相関があっても、原因と結果の関係があるとは限りません。
+    difficulty: medium
+    points: 10
+
+  - id: q6
+    type: single-choice
+    title: 2つのクラスの平均値の差
+    description: |
+      学年の小テスト（100点満点）で、A組（40人）の平均値は68.2点、B組（40人）の平均値は61.5点でした。差は6.7点です。この差が偶然かどうかを確かめるために t検定をすると、**p値は0.03** でした。p値が5％（0.05）より小さいかどうかを目安にします。
+      **正しい結論はどれですか。**
+    hint: 0.03 と 0.05 をくらべよう（シナリオ⑫）
+    explanation: |
+      p値（0.03＝3％）が目安の5％より小さいので、この差は偶然とは考えにくく、「A組とB組の平均値には差がある」と言えます。
+    options:
+      - id: a
+        text: p値が5％より小さいので、2つのクラスの平均値には差があると言える
+        isCorrect: true
+        explanation: 偶然だけでこれほどの差が出ることは、めったにないと考えられます。
+      - id: b
+        text: p値が5％より小さいので、差があるとは言えない
+        isCorrect: false
+        explanation: p値が小さいほど、偶然とは考えにくくなります。
+      - id: c
+        text: A組の全員が、B組の全員より点数が高い
+        isCorrect: false
+        explanation: 検定でわかるのは平均値の差についてで、一人ひとりの点数ではありません。
+      - id: d
+        text: 6.7点の差は、t検定をしなくても必ず意味のある差である
+        isCorrect: false
+        explanation: 同じくらいの差でも、偶然かもしれないことがあります。だから検定で確かめます。
+    difficulty: hard
+    points: 10
+
+  - id: q7
+    type: single-choice
+    title: 差があるとは言えないとき
+    description: |
+      C組（40人）とD組（40人）の平均値の差は5.0点でした。t検定をすると、**p値は0.21** でした。
+      **正しい結論はどれですか。**
+    hint: 0.21 は 5％（0.05）より大きい？小さい？
+    explanation: |
+      p値（21％）が5％より大きいので、この差は偶然でも出ることがあり、「差があるとは言えない」となります。ただし、これは「差がない」と証明されたわけではありません。
+    options:
+      - id: a
+        text: 差があるとは言えないが、差がないと証明されたわけでもない
+        isCorrect: true
+        explanation: 差があるとは言えない は、差がない とは違います。
+      - id: b
+        text: 2つのクラスの平均値は、まったく同じだと証明された
+        isCorrect: false
+        explanation: 平均値には5点の差があります。差がないことが証明されたわけではありません。
+      - id: c
+        text: 5点も違うので、差があると言える
+        isCorrect: false
+        explanation: p値が5％より大きいので、偶然でも出る程度の差です。
+      - id: d
+        text: p値が大きいので、テストの採点がまちがっている
+        isCorrect: false
+        explanation: p値が大きいことは、採点のまちがいを表すものではありません。
+    difficulty: hard
+    points: 10
+
+  - id: q8
+    type: single-choice
+    title: p値の意味
+    description: |
+      シナリオ⑫では、2つのクラスの生徒をくじで2組に分け直す体験をしました。くじで分けても、平均値にはたまたまの差が出ました。
+      **p値の意味として、いちばん近いのはどれですか。**
+    hint: くじで分けたときに、たまたま出る差を思い出そう
+    explanation: |
+      p値は、本当は差がない（くじで分けたのと同じ）としたときに、偶然だけで、実際と同じかそれ以上の差が出る確率です。p値が小さいほど、偶然だけでは説明しにくい差だと考えます。
+    options:
+      - id: a
+        text: 本当は差がないとしたとき、偶然だけで実際と同じかそれ以上の差が出る確率
+        isCorrect: true
+        explanation: 小さいほど、偶然とは考えにくい差です。
+      - id: b
+        text: A組がB組より点数が高い確率
+        isCorrect: false
+        explanation: p値は、どちらが高いかの確率ではありません。
+      - id: c
+        text: テストの問題が正しく作られている確率
+        isCorrect: false
+        explanation: p値は、問題の正しさとは関係ありません。
+      - id: d
+        text: 2つのクラスの平均値の差を、100で割った値
+        isCorrect: false
+        explanation: p値は、差をそのまま割った値ではありません。
+    difficulty: hard
+    points: 10
+
+  - id: q9
+    type: single-choice
+    title: 5％という目安
+    description: |
+      p値が5％より小さいかどうかで判断しました。
+      **この5％について、正しいのはどれですか。**
+    hint: 法律で決まっているわけではない
+    explanation: |
+      5％は、よく使われる目安で、絶対の決まりではありません。分野や目的によって、1％などのもっと厳しい目安を使うこともあります。
+    options:
+      - id: a
+        text: よく使われる目安で、絶対の決まりではない
+        isCorrect: true
+        explanation: 目的によって、もっと厳しい目安を使うこともあります。
+      - id: b
+        text: 法律で決められていて、必ず5％を使わなければならない
+        isCorrect: false
+        explanation: 法律で決まっているものではありません。
+      - id: c
+        text: p値は必ず5％になるように計算される
+        isCorrect: false
+        explanation: p値はデータによって変わります。
+      - id: d
+        text: 5％より小さければ、まちがいの可能性は0％である
+        isCorrect: false
+        explanation: 5％より小さくても、偶然である可能性が0になるわけではありません。
+    difficulty: medium
+    points: 10

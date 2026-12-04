@@ -223,6 +223,48 @@ questionSets:
   difficulty: medium
   estimatedTime: 20
   category: 冬休み課題
+- id: winter-da-1
+  title: 冬休み課題（情報Ⅱ）①データの種類と尺度
+  description: 生徒会の全校アンケートを集計する係になって、データの種類と4つの尺度にあった計算を選ぶ
+  icon: 🏷️
+  difficulty: easy
+  estimatedTime: 15
+  category: 冬休み課題（情報Ⅱ）
+- id: winter-da-2
+  title: 冬休み課題（情報Ⅱ）②伝わるグラフを選ぶ
+  description: 生徒会だよりに載せるグラフを選び、見る人をまちがえさせるグラフを見抜く
+  icon: 📊
+  difficulty: easy
+  estimatedTime: 15
+  category: 冬休み課題（情報Ⅱ）
+- id: winter-da-3
+  title: 冬休み課題（情報Ⅱ）③箱ひげ図と外れ値
+  description: 図書委員会の読書冊数の調査で、四分位数と箱ひげ図、外れ値と代表値の関係を確かめる
+  icon: 📦
+  difficulty: medium
+  estimatedTime: 20
+  category: 冬休み課題（情報Ⅱ）
+- id: winter-da-4
+  title: 冬休み課題（情報Ⅱ）④散らばりと偏差値
+  description: 小テストの点数から偏差・分散・標準偏差を求め、偏差値で科目の違うテストの成績を比べる
+  icon: 📏
+  difficulty: medium
+  estimatedTime: 20
+  category: 冬休み課題（情報Ⅱ）
+- id: winter-da-5
+  title: 冬休み課題（情報Ⅱ）⑤相関と第3の変数
+  description: 散布図と相関係数を読み取り、相関があっても直接の関係があるとは限らないことを確かめる
+  icon: 📈
+  difficulty: medium
+  estimatedTime: 20
+  category: 冬休み課題（情報Ⅱ）
+- id: winter-da-6
+  title: 冬休み課題（情報Ⅱ）⑥回帰と検定
+  description: 回帰直線で予測するときの注意と、2つのクラスの平均値の差が偶然かどうかを確かめる
+  icon: 🎲
+  difficulty: hard
+  estimatedTime: 25
+  category: 冬休み課題（情報Ⅱ）
 - id: data-analysis-1
   title: データ分析課題①量的データと質的データ
   description: アンケートの列を仕分けて、量的データと質的データの扱い方の違いを確かめる
