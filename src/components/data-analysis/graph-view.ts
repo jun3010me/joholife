@@ -23,6 +23,8 @@ export interface PickState {
   correct: (id: string) => boolean;
   /** 立体の円グラフの傾き（0：真上から＝ふつうの円グラフ、1：いちばん傾ける） */
   tilt: number;
+  /** ⑫t検定：いまのページで引いたくじの差（キーは「C組×F組」の形） */
+  draws?: (key: string) => number[];
 }
 
 export function drawGraphLesson(view: LessonView, ds: Dataset, W: number, H: number, st: PickState): string {

@@ -8,6 +8,7 @@ import { drawGraphLesson, type PickState } from './graph-view.ts';
 import { drawThirdLesson } from './third-view.ts';
 import { drawRegLesson } from './reg-view.ts';
 import { drawScaleLesson } from './scale-view.ts';
+import { drawTtestLesson } from './ttest-view.ts';
 
 const esc = (s: unknown) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -61,6 +62,11 @@ export function drawLesson(view: LessonView, ds: Dataset, W: number, H: number, 
     case 'ordinal': case 'ruler':
       return drawScaleLesson(view, ds, W, H, (id) => !!pick?.correct(id));
     case 'scales': return '';
+    // ⑫t検定
+    case 'tgroups': case 'pvalues':
+      return drawTtestLesson(view, ds, W, H, []);
+    case 'shuffle':
+      return drawTtestLesson(view, ds, W, H, pick?.draws?.(`${view.a}×${view.b}`) ?? []);
   }
 }
 
