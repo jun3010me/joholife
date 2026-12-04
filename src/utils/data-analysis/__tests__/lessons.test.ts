@@ -128,8 +128,8 @@ test('①③④：保存→読込で続きから。問題を書き換えたフ�
   assert.match(validateSubmission(forged2, 'deviation-score').message, /正解していない問題/);
 });
 
-test('問題演習の課題は①〜⑪の11個。番号・シナリオ・一覧（index.yaml と categoryConfig）がそろっている', () => {
-  assert.deepEqual(DATA_ANALYSIS_TASKS.map((t) => t.id), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => `data-analysis-${i}`));
+test('問題演習の課題は①〜⑫の12個。番号・シナリオ・一覧（index.yaml と categoryConfig）がそろっている', () => {
+  assert.deepEqual(DATA_ANALYSIS_TASKS.map((t) => t.id), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((i) => `data-analysis-${i}`));
   const yaml = readFileSync(root('public/questions/index.yaml'), 'utf-8');
   const page = readFileSync(root('src/pages/quiz/index.astro'), 'utf-8');
   DATA_ANALYSIS_TASKS.forEach((t, i) => {

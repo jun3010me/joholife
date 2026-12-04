@@ -5,11 +5,12 @@ import {
   binWidthOptions, compareMeanMedian, describe as describeStats, formatP, histogram, judgeCorrelation, modalBins, niceTicks, stars,
   QUARTILE_METHODS, type Bin, type CenterComparison, type QuartileMethod,
 } from '../../utils/data-analysis/stats.ts';
-import { BLANK, SAMPLES, SCENARIO_LIST, canFinishSentence, describeTemplate, groupTemplate, sentenceTemplate, type Kind, type QuizQuestion, type Sample } from '../../utils/data-analysis/scenarios.ts';
+import { BLANK, SAMPLES, SCENARIO_LIST, canFinishSentence, describeTemplate, groupTemplate, sentenceTemplate, type Kind, type LessonPart, type QuizQuestion, type Sample } from '../../utils/data-analysis/scenarios.ts';
 import { AnalysisSession, BUILD_LABEL, type BuildPart, type GroupStat, type Prediction } from '../../utils/data-analysis/session.ts';
 import { Autosave, getStorage } from '../../utils/data-analysis/autosave.ts';
 import { drawLesson, lessonTable } from './lesson-view.ts';
 import { scalesTable } from './scale-view.ts';
+import { groupValues, shuffleDiffs } from '../../utils/data-analysis/ttest-data.ts';
 
 const esc = (s: unknown) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -63,6 +64,8 @@ export function mountDataAnalysis(): void {
     reviewing: false,
     /** ②立体の円グラフの傾き（0：真上から、1：いちばん傾ける） */
     tilt: 1,
+    /** ⑫t検定：いまのページで引いたくじの差（キーは「C組×F組」）。保存はしない */
+    draws: {} as Record<string, number[]>,
   };
   const sampleList = Object.values(SAMPLES);
   const sampleByFile = (name: string | null) => sampleList.find((x) => x.fileName === name);
@@ -174,6 +177,17 @@ export function mountDataAnalysis(): void {
       if (view?.type === 'pick' && view.q === q && $('da-fig').getBoundingClientRect().top < 60) {
         $('da-fig').scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
+      return;
+    }
+    // ⑫t検定：くじで分け直す（n 回）。0 はやり直し
+    const sh = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-shuffle]');
+    if (sh) {
+      const view = session.lessonDef?.parts[shownPart()]?.view;
+      if (view?.type !== 'shuffle' || !session.dataset) return;
+      const key = `${view.a}×${view.b}`, n = Number(sh.dataset.shuffle);
+      const a = groupValues(session.dataset, view.col, view.group, view.a), b = groupValues(session.dataset, view.col, view.group, view.b);
+      ui.draws[key] = n ? [...(ui.draws[key] ?? []), ...shuffleDiffs(a, b, n)] : [];
+      render();
       return;
     }
     if ((e.target as HTMLElement).closest('[data-advance]')) {
@@ -564,6 +578,22 @@ export function mountDataAnalysis(): void {
     }).join('');
   }
 
+  /** ⑫t検定：くじを引くボタン（くじの図の手順だけ） */
+  function shuffleHtml(p: LessonPart): string {
+    if (p.view.type !== 'shuffle') return '';
+    const n = ui.draws[`${p.view.a}×${p.view.b}`]?.length ?? 0;
+    return `<div class="da-row" style="margin-bottom:8px"><button class="da-btn da-btn-primary" type="button" data-shuffle="1">くじを1回引く</button>` +
+      `<button class="da-btn da-btn-primary" type="button" data-shuffle="100">100回引く</button>` +
+      `<button class="da-btn" type="button" data-shuffle="0" ${n ? '' : 'disabled'}>やり直す</button></div>` +
+      (shuffleWaiting(p) ? `<p class="da-note">いま${n}回。合わせて${p.view.min}回以上引くと、問題が出ます。</p>` : '');
+  }
+  /** くじの回数が足りず、まだ問題を出さない（もう答えた問題がある＝続きから開いたときは出す） */
+  function shuffleWaiting(p: LessonPart): boolean {
+    if (p.view.type !== 'shuffle') return false;
+    if (p.questions.some((q) => session.quiz[q.id])) return false;
+    return (ui.draws[`${p.view.a}×${p.view.b}`]?.length ?? 0) < p.view.min;
+  }
+
   /** いま画面に出している問題 */
   function currentQuestions(): QuizQuestion[] {
     const s = session.scenarioDef;
@@ -612,7 +642,8 @@ export function mountDataAnalysis(): void {
         (p.view.type === 'table' && session.dataset ? `<div class="da-scroll" style="margin-bottom:12px">${lessonTable(session.dataset)}</div>` : '') +
         // ⑪尺度：できる計算の表（問題に正解するごとに列が埋まる）
         (p.view.type === 'scales' ? `<div class="da-scroll">${scalesTable(p.view, (id) => !!session.quiz[id]?.correct)}</div>` : '') +
-        questionsHtml(p.questions) +
+        shuffleHtml(p) +
+        (shuffleWaiting(p) ? '' : questionsHtml(p.questions)) +
         (holding ? `<div class="da-card da-clear"><b>全問正解です！</b><p class="da-note" style="margin:4px 0 8px">正解の選択肢を確かめたら、次の手順に進もう。</p>` +
           `<button class="da-btn da-btn-primary" type="button" data-advance>次へ：${esc(l.steps[cur].title)}</button></div>` : '') +
         (back >= 0 ? `<div class="da-card da-clear"><b>終わった手順を見直しています。</b><p class="da-note" style="margin:4px 0 8px">左（スマホでは上）の手順一覧から、ほかの手順も表示できます。</p>` +
@@ -696,7 +727,7 @@ export function mountDataAnalysis(): void {
       if (!ds || !view) { svg.innerHTML = ''; empty.hidden = false; empty.textContent = 'データを読み込むと、ここに図が表示されます。'; return; }
       empty.hidden = true;
       const answered = l.parts[part].questions.every((q) => session.quiz[q.id]?.correct);
-      const pick = { pick: (id: string) => session.quiz[id]?.choice, correct: (id: string) => !!session.quiz[id]?.correct, tilt: ui.tilt };
+      const pick = { pick: (id: string) => session.quiz[id]?.choice, correct: (id: string) => !!session.quiz[id]?.correct, tilt: ui.tilt, draws: (k: string) => ui.draws[k] ?? [] };
       if (!fig.hidden) svg.innerHTML = drawLesson(view, ds, fig.clientWidth, fig.clientHeight, answered, pick);
       return;
     }
