@@ -1,0 +1,251 @@
+id: winter-da-3
+title: 冬休み課題（情報Ⅱ）③箱ひげ図と外れ値
+description: 図書委員会の読書冊数の調査で、四分位数と箱ひげ図、外れ値と代表値の関係を確かめる
+icon: 📦
+difficulty: medium
+estimatedTime: 20
+category: 冬休み課題（情報Ⅱ）
+keepOrder: true
+timeOnCertificate: true
+tags:
+  - データの分析
+  - 箱ひげ図
+  - 四分位数
+  - 外れ値
+  - 代表値
+questions:
+  - id: q1
+    type: single-choice
+    title: 中央値を求めよう
+    description: |
+      あなたは図書委員です。去年の冬休みに読んだ本の冊数を、図書委員11人に聞きました。小さい順に並べると、次のとおりです（単位は冊）。
+      **0, 1, 2, 2, 3, 4, 4, 5, 5, 6, 15**
+      **このデータの中央値は何冊ですか。**
+    hint: 11人の真ん中は、小さいほうから何番目かな（シナリオ③）
+    explanation: |
+      11人のデータの中央値は、小さいほうから6番目の値です。6番目は4冊なので、中央値は4冊です。
+    options:
+      - id: a
+        text: 4冊
+        isCorrect: true
+        explanation: 小さいほうから6番目の値です。
+      - id: b
+        text: 3冊
+        isCorrect: false
+        explanation: 3冊は小さいほうから5番目の値です。
+      - id: c
+        text: 7.5冊
+        isCorrect: false
+        explanation: 最小値と最大値の真ん中（(0＋15)÷2）は、中央値ではありません。
+      - id: d
+        text: 約4.3冊
+        isCorrect: false
+        explanation: これは平均値（47÷11）です。
+    difficulty: easy
+    points: 10
+
+  - id: q2
+    type: single-choice
+    title: 第1四分位数と第3四分位数
+    description: |
+      **0, 1, 2, 2, 3, 4, 4, 5, 5, 6, 15**
+      中央値（4冊）より下の5人と、上の5人に分けて考えます。
+      **第1四分位数と第3四分位数の組み合わせとして正しいのはどれですか。**
+    hint: 下の5人の真ん中と、上の5人の真ん中
+    explanation: |
+      中央値より下の5人（0, 1, 2, 2, 3）の真ん中が第1四分位数で2冊、上の5人（4, 5, 5, 6, 15）の真ん中が第3四分位数で5冊です。
+    options:
+      - id: a
+        text: 第1四分位数は2冊、第3四分位数は5冊
+        isCorrect: true
+        explanation: 下の半分の真ん中が2冊、上の半分の真ん中が5冊です。
+      - id: b
+        text: 第1四分位数は1冊、第3四分位数は6冊
+        isCorrect: false
+        explanation: 下の5人・上の5人の、それぞれ真ん中（3番目）の値を選びましょう。
+      - id: c
+        text: 第1四分位数は0冊、第3四分位数は15冊
+        isCorrect: false
+        explanation: それは最小値と最大値です。
+      - id: d
+        text: 第1四分位数は3冊、第3四分位数は4冊
+        isCorrect: false
+        explanation: 中央値のすぐとなりの値ではなく、半分ずつに分けたそれぞれの真ん中です。
+    difficulty: medium
+    points: 10
+
+  - id: q3
+    type: single-choice
+    title: 四分位範囲
+    description: |
+      第1四分位数は2冊、第3四分位数は5冊でした。
+      **四分位範囲は何冊ですか。**
+    hint: 四分位範囲＝第3四分位数−第1四分位数
+    explanation: |
+      四分位範囲は、第3四分位数から第1四分位数を引いた値です。5−2＝3冊です。箱ひげ図の箱の長さにあたります。
+    options:
+      - id: a
+        text: 3冊
+        isCorrect: true
+        explanation: 5−2＝3冊です。
+      - id: b
+        text: 15冊
+        isCorrect: false
+        explanation: 15−0＝15冊は範囲（最大値−最小値）です。
+      - id: c
+        text: 7冊
+        isCorrect: false
+        explanation: 第3四分位数と第1四分位数を足すのではなく、引きます。
+      - id: d
+        text: 2.5冊
+        isCorrect: false
+        explanation: 第3四分位数から第1四分位数を引きましょう。
+    difficulty: easy
+    points: 10
+
+  - id: q4
+    type: single-choice
+    title: 箱の中には何％？
+    description: |
+      このデータで箱ひげ図をかきました。
+      **箱（第1四分位数から第3四分位数まで）の中には、全体のおよそ何％のデータが入っていますか。**
+    hint: 四分位数は、データを4つに分けている
+    explanation: |
+      四分位数でデータを4等分すると、第1四分位数から第3四分位数までには、全体のおよそ半分（50％）のデータが入ります。
+    options:
+      - id: a
+        text: およそ50％
+        isCorrect: true
+        explanation: 4つに分けたうちの真ん中の2つ分なので、およそ半分です。
+      - id: b
+        text: およそ25％
+        isCorrect: false
+        explanation: 25％は、4つに分けたうちの1つ分です。
+      - id: c
+        text: およそ75％
+        isCorrect: false
+        explanation: 75％は、最小値から第3四分位数までにあたります。
+      - id: d
+        text: 100％
+        isCorrect: false
+        explanation: 箱の外（ひげの部分）にもデータがあります。
+    difficulty: easy
+    points: 10
+
+  - id: q5
+    type: single-choice
+    title: 15冊の人は外れ値？
+    description: |
+      15冊読んだ人が1人だけいます。外れ値かどうかを調べます。ここでは、第3四分位数＋1.5×四分位範囲より大きい値を外れ値とします。
+      **正しいのはどれですか。**
+    hint: 5＋1.5×3 を計算してみよう（シナリオ⑥）
+    explanation: |
+      5＋1.5×3＝9.5冊なので、9.5冊より大きい値は外れ値です。15冊は外れ値です。
+    options:
+      - id: a
+        text: 基準は9.5冊なので、15冊は外れ値である
+        isCorrect: true
+        explanation: 15冊は9.5冊より大きいので外れ値です。
+      - id: b
+        text: 基準は18冊なので、15冊は外れ値ではない
+        isCorrect: false
+        explanation: 最大値15冊ではなく、第3四分位数（5冊）を使って基準を求めます。
+      - id: c
+        text: 基準は6.5冊なので、6冊は外れ値ではないが15冊は外れ値である
+        isCorrect: false
+        explanation: 1.5×四分位範囲は 1.5×3＝4.5冊です。基準は 5＋4.5＝9.5冊です。
+      - id: d
+        text: いちばん大きい値は、いつでも外れ値である
+        isCorrect: false
+        explanation: 最大値が外れ値になるとは限りません。基準より大きいかどうかで決めます。
+    difficulty: medium
+    points: 10
+
+  - id: q6
+    type: single-choice
+    title: 平均値と中央値
+    description: |
+      このデータの平均値は約4.3冊（47÷11）、中央値は4冊でした。15冊の人をのぞくと、平均値は3.2冊、中央値は3.5冊になります。
+      **ここからわかることはどれですか。**
+    hint: 1人をのぞいたとき、大きく変わったのはどっちかな
+    explanation: |
+      平均値は外れ値に引っ張られやすく、中央値は影響を受けにくい代表値です。外れ値があるデータでは、平均値だけでなく中央値も見ることが大切です。
+    options:
+      - id: a
+        text: 平均値は外れ値に引っ張られやすく、中央値は影響を受けにくい
+        isCorrect: true
+        explanation: 1人をのぞいたとき、平均値は約1.1冊、中央値は0.5冊変わりました。
+      - id: b
+        text: 中央値は外れ値に引っ張られやすく、平均値は影響を受けにくい
+        isCorrect: false
+        explanation: 大きく変わったのは平均値のほうです。
+      - id: c
+        text: 平均値と中央値は、どんなデータでもいつも同じになる
+        isCorrect: false
+        explanation: このデータでも、平均値と中央値は違う値になっています。
+      - id: d
+        text: 外れ値は、平均値にも中央値にも影響しない
+        isCorrect: false
+        explanation: 平均値は、すべての値を足して求めるので影響を受けます。
+    difficulty: medium
+    points: 10
+
+  - id: q7
+    type: single-choice
+    title: 外れ値をどうする？
+    description: |
+      別のクラスの調査では、0冊の人が1人だけいて外れ値になりました。理由を聞くと「冬休みのあいだ、ずっと入院していた」とのことでした。
+      **クラスの読書の様子を報告するとき、いちばんよい扱い方はどれですか。**
+    hint: どうしてそう判断したかを、見た人がわかるようにしよう（シナリオ⑦）
+    explanation: |
+      外れ値は、理由を確かめてから扱いを決めます。のぞく場合は、のぞいたことと理由を書き、のぞく前の結果と並べて示すと、見た人も判断できます。
+    options:
+      - id: a
+        text: 理由を確かめ、のぞくなら、のぞいたことと理由を書き、のぞく前の結果も示す
+        isCorrect: true
+        explanation: 判断の理由がわかるようにしておけば、見た人も確かめられます。
+      - id: b
+        text: 外れ値は必ずまちがいなので、何も書かずに消す
+        isCorrect: false
+        explanation: 外れ値がまちがいとは限りません。のぞくときも、そのことを書きます。
+      - id: c
+        text: 0冊をクラスの平均値に書き換えて、そのまま計算する
+        isCorrect: false
+        explanation: 実際と違う値に書き換えるのは、データのねつ造になります。
+      - id: d
+        text: 外れ値があるので、このクラスの調査は全部使わない
+        isCorrect: false
+        explanation: 1人の外れ値のために、ほかの人のデータまで捨てる必要はありません。
+    difficulty: medium
+    points: 10
+
+  - id: q8
+    type: single-choice
+    title: 2つのクラスを箱ひげ図で比べる
+    description: |
+      2つのクラスの読書冊数を箱ひげ図で比べました。
+      ・1組　中央値 4冊、四分位範囲 2冊
+      ・2組　中央値 4冊、四分位範囲 6冊
+      **正しい読み取りはどれですか。**
+    hint: 四分位範囲は、箱の長さ
+    explanation: |
+      中央値は同じでも、四分位範囲（箱の長さ）が大きい2組のほうが、読んだ冊数の散らばりが大きいことがわかります。代表値だけでなく、散らばりも比べることが大切です。
+    options:
+      - id: a
+        text: 真ん中の値は同じだが、2組のほうが冊数の散らばりが大きい
+        isCorrect: true
+        explanation: 2組の箱は1組の3倍の長さです。
+      - id: b
+        text: 中央値が同じなので、2つのクラスの様子はまったく同じ
+        isCorrect: false
+        explanation: 散らばりの大きさが違います。
+      - id: c
+        text: 2組のほうが、全員たくさん本を読んでいる
+        isCorrect: false
+        explanation: 四分位範囲が大きいのは、散らばりが大きいということです。全員が多いわけではありません。
+      - id: d
+        text: 1組のほうが、読んだ本の冊数の合計が多い
+        isCorrect: false
+        explanation: 箱ひげ図の中央値と四分位範囲からは、合計はわかりません。
+    difficulty: medium
+    points: 10
