@@ -1,0 +1,276 @@
+id: summer-lit-2
+title: 夏休み課題（情報Ⅱ）②黒い画面で働こう
+description: コマンドプロンプトの開き方と、cd・dir・type・mkdir・copy・ren・move・del などのコマンドを選択問題でふり返る
+icon: 🖥️
+difficulty: easy
+estimatedTime: 15
+category: 夏休み課題（情報Ⅱ）
+keepOrder: true
+timeOnCertificate: true
+tags:
+  - PC操作
+  - コマンドプロンプト
+  - コマンド
+questions:
+  - id: q1
+    type: single-choice
+    title: コマンドプロンプトの開き方
+    description: |
+      実習「黒い画面で働こう」では、前の担当者が残したメモをたどって、学校のネットワーク管理の仕事を引き継ぎました。
+      学校のパソコンでは PowerShell が使えません。
+      **コマンドプロンプトを開く方法として、実習で使ったのはどれですか。**
+    hint: スタートを押して、3文字を打つ
+    options:
+      - id: a
+        text: スタートを押して cmd と打ち、「コマンド プロンプト」をクリックする
+        isCorrect: true
+        explanation: タブの名前が「コマンド プロンプト」になっていれば正しく開けています。
+      - id: b
+        text: エクスプローラで Cドライブをダブルクリックする
+        isCorrect: false
+        explanation: エクスプローラで Cドライブが開くだけです。
+      - id: c
+        text: メモ帳を開いて、黒い色を選ぶ
+        isCorrect: false
+        explanation: メモ帳はコマンドを実行するアプリではありません。
+      - id: d
+        text: ターミナルアプリを開き、最初のタブのまま使う
+        isCorrect: false
+        explanation: 最初のタブが PowerShell のことがあり、学校のパソコンでは使えません。
+    difficulty: easy
+    points: 10
+    explanation: |
+      スタートを押して「cmd」と打ち、「コマンド プロンプト」をクリックします。「ターミナル」アプリを直接開くと、最初のタブが PowerShell になっていることがあるので注意しましょう。タブの名前が「コマンド プロンプト」になっていればOKです。
+
+  - id: q2
+    type: single-choice
+    title: フォルダの中身を見る
+    description: |
+      黒い画面で、今いるフォルダの中にどんなファイルやフォルダがあるかを見たいです。
+      **使うコマンドはどれですか。**
+    hint: directory（ディレクトリ）の略
+    options:
+      - id: a
+        text: dir
+        isCorrect: true
+        explanation: フォルダは「DIR」と表示され、ファイルは大きさが表示されます。
+      - id: b
+        text: type
+        isCorrect: false
+        explanation: type は、ファイルの中身を表示するコマンドです。
+      - id: c
+        text: del
+        isCorrect: false
+        explanation: del は、ファイルを消すコマンドです。
+      - id: d
+        text: mkdir
+        isCorrect: false
+        explanation: mkdir は、フォルダを作るコマンドです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      dir は、今いるフォルダの中身（ファイルとフォルダの一覧）を表示するコマンドです。エクスプローラでフォルダを開いて中を見るのと同じことを、文字でやっています。
+
+  - id: q3
+    type: single-choice
+    title: 1つ上のフォルダへ
+    description: |
+      今、`C:\joho_cmd\tankentai\mori` にいます。
+      **1つ上の tankentai フォルダへ移動するコマンドはどれですか。**
+    hint: 「..」（ドット2つ）は1つ上のフォルダのこと
+    options:
+      - id: a
+        text: cd ..
+        isCorrect: true
+        explanation: cd と .. の間には半角スペースを入れます。
+      - id: b
+        text: cd mori
+        isCorrect: false
+        explanation: mori の中にある mori フォルダへ入ろうとしてしまいます。
+      - id: c
+        text: dir ..
+        isCorrect: false
+        explanation: 1つ上のフォルダの中身が表示されるだけで、移動はしません。
+      - id: d
+        text: type ..
+        isCorrect: false
+        explanation: type はファイルの中身を表示するコマンドです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      cd は「場所を移動する」コマンドで、「..」は1つ上のフォルダを表します。cd .. と打つと、1つ上のフォルダへ移動します。
+
+  - id: q4
+    type: single-choice
+    title: となりのフォルダへ移動する
+    description: |
+      今、`C:\joho_cmd\tankentai\mori` にいます。メモには「次は cd ..\umi へ」と書いてありました。
+      **cd ..\umi と打つと、どこへ移動しますか。**
+    hint: まず1つ上へ、そこから umi の中へ
+    options:
+      - id: a
+        text: tankentai フォルダの中の umi フォルダ
+        isCorrect: true
+        explanation: mori から1つ上の tankentai へ上がり、その中の umi に入ります。
+      - id: b
+        text: mori フォルダの中の umi フォルダ
+        isCorrect: false
+        explanation: 「..」があるので、まず1つ上に上がります。
+      - id: c
+        text: Cドライブのすぐ中の umi フォルダ
+        isCorrect: false
+        explanation: Cドライブから書く絶対パスではなく、今いる場所からの相対パスです。
+      - id: d
+        text: 移動しないで、umi という名前のファイルを作る
+        isCorrect: false
+        explanation: cd は場所を移動するコマンドで、ファイルは作りません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      ..\umi は「1つ上のフォルダの中の umi」という意味です。今いる場所からの道順で書いたパスを相対パス、C:\ から書いたパスを絶対パスといいます。
+
+  - id: q5
+    type: single-choice
+    title: ファイルの中身を読む
+    description: |
+      前の担当者のメモ「memo1.txt」の中身を、黒い画面に表示して読みたいです。
+      **使うコマンドはどれですか。**
+    hint: 「タイプして見せる」というイメージ
+    options:
+      - id: a
+        text: type memo1.txt
+        isCorrect: true
+        explanation: 中身が画面に表示されます。
+      - id: b
+        text: dir memo1.txt
+        isCorrect: false
+        explanation: ファイルの名前や大きさが表示されるだけで、中身は見られません。
+      - id: c
+        text: cd memo1.txt
+        isCorrect: false
+        explanation: cd はフォルダへ移動するコマンドで、ファイルには移動できません。
+      - id: d
+        text: del memo1.txt
+        isCorrect: false
+        explanation: del を使うと、ファイルが消えてしまいます。
+    difficulty: easy
+    points: 10
+    explanation: |
+      type ファイル名 で、ファイルの中身を画面に表示できます。メモ帳で開かなくても、黒い画面だけで中身を確かめられます。
+
+  - id: q6
+    type: single-choice
+    title: ファイルを整理するコマンド
+    description: |
+      サーバーを整備する作業で、ファイルの名前を「old.txt」から「new.txt」に変えたいです。
+      **使うコマンドはどれですか。**
+    hint: rename（名前を変える）の略
+    options:
+      - id: a
+        text: ren old.txt new.txt
+        isCorrect: true
+        explanation: 前が今の名前、後ろが新しい名前です。
+      - id: b
+        text: copy old.txt new.txt
+        isCorrect: false
+        explanation: copy だと、old.txt が残ったまま new.txt が増えます。
+      - id: c
+        text: mkdir new.txt
+        isCorrect: false
+        explanation: mkdir は、new.txt という名前のフォルダを作ってしまいます。
+      - id: d
+        text: del old.txt new.txt
+        isCorrect: false
+        explanation: del は、ファイルを消すコマンドです。
+    difficulty: medium
+    points: 10
+    explanation: |
+      ファイルを整理するコマンドは、mkdir（フォルダを作る）、copy（コピーする）、ren（名前を変える）、move（移動する）、del（消す）です。名前を変えるには ren old.txt new.txt と打ちます。
+
+  - id: q7
+    type: single-choice
+    title: del で消したファイル
+    description: |
+      黒い画面で del を使ってファイルを消しました。
+      **消したファイルについて、正しいのはどれですか。**
+    hint: エクスプローラで消したときとのちがい
+    options:
+      - id: a
+        text: ごみ箱には入らず、すぐに消えてしまう
+        isCorrect: true
+        explanation: だから del を打つ前に、ファイル名を確かめることが大切です。
+      - id: b
+        text: ごみ箱に入るので、あとで元に戻せる
+        isCorrect: false
+        explanation: エクスプローラで消したときはごみ箱に入りますが、del ではごみ箱に入りません。
+      - id: c
+        text: ダウンロードフォルダに移動する
+        isCorrect: false
+        explanation: del はファイルを移動するコマンドではありません。
+      - id: d
+        text: 名前の最後に .old がついて残る
+        isCorrect: false
+        explanation: 名前が変わって残ることはありません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      コマンドプロンプトの del で消したファイルは、ごみ箱に入らずにすぐ消えます。元に戻せないので、消す前に名前をよく確かめましょう。
+
+  - id: q8
+    type: single-choice
+    title: 前に打ったコマンドをもう一度
+    description: |
+      さっき打った長いコマンドを、もう一度使いたいです。
+      **いちばん楽な方法はどれですか。**
+    hint: キーボードの矢印キー
+    options:
+      - id: a
+        text: ↑キーを押して、前に打ったコマンドを呼び出す
+        isCorrect: true
+        explanation: 何回か押すと、もっと前のコマンドも出てきます。
+      - id: b
+        text: 黒い画面を閉じて、開きなおす
+        isCorrect: false
+        explanation: 閉じると、それまでの画面の内容は消えてしまいます。
+      - id: c
+        text: Esc キーを押す
+        isCorrect: false
+        explanation: Esc キーは、打ちかけた文字を消すときに使います。
+      - id: d
+        text: もう一度、すべて手で打ち直すしかない
+        isCorrect: false
+        explanation: ↑キーで呼び出せるので、打ち直さなくても大丈夫です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      黒い画面で ↑ キーを押すと、前に打ったコマンドが出てきます。少し直して Enter を押すこともできます。ファイル名を途中まで打って Tab キーを押すと、続きを補ってくれる機能もあります。
+
+  - id: q9
+    type: single-choice
+    title: 結果をファイルに保存する
+    description: |
+      次のコマンドを打ちました。
+      `dir > list.txt`
+      **何が起こりますか。**
+    hint: 「>」は、画面に出るはずの結果の行き先を変える
+    options:
+      - id: a
+        text: dir の結果が画面に出るかわりに、list.txt に保存される
+        isCorrect: true
+        explanation: 同じ名前のファイルがあるときは、中身が書きかえられます。
+      - id: b
+        text: list.txt が消える
+        isCorrect: false
+        explanation: ファイルを消すのは del です。
+      - id: c
+        text: list.txt の中身が画面に表示される
+        isCorrect: false
+        explanation: 中身を表示するのは type list.txt です。
+      - id: d
+        text: list.txt という名前のフォルダができる
+        isCorrect: false
+        explanation: フォルダを作るのは mkdir です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      コマンドの後ろに「> ファイル名」をつけると、画面に出るはずの結果がファイルに書きこまれます（リダイレクト）。dir の結果が list.txt に保存されるので、あとから見返したり提出したりできます。

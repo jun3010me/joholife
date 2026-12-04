@@ -1,0 +1,305 @@
+id: summer-lit-1
+title: 夏休み課題（情報Ⅱ）①パソコンの中を探検しよう
+description: エクスプローラ・Cドライブの中身・フォルダとファイル・拡張子・半角入力の操作を、選択問題でふり返る
+icon: 🧭
+difficulty: easy
+estimatedTime: 15
+category: 夏休み課題（情報Ⅱ）
+keepOrder: true
+timeOnCertificate: true
+tags:
+  - PC操作
+  - エクスプローラ
+  - フォルダ
+  - 拡張子
+questions:
+  - id: q1
+    type: single-choice
+    title: ファイルやフォルダを見るアプリ
+    description: |
+      実習「パソコンの中を探検しよう」では、パソコンの中のフォルダやファイルを見て回りました。
+      **タスクバーの黄色いフォルダのアイコンで開く、ファイルやフォルダを見るためのアプリは何ですか。**
+    hint: このアプリの本体は explorer.exe というファイル
+    options:
+      - id: a
+        text: エクスプローラ
+        isCorrect: true
+        explanation: Windows でファイルやフォルダを扱う基本のアプリです。
+      - id: b
+        text: メモ帳
+        isCorrect: false
+        explanation: メモ帳は、文字だけのファイル（.txt）を書くアプリです。
+      - id: c
+        text: コマンドプロンプト
+        isCorrect: false
+        explanation: コマンドプロンプトは、文字の命令でパソコンを動かす黒い画面のアプリです。
+      - id: d
+        text: Microsoft Edge
+        isCorrect: false
+        explanation: Edge は Web ページを見るためのブラウザです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      ファイルやフォルダを見たり、作ったり、名前を変えたりするアプリはエクスプローラです。本体は explorer.exe というファイルで、デスクトップの表示もこのアプリが受け持っています。
+
+  - id: q2
+    type: single-choice
+    title: Cドライブの中の3つのフォルダ
+    description: |
+      エクスプローラで「PC」→「ローカル ディスク (C:)」を開くと、たくさんのフォルダがあります。
+      **一人ひとりのユーザーのファイル置き場が入っているフォルダはどれですか。**
+    hint: ユーザー（使う人）のためのフォルダ
+    options:
+      - id: a
+        text: Users
+        isCorrect: true
+        explanation: Users の中に、ユーザーごとのフォルダがあります。
+      - id: b
+        text: Windows
+        isCorrect: false
+        explanation: Windows フォルダには、Windows の本体が入っています。さわらないようにしましょう。
+      - id: c
+        text: Program Files
+        isCorrect: false
+        explanation: Program Files には、インストールしたアプリが入っています。
+      - id: d
+        text: joho
+        isCorrect: false
+        explanation: joho は、実習のために setup.bat で作ったフォルダです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      Cドライブで覚えておきたいのは、Windows（Windows の本体）、Program Files（インストールしたアプリ）、Users（ユーザーごとのファイル置き場）の3つです。自分のファイルは Users の中の、自分の名前のフォルダに入っています。
+
+  - id: q3
+    type: single-choice
+    title: ダウンロードしたファイルはどこ？
+    description: |
+      Teams や Web ページからファイルをダウンロードしました。保存先を何も変えていないとき、
+      **ダウンロードしたファイルは、まずどのフォルダに入りますか。**
+    hint: Windows が最初から用意している部屋の1つ
+    options:
+      - id: a
+        text: ダウンロード（Downloads）
+        isCorrect: true
+        explanation: 見つからないときは、エクスプローラの左側の「ダウンロード」を開いてみましょう。
+      - id: b
+        text: Program Files
+        isCorrect: false
+        explanation: Program Files は、アプリがインストールされる場所です。
+      - id: c
+        text: Windows
+        isCorrect: false
+        explanation: Windows フォルダには Windows の本体が入っていて、ダウンロードしたファイルは入りません。
+      - id: d
+        text: ごみ箱
+        isCorrect: false
+        explanation: ごみ箱には、消したファイルが入ります。
+    difficulty: easy
+    points: 10
+    explanation: |
+      Windows には、最初から「ここに保存してね」というフォルダが用意されています。ダウンロードしたファイルは、ふつうは自分のユーザーフォルダの中の「ダウンロード（Downloads）」に入ります。
+
+  - id: q4
+    type: single-choice
+    title: 拡張子とは
+    description: |
+      ファイル名が「memo.txt」のとき、最後の「.txt」の部分を拡張子といいます。
+      **拡張子の役割として、正しいのはどれですか。**
+    hint: .txt、.csv、.pdf、.zip などがある
+    options:
+      - id: a
+        text: ファイルの種類を表し、どのアプリで開くかの目印になる
+        isCorrect: true
+        explanation: たとえば .txt はメモ帳、.pdf は PDF を見るアプリで開かれます。
+      - id: b
+        text: ファイルを作った人の名前を表す
+        isCorrect: false
+        explanation: 作った人の名前は、拡張子には入りません。
+      - id: c
+        text: ファイルの大きさ（バイト数）を表す
+        isCorrect: false
+        explanation: 大きさは、プロパティなどで確かめます。
+      - id: d
+        text: ファイルを保存した日付を表す
+        isCorrect: false
+        explanation: 日付は、エクスプローラの「更新日時」などで確かめます。
+    difficulty: easy
+    points: 10
+    explanation: |
+      拡張子は、ファイル名の最後の「.」より後ろの部分で、そのファイルの種類を表します。Windows は拡張子を見て、ダブルクリックしたときにどのアプリで開くかを決めています。
+
+  - id: q5
+    type: single-choice
+    title: 拡張子を表示する
+    description: |
+      最初の状態の Windows では、拡張子がかくれていて見えません。実習では、最初に拡張子が見えるように設定しました。
+      **Windows 11 のエクスプローラで拡張子を表示する方法はどれですか。**
+    hint: エクスプローラの上のほうのメニューから
+    options:
+      - id: a
+        text: エクスプローラの「表示」→「表示」→「ファイル名拡張子」にチェックを入れる
+        isCorrect: true
+        explanation: 一度設定すれば、次からもずっと表示されます。
+      - id: b
+        text: ファイルをダブルクリックする
+        isCorrect: false
+        explanation: ダブルクリックすると、ファイルが開くだけです。
+      - id: c
+        text: パソコンを再起動する
+        isCorrect: false
+        explanation: 再起動しても、拡張子の表示の設定は変わりません。
+      - id: d
+        text: ファイルをごみ箱に入れてから元に戻す
+        isCorrect: false
+        explanation: ごみ箱に入れても、拡張子の表示の設定は変わりません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      エクスプローラの上にある「表示」→「表示」→「ファイル名拡張子」にチェックを入れると、拡張子が見えるようになります。拡張子が見えていないと、名前を変えるときに「memo.txt.txt」のようなまちがいが起こります。
+
+  - id: q6
+    type: single-choice
+    title: 名前の変更のショートカット
+    description: |
+      ファイルを1回クリックして選んだあと、あるキーを押すと、すぐに名前を変える状態になります。
+      **そのキーはどれですか。**
+    hint: キーボードのいちばん上の列にあるキー
+    options:
+      - id: a
+        text: F2
+        isCorrect: true
+        explanation: 右クリックするより速く名前を変えられます。
+      - id: b
+        text: Delete
+        isCorrect: false
+        explanation: Delete キーを押すと、ファイルがごみ箱に入ります。
+      - id: c
+        text: Enter
+        isCorrect: false
+        explanation: Enter キーを押すと、ファイルが開きます。
+      - id: d
+        text: Esc
+        isCorrect: false
+        explanation: Esc キーは、操作を取り消すときに使います。
+    difficulty: medium
+    points: 10
+    explanation: |
+      ファイルを選んで F2 キーを押すと、名前を変更できます。右クリックして「名前の変更」を選んでも同じことができます。
+
+  - id: q7
+    type: single-choice
+    title: 拡張子を変えると
+    description: |
+      実習では「sample.txt」の名前を「sample.csv」に変えました。すると「拡張子を変更すると、ファイルが使えなくなる可能性があります。」という確認が出ました。
+      **拡張子を .txt から .csv に変えたとき、起こることはどれですか。**
+    hint: 変わったのは名前だけ
+    options:
+      - id: a
+        text: 中身はそのままで、ダブルクリックしたときに開くアプリが変わる
+        isCorrect: true
+        explanation: 拡張子は、中身ではなく種類の目印です。
+      - id: b
+        text: 中身が自動で表の形に作り直される
+        isCorrect: false
+        explanation: 名前を変えるだけでは、中身は作り直されません。
+      - id: c
+        text: ファイルが消えてしまう
+        isCorrect: false
+        explanation: 名前が変わるだけで、ファイルは消えません。
+      - id: d
+        text: ファイルの大きさが2倍になる
+        isCorrect: false
+        explanation: 名前を変えても、大きさは変わりません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      拡張子を変えても、ファイルの中身は1文字も変わりません。変わるのは「どのアプリで開くか」です。.csv にすると、Excel などの表計算アプリで開くようになります。
+
+  - id: q8
+    type: single-choice
+    title: フォルダの中のフォルダ
+    description: |
+      実習では、次のような場所に deep.txt を作りました。
+      `C:\joho\04_nested\a\b\c\deep.txt`
+      **b フォルダは、どのフォルダの中にありますか。**
+    hint: \ は「〜の中の」と読む
+    options:
+      - id: a
+        text: a フォルダの中
+        isCorrect: true
+        explanation: 左から順に、外側のフォルダから書かれています。
+      - id: b
+        text: c フォルダの中
+        isCorrect: false
+        explanation: c は b の中にあるフォルダです。
+      - id: c
+        text: deep.txt の中
+        isCorrect: false
+        explanation: deep.txt はファイルなので、中にフォルダは入りません。
+      - id: d
+        text: joho フォルダのすぐ中
+        isCorrect: false
+        explanation: joho のすぐ中にあるのは 04_nested です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      パスの「\」（円マーク・バックスラッシュ）は「〜の中の」という意味です。Cドライブの中の joho の中の 04_nested の中の a の中の b の中の c の中に deep.txt があります。
+
+  - id: q9
+    type: single-choice
+    title: 半角英数に変換する
+    description: |
+      日本語入力がオンのまま「report」と打ったら、「ｒえぽｒｔ」のようになってしまいました。まだ確定（Enter）していません。
+      **このとき、半角の英数字に変換するキーはどれですか。**
+    hint: F10 キーと同じはたらき
+    options:
+      - id: a
+        text: Ctrl＋T
+        isCorrect: true
+        explanation: F10 キーでも半角英数に変換できます。
+      - id: b
+        text: Ctrl＋P
+        isCorrect: false
+        explanation: Ctrl＋P は全角英数に変換します。
+      - id: c
+        text: Ctrl＋U
+        isCorrect: false
+        explanation: Ctrl＋U はひらがなに変換します。
+      - id: d
+        text: Ctrl＋I
+        isCorrect: false
+        explanation: Ctrl＋I はカタカナに変換します。
+    difficulty: medium
+    points: 10
+    explanation: |
+      確定する前に Ctrl＋T（または F10）を押すと半角英数に、Ctrl＋P（または F9）を押すと全角英数に変換されます。Ctrl＋U はひらがな、Ctrl＋I はカタカナです。
+
+  - id: q10
+    type: single-choice
+    title: すべて半角で打てているのは？
+    description: |
+      ファイル名「report-01(final).txt」を打つように言われました。ファイル名やパスワードでは、記号まで半角で打つことが大切です。
+      **すべて半角で打てているのはどれですか。**
+    hint: 全角の文字は、横はばが広い
+    options:
+      - id: a
+        text: report-01(final).txt
+        isCorrect: true
+        explanation: 英字・数字・記号がすべて半角です。
+      - id: b
+        text: report－01（final）.txt
+        isCorrect: false
+        explanation: 「－」と「（ ）」が全角になっています。
+      - id: c
+        text: ｒｅｐｏｒｔ-01(final).txt
+        isCorrect: false
+        explanation: 「report」が全角の英字になっています。
+      - id: d
+        text: report-01(final)．ｔｘｔ
+        isCorrect: false
+        explanation: 拡張子の「．txt」が全角になっています。
+    difficulty: medium
+    points: 10
+    explanation: |
+      半角の文字は横はばがせまく、全角の文字は横はばが広くなります。とくに「－」「（ ）」「．」などの記号は、全角になっていても気づきにくいので注意しましょう。

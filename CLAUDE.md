@@ -389,6 +389,11 @@ questions:
 
 **この2つのファイルへの追加を忘れると、問題が表示されないトラブルが必ず発生します。毎回確認してください。**
 
+### 問題全体の explanation は options の後ろに書く（重要！⚠️）
+
+`[unit].astro` の自前のYAML読み込みでは、`description: |` の後に `hint:` などをはさんで `explanation: |` を書くと、explanation の行が description にも混ざり、**解答前の問題文に解説が表示されてしまう**（description の読み込みが options: まで終わらないため）。
+新しく問題を作るときは、問題全体の `explanation: |` を `options:` の後ろ（その問題の最後）に書くこと。`winter-da-*`・`summer-lit-*` はこの形になっている。
+
 ### その他の注意点
 
 - 新しい単元を追加する際は、上記のステップを実行すること（動的ルーティングは自動更新）

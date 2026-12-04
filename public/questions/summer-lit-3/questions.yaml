@@ -1,0 +1,276 @@
+id: summer-lit-3
+title: 夏休み課題（情報Ⅱ）③文字化けの正体をあばこう
+description: 文字コード（UTF-8とShift_JIS）、バイト数、chcp、拡張子と中身、CSVのBOMを選択問題でふり返る
+icon: 🔤
+difficulty: medium
+estimatedTime: 15
+category: 夏休み課題（情報Ⅱ）
+keepOrder: true
+timeOnCertificate: true
+tags:
+  - PC操作
+  - 文字コード
+  - 文字化け
+  - 拡張子
+questions:
+  - id: q1
+    type: single-choice
+    title: 文字コードとは
+    description: |
+      実習「文字化けの正体をあばこう！」では、わざと文字化けを起こして、自分で直しました。
+      **文字コードの説明として、正しいのはどれですか。**
+    hint: コンピュータは、文字を数（0と1）で記録している
+    options:
+      - id: a
+        text: 文字に番号を割り当てて、数として記録するための決まり
+        isCorrect: true
+        explanation: UTF-8 や Shift_JIS は、この決まりの種類です。
+      - id: b
+        text: 文字の色や大きさを決めるための決まり
+        isCorrect: false
+        explanation: 色や大きさは、文字コードとは別の情報です。
+      - id: c
+        text: パスワードに使ってよい文字の決まり
+        isCorrect: false
+        explanation: 文字コードは、パスワードの決まりではありません。
+      - id: d
+        text: キーボードのキーの並び方の決まり
+        isCorrect: false
+        explanation: キーの並び方（配列）は、文字コードとは別のものです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      コンピュータは、文字をそのまま覚えることはできません。1文字ずつに番号を割り当てて、その番号（0と1の並び）で記録しています。この割り当て方の決まりを文字コードといいます。
+
+  - id: q2
+    type: single-choice
+    title: UTF-8 で保存したときの大きさ
+    description: |
+      メモ帳で「あいうA」と打ち、文字コードを UTF-8 にして保存しました。
+      UTF-8 では、ひらがな1文字は3バイト、半角の英字1文字は1バイトです。
+      **このファイルの大きさは何バイトですか。**
+    hint: 3＋3＋3＋1
+    options:
+      - id: a
+        text: 10バイト
+        isCorrect: true
+        explanation: 9バイト＋1バイト＝10バイトです。
+      - id: b
+        text: 4バイト
+        isCorrect: false
+        explanation: 文字の数（4文字）と、バイト数はちがいます。
+      - id: c
+        text: 7バイト
+        isCorrect: false
+        explanation: 7バイトは、Shift_JIS（ANSI）で保存したときの大きさです。
+      - id: d
+        text: 12バイト
+        isCorrect: false
+        explanation: 半角の A は1バイトです。
+    difficulty: medium
+    points: 10
+    explanation: |
+      ひらがな3文字で 3×3＝9バイト、半角の A で1バイト、合わせて10バイトです。ファイルのプロパティで「サイズ」を見ると確かめられます。
+
+  - id: q3
+    type: single-choice
+    title: ANSI で保存したときの大きさ
+    description: |
+      同じ「あいうA」を、メモ帳で文字コードを ANSI にして保存しました。日本語の Windows のメモ帳で ANSI を選ぶと、Shift_JIS という文字コードで保存されます。Shift_JIS では、ひらがな1文字は2バイト、半角の英字1文字は1バイトです。
+      **このファイルの大きさは何バイトですか。**
+    hint: 2＋2＋2＋1
+    options:
+      - id: a
+        text: 7バイト
+        isCorrect: true
+        explanation: 6バイト＋1バイト＝7バイトです。
+      - id: b
+        text: 10バイト
+        isCorrect: false
+        explanation: 10バイトは、UTF-8 で保存したときの大きさです。
+      - id: c
+        text: 4バイト
+        isCorrect: false
+        explanation: 文字の数とバイト数はちがいます。
+      - id: d
+        text: 8バイト
+        isCorrect: false
+        explanation: 半角の A は1バイトです。
+    difficulty: medium
+    points: 10
+    explanation: |
+      ひらがな3文字で 2×3＝6バイト、半角の A で1バイト、合わせて7バイトです。同じ文字でも、文字コードによってファイルの大きさが変わります。
+
+  - id: q4
+    type: single-choice
+    title: 文字化けが起こるわけ
+    description: |
+      コマンドプロンプトで type を使ってファイルを表示したら、意味のわからない文字がならびました。
+      **文字化けが起こる原因として、正しいのはどれですか。**
+    hint: 書いたときの決まりと、読むときの決まり
+    options:
+      - id: a
+        text: 保存したときの文字コードと、読みこむときの文字コードがちがう
+        isCorrect: true
+        explanation: 読む側の文字コードを合わせれば、正しく読めます。
+      - id: b
+        text: ファイルの中身がこわれてしまった
+        isCorrect: false
+        explanation: 中身はこわれていません。読み方を合わせれば元どおりに読めます。
+      - id: c
+        text: キーボードがこわれている
+        isCorrect: false
+        explanation: キーボードは関係ありません。
+      - id: d
+        text: ファイル名が長すぎる
+        isCorrect: false
+        explanation: ファイル名の長さは、中身の文字化けとは関係ありません。
+    difficulty: easy
+    points: 10
+    explanation: |
+      ファイルを保存したときの文字コードと、読みこむときの文字コードがちがうと、番号を別の文字として読んでしまい、文字化けが起こります。ファイルの中身がこわれたわけではありません。
+
+  - id: q5
+    type: single-choice
+    title: chcp で直す
+    description: |
+      UTF-8 で保存された himitsu1.txt を type で表示すると、文字化けしました。コマンドプロンプトの文字コードを切りかえて、読めるようにします。
+      **UTF-8 のファイルを読むために打つコマンドはどれですか。**
+    hint: 65001 は UTF-8、932 は Shift_JIS の番号
+    options:
+      - id: a
+        text: chcp 65001
+        isCorrect: true
+        explanation: UTF-8 のファイルが読めるようになります。
+      - id: b
+        text: chcp 932
+        isCorrect: false
+        explanation: 932 は Shift_JIS です。Shift_JIS のファイルを読むときに使います。
+      - id: c
+        text: del himitsu1.txt
+        isCorrect: false
+        explanation: del を使うと、ファイルが消えてしまいます。
+      - id: d
+        text: ren himitsu1.txt himitsu1.utf8
+        isCorrect: false
+        explanation: 名前を変えても、コマンドプロンプトの読み方は変わりません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      chcp は、コマンドプロンプトが使う文字コード（コードページ）を切りかえるコマンドです。chcp 65001 で UTF-8 に、chcp 932 で Shift_JIS にします。ファイルの文字コードに合わせると、文字化けが直ります。
+
+  - id: q6
+    type: single-choice
+    title: なぞのファイルの正体
+    description: |
+      配られた nazo.dat はメモ帳で開いても読めませんでした。名前を nazo.svg に変えてダブルクリックすると、画像として開き、文字が書かれていました。
+      **ここからわかることはどれですか。**
+    hint: 名前を変えただけで、中身には手をつけていない
+    options:
+      - id: a
+        text: 拡張子は種類の目印で、中身に合った拡張子にすると正しいアプリで開ける
+        isCorrect: true
+        explanation: 中身は最初から画像のデータでした。
+      - id: b
+        text: 拡張子を変えると、中身が画像に作りかえられる
+        isCorrect: false
+        explanation: 名前を変えても、中身は1バイトも変わりません。
+      - id: c
+        text: どんなファイルでも、.svg にすれば画像になる
+        isCorrect: false
+        explanation: 中身が画像のデータでなければ、画像としては開けません。
+      - id: d
+        text: .dat のファイルは、どんな方法でも開けない
+        isCorrect: false
+        explanation: 中身に合ったアプリで開けば、中身を見ることができます。
+    difficulty: medium
+    points: 10
+    explanation: |
+      拡張子はファイルの種類を表す目印で、中身そのものではありません。中身が画像（SVG）のデータなら、拡張子を .svg にすれば画像として開けます。反対に、拡張子だけ変えても、中身がちがうファイルには変わりません。
+
+  - id: q7
+    type: single-choice
+    title: CSV の文字化けを直す
+    description: |
+      配られた meibo.csv（UTF-8 で BOM なし）を Excel で開くと、日本語が文字化けしました。
+      **Excel で正しく開けるようにする方法として、実習でやったのはどれですか。**
+    hint: メモ帳の「名前を付けて保存」で、文字コードを選びなおす
+    options:
+      - id: a
+        text: メモ帳で開いて、文字コードを「UTF-8 (BOM 付き)」にして保存しなおす
+        isCorrect: true
+        explanation: BOM があると、Excel が UTF-8 だと気づけます。
+      - id: b
+        text: Excel で文字化けした文字を、1つずつ打ちなおす
+        isCorrect: false
+        explanation: データの量が多いとできませんし、まちがいのもとになります。
+      - id: c
+        text: 拡張子を .txt から .xlsx に変える
+        isCorrect: false
+        explanation: 拡張子だけ変えても、中身は Excel のファイルになりません。
+      - id: d
+        text: パソコンを再起動してから、もう一度開く
+        isCorrect: false
+        explanation: 再起動しても、ファイルの文字コードは変わりません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      Excel は、BOM のない UTF-8 の CSV を Shift_JIS だと思って読んでしまうことがあります。メモ帳で開いて「名前を付けて保存」し、文字コードを「UTF-8 (BOM 付き)」にして保存しなおすと、Excel でも正しく開けます。
+
+  - id: q8
+    type: single-choice
+    title: BOM とは
+    description: |
+      「UTF-8 (BOM 付き)」の BOM（ボム）とは何でしょう。
+      **BOM の説明として、正しいのはどれですか。**
+    hint: ファイルのいちばん最初に置かれる
+    options:
+      - id: a
+        text: ファイルの先頭につける「このファイルは UTF-8 です」という目印
+        isCorrect: true
+        explanation: UTF-8 の BOM は3バイトなので、そのぶんファイルが大きくなります。
+      - id: b
+        text: ファイルをこわすウイルスの一種
+        isCorrect: false
+        explanation: BOM はウイルスではありません。
+      - id: c
+        text: ファイルの最後につける、保存した日付
+        isCorrect: false
+        explanation: BOM はファイルの先頭につけます。日付ではありません。
+      - id: d
+        text: CSV の列を区切るカンマのこと
+        isCorrect: false
+        explanation: CSV の区切りはカンマですが、BOM とは別のものです。
+    difficulty: medium
+    points: 10
+    explanation: |
+      BOM は、ファイルのいちばん最初につける数バイトの目印で、「このファイルは UTF-8 です」と読む側に知らせます。UTF-8 の BOM は EF BB BF の3バイトです。
+
+  - id: q9
+    type: single-choice
+    title: ファイルの正体
+    description: |
+      提出用の report.txt には、ファイルの中身が「E3 81 82 …」のような16進数で書かれていました。1つの「E3」や「81」が1バイトです。
+      **1バイトは何ビットですか。**
+    hint: 16進数2けたで1バイト
+    options:
+      - id: a
+        text: 8ビット
+        isCorrect: true
+        explanation: 0と1を8個ならべたものが1バイトです。
+      - id: b
+        text: 2ビット
+        isCorrect: false
+        explanation: 16進数の2けたと、ビット数はちがいます。
+      - id: c
+        text: 10ビット
+        isCorrect: false
+        explanation: 1バイトは8ビットです。
+      - id: d
+        text: 16ビット
+        isCorrect: false
+        explanation: 16ビットは2バイトです。
+    difficulty: medium
+    points: 10
+    explanation: |
+      1バイトは8ビット（0と1が8個）です。16進数1けたは4ビットを表すので、16進数2けたで1バイトになります。どんなファイルも、正体はバイトの並びです。

@@ -1,0 +1,305 @@
+id: summer-lit-5
+title: 夏休み課題（情報Ⅱ）⑤黒い画面で働こう Linux編
+description: Linuxのコマンド（pwd・ls・cd・mkdir・cat・cp・mv・rm・echo・nano）と、Windowsとのちがいを選択問題でふり返る
+icon: 🐧
+difficulty: medium
+estimatedTime: 15
+category: 夏休み課題（情報Ⅱ）
+keepOrder: true
+timeOnCertificate: true
+tags:
+  - PC操作
+  - Linux
+  - コマンド
+questions:
+  - id: q1
+    type: single-choice
+    title: 今いる場所を表示する
+    description: |
+      実習「黒い画面で働こう Linux編」では、じょうほうらいふの Linux ターミナルを使って、学校に来た新しいサーバーを整備しました。
+      **Linux で、今いるディレクトリ（場所）を表示するコマンドはどれですか。**
+    hint: print working directory の略
+    options:
+      - id: a
+        text: pwd
+        isCorrect: true
+        explanation: print working directory（今いる場所を表示する）の略です。
+      - id: b
+        text: ls
+        isCorrect: false
+        explanation: ls は、ディレクトリの中身の一覧を表示します。
+      - id: c
+        text: dir
+        isCorrect: false
+        explanation: dir は Windows のコマンドです。
+      - id: d
+        text: cat
+        isCorrect: false
+        explanation: cat は、ファイルの中身を表示します。
+    difficulty: easy
+    points: 10
+    explanation: |
+      pwd は、今いるディレクトリを /home/student のように表示するコマンドです。Windows のコマンドプロンプトでは、cd だけを打つと今いる場所が表示されます。
+
+  - id: q2
+    type: single-choice
+    title: 中身の一覧を見る
+    description: |
+      Windows の dir にあたる、ディレクトリの中身の一覧を表示するコマンドを使います。
+      **Linux で使うのはどれですか。**
+    hint: list の略
+    options:
+      - id: a
+        text: ls
+        isCorrect: true
+        explanation: list（一覧）の略です。
+      - id: b
+        text: pwd
+        isCorrect: false
+        explanation: pwd は、今いる場所を表示します。
+      - id: c
+        text: type
+        isCorrect: false
+        explanation: type は Windows で中身を表示するコマンドです。
+      - id: d
+        text: mkdir
+        isCorrect: false
+        explanation: mkdir は、ディレクトリを作るコマンドです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      ls は、今いるディレクトリの中にあるファイルやディレクトリの一覧を表示します。Windows の dir にあたるコマンドです。
+
+  - id: q3
+    type: single-choice
+    title: Windows とのちがい
+    description: |
+      Linux のコマンドは Windows のコマンドとよく似ていますが、ちがうところもあります。
+      **Linux について、正しいのはどれですか。**
+    hint: ちがうところは「区切り」「大文字と小文字」「呼び方」の3つ
+    options:
+      - id: a
+        text: 大文字と小文字は別のもので、memo.txt と Memo.txt は別のファイルになる
+        isCorrect: true
+        explanation: 名前を打つときは、大文字と小文字まで正確に打ちましょう。
+      - id: b
+        text: パスの区切りには ￥（円マーク）を使う
+        isCorrect: false
+        explanation: 円マーク（バックスラッシュ）は Windows の区切りです。Linux は / を使います。
+      - id: c
+        text: 大文字と小文字は区別されないので、どちらで打ってもよい
+        isCorrect: false
+        explanation: Linux では、大文字と小文字は区別されます。
+      - id: d
+        text: フォルダを作るコマンドはない
+        isCorrect: false
+        explanation: mkdir でディレクトリ（フォルダ）を作れます。
+    difficulty: medium
+    points: 10
+    explanation: |
+      Linux では、パスの区切りに /（スラッシュ）を使い、大文字と小文字を別のものとして区別します。memo.txt と Memo.txt は別のファイルです。また、フォルダのことをディレクトリと呼ぶことが多いです。
+
+  - id: q4
+    type: single-choice
+    title: ファイルの中身を表示する
+    description: |
+      サーバーに残っていた README.txt の中身を読みたいです。
+      **Linux でファイルの中身を表示するコマンドはどれですか。**
+    hint: Windows の type にあたるコマンド
+    options:
+      - id: a
+        text: cat README.txt
+        isCorrect: true
+        explanation: 中身が画面に表示されます。
+      - id: b
+        text: ls README.txt
+        isCorrect: false
+        explanation: ls では、ファイルの名前が表示されるだけです。
+      - id: c
+        text: cd README.txt
+        isCorrect: false
+        explanation: cd はディレクトリを移動するコマンドで、ファイルには使えません。
+      - id: d
+        text: rm README.txt
+        isCorrect: false
+        explanation: rm を使うと、ファイルが消えてしまいます。
+    difficulty: easy
+    points: 10
+    explanation: |
+      cat ファイル名 で、ファイルの中身を表示できます。Windows のコマンドプロンプトの type にあたります。
+
+  - id: q5
+    type: single-choice
+    title: 名前の変更と移動
+    description: |
+      Windows では、名前の変更は ren、移動は move と、別のコマンドでした。
+      **Linux で、名前の変更にも移動にも使うコマンドはどれですか。**
+    hint: move の略
+    options:
+      - id: a
+        text: mv
+        isCorrect: true
+        explanation: 名前の変更も、移動も mv でできます。
+      - id: b
+        text: cp
+        isCorrect: false
+        explanation: cp はコピーなので、元のファイルが残ります。
+      - id: c
+        text: rm
+        isCorrect: false
+        explanation: rm はファイルを消すコマンドです。
+      - id: d
+        text: pwd
+        isCorrect: false
+        explanation: pwd は今いる場所を表示するコマンドです。
+    difficulty: medium
+    points: 10
+    explanation: |
+      Linux の mv は、ファイルを移動するコマンドですが、同じ場所で別の名前に「移動」すると名前の変更になります。たとえば mv old.txt new.txt で名前が変わり、mv note.txt backup で backup ディレクトリへ移動します。
+
+  - id: q6
+    type: single-choice
+    title: rm で消したファイル
+    description: |
+      rm でファイルを消しました。
+      **消したファイルについて、正しいのはどれですか。**
+    hint: Windows の del と同じ
+    options:
+      - id: a
+        text: ごみ箱には入らず、すぐに消えてしまう
+        isCorrect: true
+        explanation: 消す前に、名前をよく確かめましょう。
+      - id: b
+        text: ごみ箱に入るので、あとで元に戻せる
+        isCorrect: false
+        explanation: rm で消したファイルは、ごみ箱に入りません。
+      - id: c
+        text: 隠しファイルになって残る
+        isCorrect: false
+        explanation: 隠しファイルになって残ることはありません。
+      - id: d
+        text: 自動で backup ディレクトリにコピーされる
+        isCorrect: false
+        explanation: 自動でコピーされることはありません。
+    difficulty: easy
+    points: 10
+    explanation: |
+      rm で消したファイルは、ごみ箱に入らずにすぐ消えます。本物のサーバーでは取り返しがつかないので、消す前に ls で名前を確かめるくせをつけましょう。
+
+  - id: q7
+    type: single-choice
+    title: echo と >
+    description: |
+      次のコマンドを打ちました。
+      `echo hello > note.txt`
+      **何が起こりますか。**
+    hint: 「>」は、画面に出るはずの結果の行き先を変える
+    options:
+      - id: a
+        text: hello という文字が、note.txt に書きこまれる
+        isCorrect: true
+        explanation: note.txt がなければ新しく作られ、あれば中身が書きかえられます。
+      - id: b
+        text: note.txt の中身が画面に表示される
+        isCorrect: false
+        explanation: 中身を表示するのは cat note.txt です。
+      - id: c
+        text: note.txt が消える
+        isCorrect: false
+        explanation: ファイルを消すのは rm です。
+      - id: d
+        text: hello という名前のディレクトリができる
+        isCorrect: false
+        explanation: ディレクトリを作るのは mkdir です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      echo は、打った文字をそのまま表示するコマンドです。後ろに「> ファイル名」をつけると、表示するかわりにファイルに書きこみます。「>」は上書き、「>>」はファイルの最後に追加です。
+
+  - id: q8
+    type: single-choice
+    title: nano で保存する
+    description: |
+      nano（ナノ）は、黒い画面の中で文章を書くエディタです。書き終わったので保存したいです。
+      **nano で保存するキーはどれですか。**
+    hint: 画面の下に表示されている
+    options:
+      - id: a
+        text: Ctrl＋O
+        isCorrect: true
+        explanation: 終了するときは Ctrl＋X です。
+      - id: b
+        text: Ctrl＋Z
+        isCorrect: false
+        explanation: nano では、Ctrl＋Z は保存のキーではありません。
+      - id: c
+        text: Esc
+        isCorrect: false
+        explanation: Esc では保存できません。
+      - id: d
+        text: Ctrl＋P
+        isCorrect: false
+        explanation: nano では、Ctrl＋P は保存のキーではありません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      nano では Ctrl＋O で保存し、Ctrl＋X で終了します。保存せずに Ctrl＋X を押すと「変更を保存しますか？」と聞かれるので、Y で保存して終了、N で保存せずに終了します。
+
+  - id: q9
+    type: single-choice
+    title: 隠しファイルを表示する
+    description: |
+      ls で一覧を見ても、名前が「.」（ドット）で始まるファイルは表示されません。
+      **隠しファイルもふくめて、全部表示するコマンドはどれですか。**
+    hint: all の頭文字のオプション
+    options:
+      - id: a
+        text: ls -a
+        isCorrect: true
+        explanation: -a は all（全部）の意味です。
+      - id: b
+        text: ls
+        isCorrect: false
+        explanation: ls だけでは、「.」で始まるファイルは表示されません。
+      - id: c
+        text: pwd -a
+        isCorrect: false
+        explanation: pwd は今いる場所を表示するコマンドで、一覧は出ません。
+      - id: d
+        text: cat -a
+        isCorrect: false
+        explanation: cat はファイルの中身を表示するコマンドです。
+    difficulty: medium
+    points: 10
+    explanation: |
+      ls -a の -a は all（全部）の意味で、「.」で始まる隠しファイルもふくめて全部表示します。Linux では、設定ファイルなどが隠しファイルになっていることがよくあります。
+
+  - id: q10
+    type: single-choice
+    title: 打ったコマンドの記録
+    description: |
+      提出のために、これまでに打ったコマンドを一覧にして rireki.txt に保存しました。
+      `history > rireki.txt`
+      **history は何を表示するコマンドですか。**
+    hint: 歴史・記録という意味の英語
+    options:
+      - id: a
+        text: これまでに打ったコマンドの一覧
+        isCorrect: true
+        explanation: 番号つきで、打った順に表示されます。
+      - id: b
+        text: サーバーの作られた日付
+        isCorrect: false
+        explanation: history は、サーバーの日付を表示するコマンドではありません。
+      - id: c
+        text: ディレクトリの中身の一覧
+        isCorrect: false
+        explanation: ディレクトリの中身を表示するのは ls です。
+      - id: d
+        text: 消したファイルの一覧
+        isCorrect: false
+        explanation: rm で消したファイルは、どこにも残りません。
+    difficulty: easy
+    points: 10
+    explanation: |
+      history は、これまでに打ったコマンドを番号つきで一覧にするコマンドです。「> rireki.txt」をつけると、その一覧がファイルに保存されます。
