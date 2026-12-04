@@ -1,0 +1,293 @@
+id: summer-lit-6
+title: 夏休み課題（情報Ⅱ）⑥サーバー管理者になろう Linux編2
+description: ログを調べるコマンド（grep・wc・sort・uniq・head・cut）とパイプ、ワイルドカードを選択問題でふり返る
+icon: 🔎
+difficulty: hard
+estimatedTime: 20
+category: 夏休み課題（情報Ⅱ）
+keepOrder: true
+timeOnCertificate: true
+tags:
+  - PC操作
+  - Linux
+  - パイプ
+  - ワイルドカード
+questions:
+  - id: q1
+    type: single-choice
+    title: 言葉をふくむ行だけを取り出す
+    description: |
+      実習「サーバー管理者になろう Linux編2」では、サーバーの記録（ログ）を調べて、散らかったファイルを片付けました。
+      access.log の中身は、次のような行がたくさん並んでいます。
+      ```text
+      2026-11-05 10:12:03 192.168.1.23 GET /index.html 200
+      2026-11-05 10:12:09 192.168.1.40 GET /login.html 404
+      ```
+      **access.log から「404」をふくむ行だけを表示するコマンドはどれですか。**
+    hint: 文字をさがして、その行だけを取り出すコマンド
+    options:
+      - id: a
+        text: grep 404 access.log
+        isCorrect: true
+        explanation: 404 をふくむ行だけが表示されます。
+      - id: b
+        text: cat 404 access.log
+        isCorrect: false
+        explanation: cat は、ファイルの中身を全部表示します。
+      - id: c
+        text: wc 404 access.log
+        isCorrect: false
+        explanation: wc は、行や文字の数を数えるコマンドです。
+      - id: d
+        text: ls 404 access.log
+        isCorrect: false
+        explanation: ls は、ディレクトリの中身の一覧を表示します。
+    difficulty: medium
+    points: 10
+    explanation: |
+      grep 言葉 ファイル名 で、その言葉をふくむ行だけを取り出して表示できます。何千行もあるログでも、一瞬で目当ての行が見つかります。
+
+  - id: q2
+    type: single-choice
+    title: 行の数を数える
+    description: |
+      access.log が全部で何行あるかを知りたいです。
+      **ファイルの行の数を数えるコマンドはどれですか。**
+    hint: word count の略に、lines の l をつける
+    options:
+      - id: a
+        text: wc -l access.log
+        isCorrect: true
+        explanation: -l は lines（行）の意味です。
+      - id: b
+        text: head access.log
+        isCorrect: false
+        explanation: head は、最初の数行を表示するコマンドです。
+      - id: c
+        text: sort access.log
+        isCorrect: false
+        explanation: sort は、行を並べかえるコマンドです。
+      - id: d
+        text: pwd access.log
+        isCorrect: false
+        explanation: pwd は、今いる場所を表示するコマンドです。
+    difficulty: medium
+    points: 10
+    explanation: |
+      wc -l ファイル名 で、ファイルの行の数がわかります。ログは1行が1回のアクセスなので、行の数がアクセスの回数になります。
+
+  - id: q3
+    type: single-choice
+    title: パイプ
+    description: |
+      次のコマンドを打ちました。
+      `grep 404 access.log | wc -l`
+      **「|」（パイプ）のはたらきとして、正しいのはどれですか。**
+    hint: 水道管（パイプ）で、水を次へ流すイメージ
+    options:
+      - id: a
+        text: 前のコマンドの結果を、次のコマンドに渡す
+        isCorrect: true
+        explanation: いくつもつなげて使うこともできます。
+      - id: b
+        text: 2つのコマンドを、まったく別々に実行する
+        isCorrect: false
+        explanation: 前のコマンドの結果が、次のコマンドに渡されます。
+      - id: c
+        text: 結果をファイルに保存する
+        isCorrect: false
+        explanation: ファイルに保存するのは「>」です。
+      - id: d
+        text: コマンドを取り消す
+        isCorrect: false
+        explanation: パイプは、コマンドを取り消す記号ではありません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      パイプ「|」は、前のコマンドの結果を、次のコマンドに渡します。このコマンドでは、grep が取り出した「404 をふくむ行」を wc -l が数えるので、404 エラーが何回あったかがわかります。
+
+  - id: q4
+    type: single-choice
+    title: 決まった列だけを取り出す
+    description: |
+      ログの1行は、スペースで区切られています。左から1列目が日付、2列目が時刻、3列目がアクセスしてきた IP アドレスです。
+      ```text
+      cut -d ' ' -f 3 access.log
+      ```
+      **このコマンドで表示されるのはどれですか。**
+    hint: -d は区切りの文字、-f は何列目か
+    options:
+      - id: a
+        text: 各行の3列目（IP アドレス）だけ
+        isCorrect: true
+        explanation: 日付や時刻は表示されなくなります。
+      - id: b
+        text: 最初の3行だけ
+        isCorrect: false
+        explanation: 最初の数行を表示するのは head です。
+      - id: c
+        text: 3をふくむ行だけ
+        isCorrect: false
+        explanation: 言葉をふくむ行を取り出すのは grep です。
+      - id: d
+        text: 3列目を消した残り
+        isCorrect: false
+        explanation: 指定した列を取り出すコマンドです。
+    difficulty: hard
+    points: 10
+    explanation: |
+      cut は、行を区切りの文字で分けて、決まった列だけを取り出すコマンドです。-d ' ' で「スペースで区切る」、-f 3 で「3列目」を指定しているので、IP アドレスだけが並びます。
+
+  - id: q5
+    type: single-choice
+    title: sort してから uniq する理由
+    description: |
+      IP アドレスごとのアクセス回数を数えるために、次のようにつなげました。
+      ```text
+      cut -d ' ' -f 3 access.log | sort | uniq -c
+      ```
+      **uniq -c の前に sort を入れるのはなぜですか。**
+    hint: uniq は、となり合った行しか見ない
+    options:
+      - id: a
+        text: uniq は、となり合った同じ行しかまとめられないから
+        isCorrect: true
+        explanation: sort で並べると、同じ IP アドレスがとなり合います。
+      - id: b
+        text: sort しないと、uniq がエラーで止まるから
+        isCorrect: false
+        explanation: エラーにはなりませんが、同じ行がまとめきれず、正しく数えられません。
+      - id: c
+        text: sort すると、ファイルが小さくなるから
+        isCorrect: false
+        explanation: sort は並べかえるだけで、行の数は変わりません。
+      - id: d
+        text: sort は、ファイルを保存するコマンドだから
+        isCorrect: false
+        explanation: sort は、行を並べかえるコマンドです。
+    difficulty: hard
+    points: 10
+    explanation: |
+      uniq -c は、となり合った同じ行をまとめて、その数を数えます。はなれた場所にある同じ行はまとめられないので、先に sort で並べかえて、同じ行をとなり合わせにしておく必要があります。
+
+  - id: q6
+    type: single-choice
+    title: 多い順に上から3つ
+    description: |
+      uniq -c の結果は「回数 IP アドレス」の形で並びます。アクセスがいちばん多い IP アドレスを、上から3つ知りたいです。
+      ```text
+      cut -d ' ' -f 3 access.log | sort | uniq -c | sort -nr | head -n 3
+      ```
+      **最後の sort -nr と head -n 3 のはたらきとして、正しいのはどれですか。**
+    hint: -n は数として、-r は逆の順に
+    options:
+      - id: a
+        text: 回数の多い順に並べかえて、上から3行だけを表示する
+        isCorrect: true
+        explanation: いちばん上が、アクセスがいちばん多い IP アドレスです。
+      - id: b
+        text: 回数の少ない順に並べかえて、下から3行を表示する
+        isCorrect: false
+        explanation: -r があるので、多い順になります。head は上から表示します。
+      - id: c
+        text: 3回アクセスした IP アドレスだけを表示する
+        isCorrect: false
+        explanation: 3 は回数ではなく、表示する行の数です。
+      - id: d
+        text: IP アドレスを3つずつにまとめて表示する
+        isCorrect: false
+        explanation: まとめるのではなく、上から3行を表示します。
+    difficulty: hard
+    points: 10
+    explanation: |
+      sort -nr は、数の大きいほうから順（多い順）に並べかえます。head -n 3 は、最初の3行だけを表示します。2つを組み合わせると、ランキングの上位3つがわかります。
+
+  - id: q7
+    type: single-choice
+    title: ワイルドカード
+    description: |
+      inbox ディレクトリには、写真・文書・メモなどがごちゃまぜに入っています。.jpg のファイルを、photo ディレクトリへ一度に移動したいです。
+      **使うコマンドはどれですか。**
+    hint: どんな文字にも当てはまる記号を使う
+    options:
+      - id: a
+        text: mv *.jpg photo
+        isCorrect: true
+        explanation: .jpg で終わるファイルが全部、photo へ移動します。
+      - id: b
+        text: mv jpg photo
+        isCorrect: false
+        explanation: jpg という名前のファイルだけを移動しようとします。
+      - id: c
+        text: grep jpg photo
+        isCorrect: false
+        explanation: grep は行を取り出すコマンドで、ファイルは移動しません。
+      - id: d
+        text: rm photo
+        isCorrect: false
+        explanation: rm はファイルを消すコマンドです。
+    difficulty: medium
+    points: 10
+    explanation: |
+      「＊」（アスタリスク）はワイルドカードといって、0文字以上のどんな文字にも当てはまります。名前が .jpg で終わるファイルを全部まとめて指定できるので、1つずつ mv しなくてすみます。
+
+  - id: q8
+    type: single-choice
+    title: 最後の数行を見る
+    description: |
+      ログは、新しい記録がファイルの最後に追加されていきます。いちばん新しい5行だけを見たいです。
+      **使うコマンドはどれですか。**
+    hint: head（頭）の反対
+    options:
+      - id: a
+        text: tail -n 5 access.log
+        isCorrect: true
+        explanation: tail は「しっぽ」、ファイルの最後の部分です。
+      - id: b
+        text: head -n 5 access.log
+        isCorrect: false
+        explanation: head は、最初の5行を表示します。
+      - id: c
+        text: wc -l access.log
+        isCorrect: false
+        explanation: wc -l は、行の数を数えます。
+      - id: d
+        text: sort access.log
+        isCorrect: false
+        explanation: sort は、行を並べかえます。
+    difficulty: medium
+    points: 10
+    explanation: |
+      tail -n 5 ファイル名 で、ファイルの最後の5行を表示できます。head は最初、tail は最後です。
+
+  - id: q9
+    type: single-choice
+    title: 調べた結果を残す
+    description: |
+      調べた結果を、報告書のファイル kiroku.txt に書き足していきます。すでに書いた内容は消したくありません。
+      ```text
+      grep 404 access.log | wc -l >> kiroku.txt
+      ```
+      **「>>」のはたらきとして、正しいのはどれですか。**
+    hint: 「>」が1つのときとのちがい
+    options:
+      - id: a
+        text: 結果を、kiroku.txt の最後に書き足す
+        isCorrect: true
+        explanation: 前に書いた内容は消えずに残ります。
+      - id: b
+        text: kiroku.txt の中身を消して、結果だけにする
+        isCorrect: false
+        explanation: 中身を書きかえるのは「>」が1つのときです。
+      - id: c
+        text: kiroku.txt の中身を画面に表示する
+        isCorrect: false
+        explanation: 中身を表示するのは cat です。
+      - id: d
+        text: kiroku.txt を2つにコピーする
+        isCorrect: false
+        explanation: コピーするのは cp です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      「>」は、ファイルの中身を書きかえて（上書きして）保存します。「>>」は、ファイルの最後に書き足します。記録をためていくときは「>>」を使います。

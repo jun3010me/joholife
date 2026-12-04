@@ -1,0 +1,305 @@
+id: summer-lit-4
+title: 夏休み課題（情報Ⅱ）④毎日つかえるパソコンのワザ
+description: ショートカットキー・カタカナ変換・ZIPの展開と圧縮・PDFの作り方・デスクトップの本当の場所を選択問題でふり返る
+icon: ⌨️
+difficulty: easy
+estimatedTime: 15
+category: 夏休み課題（情報Ⅱ）
+keepOrder: true
+timeOnCertificate: true
+tags:
+  - PC操作
+  - ショートカットキー
+  - ZIP
+  - PDF
+  - OneDrive
+questions:
+  - id: q1
+    type: single-choice
+    title: 長い文章から言葉をさがす
+    description: |
+      実習「毎日つかえるパソコンのワザ！」では、500行もある文章の中から「ひみつのことば」をさがしました。
+      **長い文章の中から言葉をさがすショートカットキーはどれですか。**
+    hint: Find（さがす）の頭文字
+    options:
+      - id: a
+        text: Ctrl＋F
+        isCorrect: true
+        explanation: F は Find（さがす）の頭文字です。
+      - id: b
+        text: Ctrl＋S
+        isCorrect: false
+        explanation: Ctrl＋S は保存です。
+      - id: c
+        text: Ctrl＋A
+        isCorrect: false
+        explanation: Ctrl＋A は全部えらぶです。
+      - id: d
+        text: Ctrl＋P
+        isCorrect: false
+        explanation: Ctrl＋P は印刷です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      Ctrl＋F で検索の欄が開き、言葉を打つとその場所まで移動します。メモ帳だけでなく、ブラウザや Word、PDF でも使えます。
+
+  - id: q2
+    type: single-choice
+    title: 行を並べかえる
+    description: |
+      順番がバラバラの文を、正しい順番に並べかえます。ある行を元の場所から消して、別の場所に貼り付けたいです。
+      **えらんだ行を消して、あとで貼り付けられるようにするショートカットキーはどれですか。**
+    hint: X はハサミの形
+    options:
+      - id: a
+        text: Ctrl＋X
+        isCorrect: true
+        explanation: 切り取ったあと、Ctrl＋V で貼り付けます。
+      - id: b
+        text: Ctrl＋C
+        isCorrect: false
+        explanation: Ctrl＋C はコピーなので、元の行も残ります。
+      - id: c
+        text: Ctrl＋Z
+        isCorrect: false
+        explanation: Ctrl＋Z は元にもどすです。
+      - id: d
+        text: Ctrl＋F
+        isCorrect: false
+        explanation: Ctrl＋F はさがすです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      Ctrl＋X（切り取り）で、えらんだ部分が消えて見えないメモ（クリップボード）に入ります。貼り付けたい場所で Ctrl＋V を押すと出てきます。Ctrl＋C（コピー）だと、元の行が残ったままになります。
+
+  - id: q3
+    type: single-choice
+    title: まちがえたとき
+    description: |
+      並べかえているとちゅうで、まちがって大事な行を消してしまいました。
+      **1つ前の状態にもどすショートカットキーはどれですか。**
+    hint: キーボードのいちばん左下のほうにある文字
+    options:
+      - id: a
+        text: Ctrl＋Z
+        isCorrect: true
+        explanation: まちがえたら、とにかくこれです。
+      - id: b
+        text: Ctrl＋V
+        isCorrect: false
+        explanation: Ctrl＋V は貼り付けです。
+      - id: c
+        text: Ctrl＋S
+        isCorrect: false
+        explanation: Ctrl＋S を押すと、まちがえた状態のまま保存されてしまいます。
+      - id: d
+        text: Alt＋Tab
+        isCorrect: false
+        explanation: Alt＋Tab は、開いているウィンドウを切りかえます。
+    difficulty: easy
+    points: 10
+    explanation: |
+      Ctrl＋Z で、1つ前の状態にもどります。何回か押すと、もっと前にもどれます。まちがえたら、あわてずにまず Ctrl＋Z を押しましょう。
+
+  - id: q4
+    type: single-choice
+    title: 名前を付けて保存
+    description: |
+      bara.txt を並べかえたあと、元の bara.txt は残したまま、narabe.txt という別の名前で保存したいです。
+      **使うショートカットキーはどれですか。**
+    hint: 保存の Ctrl＋S に、もう1つキーを足す
+    options:
+      - id: a
+        text: Ctrl＋Shift＋S
+        isCorrect: true
+        explanation: 元の bara.txt は変わらずに残ります。
+      - id: b
+        text: Ctrl＋S
+        isCorrect: false
+        explanation: Ctrl＋S だと、元の bara.txt が書きかえられます。
+      - id: c
+        text: Ctrl＋C
+        isCorrect: false
+        explanation: Ctrl＋C はコピーで、保存はされません。
+      - id: d
+        text: Ctrl＋N
+        isCorrect: false
+        explanation: Ctrl＋N は新しい画面を開くキーで、今の内容は保存されません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      Ctrl＋Shift＋S（名前を付けて保存）を使うと、別の名前で保存できて、元のファイルはそのまま残ります。Ctrl＋S（上書き保存）だと、元のファイルが書きかえられます。
+
+  - id: q5
+    type: single-choice
+    title: カタカナに変換する
+    description: |
+      「ぱそこん」と打って、まだ確定していません。カタカナの「パソコン」にしたいです。
+      **カタカナに変換するショートカットキーはどれですか。**
+    hint: F7 キーと同じはたらき
+    options:
+      - id: a
+        text: Ctrl＋I
+        isCorrect: true
+        explanation: F7 キーでもカタカナにできます。
+      - id: b
+        text: Ctrl＋T
+        isCorrect: false
+        explanation: Ctrl＋T は半角英数に変換します。
+      - id: c
+        text: Ctrl＋U
+        isCorrect: false
+        explanation: Ctrl＋U はひらがなに変換します。
+      - id: d
+        text: Ctrl＋X
+        isCorrect: false
+        explanation: Ctrl＋X は切り取りです。
+    difficulty: medium
+    points: 10
+    explanation: |
+      確定する前に Ctrl＋I（または F7）を押すと、カタカナになります。Ctrl＋U はひらがな、Ctrl＋P は全角英数、Ctrl＋T は半角英数です。
+
+  - id: q6
+    type: single-choice
+    title: ZIP ファイルを展開する
+    description: |
+      配られた okurimono.zip の中のファイルを使いたいです。ZIP は、いくつかのファイルを1つにまとめて小さくしたファイルです。
+      **ZIP の中身をきちんと取り出す方法はどれですか。**
+    hint: 右クリックのメニューにある
+    options:
+      - id: a
+        text: ZIP ファイルを右クリックして「すべて展開」を選ぶ
+        isCorrect: true
+        explanation: 展開すると、同じ名前のフォルダができます。
+      - id: b
+        text: ZIP ファイルの名前を .txt に変える
+        isCorrect: false
+        explanation: 拡張子を変えても、中身は取り出せません。
+      - id: c
+        text: ZIP ファイルをメモ帳で開く
+        isCorrect: false
+        explanation: メモ帳で開いても、読めない文字がならぶだけです。
+      - id: d
+        text: ZIP ファイルをごみ箱に入れる
+        isCorrect: false
+        explanation: ごみ箱に入れると、ZIP ファイルが消えてしまいます。
+    difficulty: easy
+    points: 10
+    explanation: |
+      ZIP ファイルを右クリックして「すべて展開」を選ぶと、中身がふつうのフォルダとして取り出されます。ZIP をダブルクリックして中を見ただけの状態では、中のファイルを直接書きかえることはできません。
+
+  - id: q7
+    type: single-choice
+    title: 3つのファイルを ZIP にまとめる
+    description: |
+      自分で作った3つのファイルを、1つの matome.zip にまとめたいです。
+      **3つのファイルをいっしょにえらぶ方法はどれですか。**
+    hint: あるキーを押しながらクリックすると、えらんだものが増えていく
+    options:
+      - id: a
+        text: Ctrl キーを押しながら、1つずつクリックする
+        isCorrect: true
+        explanation: そのあと右クリックして「ZIP ファイルに圧縮する」を選びます。
+      - id: b
+        text: 1つずつダブルクリックする
+        isCorrect: false
+        explanation: ダブルクリックすると、ファイルが開いてしまいます。
+      - id: c
+        text: Alt キーを押しながら、1つずつクリックする
+        isCorrect: false
+        explanation: Alt キーでは、いくつもえらぶことはできません。
+      - id: d
+        text: Delete キーを押してから、クリックする
+        isCorrect: false
+        explanation: Delete キーを押すと、えらんでいたファイルが消えてしまいます。
+    difficulty: medium
+    points: 10
+    explanation: |
+      Ctrl キーを押しながらファイルを1つずつクリックすると、いくつもえらべます。えらんだファイルを右クリックして「ZIP ファイルに圧縮する」を選ぶと、ZIP ファイルができます。
+
+  - id: q8
+    type: single-choice
+    title: PDF を作る
+    description: |
+      メモ帳で書いた文章を、紙に印刷せずに PDF ファイルにしたいです。
+      **実習でやった方法はどれですか。**
+    hint: 「印刷」の画面で、プリンターをえらぶところ
+    options:
+      - id: a
+        text: 印刷の画面で、プリンターに「Microsoft Print to PDF」を選ぶ
+        isCorrect: true
+        explanation: 保存する場所と名前を聞かれるので、指定して保存します。
+      - id: b
+        text: ファイルの名前を memo.pdf に変える
+        isCorrect: false
+        explanation: 拡張子を変えても、中身は PDF になりません。
+      - id: c
+        text: メモ帳の文字を全部えらんでコピーする
+        isCorrect: false
+        explanation: コピーしただけでは、PDF ファイルはできません。
+      - id: d
+        text: 紙に印刷して、カメラでとる
+        isCorrect: false
+        explanation: 紙を使わなくても、パソコンだけで PDF にできます。
+    difficulty: medium
+    points: 10
+    explanation: |
+      Ctrl＋P で印刷の画面を出し、プリンターに「Microsoft Print to PDF」を選んで印刷すると、紙ではなく PDF ファイルとして保存されます。「印刷＝紙」だけではありません。
+
+  - id: q9
+    type: single-choice
+    title: デスクトップの本当の場所
+    description: |
+      デスクトップに保存したファイルが、エクスプローラのどこにあるかを調べました。デスクトップは、パソコンによって OneDrive の中にあったり、なかったりします。
+      **自分のパソコンのデスクトップの本当の場所（住所）を調べる方法はどれですか。**
+    hint: エクスプローラの左の「デスクトップ」を右クリック
+    options:
+      - id: a
+        text: 「デスクトップ」を右クリックして「プロパティ」の「場所」タブを見る
+        isCorrect: true
+        explanation: OneDrive の中にある人も、ない人もいます。どちらも正解です。
+      - id: b
+        text: エクスプローラのアドレスバーを見る
+        isCorrect: false
+        explanation: アドレスバーには「デスクトップ」としか表示されず、本当の場所はわかりません。
+      - id: c
+        text: デスクトップの何もないところをダブルクリックする
+        isCorrect: false
+        explanation: 何も起こらず、場所はわかりません。
+      - id: d
+        text: 「場所」タブの「移動」ボタンを押す
+        isCorrect: false
+        explanation: 移動を押すと、デスクトップの場所が変わってしまうことがあります。押してはいけません。
+    difficulty: hard
+    points: 10
+    explanation: |
+      エクスプローラの左の「デスクトップ」を右クリックして「プロパティ」を開き、「場所」タブを見ると、本当の場所がわかります。この画面の「移動」や「標準に戻す」は押さないように注意しましょう。
+
+  - id: q10
+    type: single-choice
+    title: 画面の一部を切りとる
+    description: |
+      おまけの基本ワザでは、Windows キーを使うワザも紹介しました。
+      **画面の一部を切りとって画像にする（スクリーンショットをとる）ショートカットキーはどれですか。**
+    hint: Windows キーと Shift キーと、もう1つ
+    options:
+      - id: a
+        text: Windows＋Shift＋S
+        isCorrect: true
+        explanation: 切りとった画像は、貼り付けたり保存したりできます。
+      - id: b
+        text: Windows＋E
+        isCorrect: false
+        explanation: Windows＋E はエクスプローラを開きます。
+      - id: c
+        text: Alt＋Tab
+        isCorrect: false
+        explanation: Alt＋Tab は、開いているウィンドウを切りかえます。
+      - id: d
+        text: Ctrl＋S
+        isCorrect: false
+        explanation: Ctrl＋S は保存です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      Windows＋Shift＋S で、画面の切りとりができます。ほかにも、Windows＋E でエクスプローラが開き、Alt＋Tab で開いているウィンドウを切りかえられます。

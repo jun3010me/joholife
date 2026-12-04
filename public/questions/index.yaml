@@ -265,6 +265,48 @@ questionSets:
   difficulty: hard
   estimatedTime: 25
   category: 冬休み課題（情報Ⅱ）
+- id: summer-lit-1
+  title: 夏休み課題（情報Ⅱ）①パソコンの中を探検しよう
+  description: エクスプローラ・Cドライブの中身・フォルダとファイル・拡張子・半角入力の操作を、選択問題でふり返る
+  icon: 🧭
+  difficulty: easy
+  estimatedTime: 15
+  category: 夏休み課題（情報Ⅱ）
+- id: summer-lit-2
+  title: 夏休み課題（情報Ⅱ）②黒い画面で働こう
+  description: コマンドプロンプトの開き方と、cd・dir・type・mkdir・copy・ren・move・del などのコマンドを選択問題でふり返る
+  icon: 🖥️
+  difficulty: easy
+  estimatedTime: 15
+  category: 夏休み課題（情報Ⅱ）
+- id: summer-lit-3
+  title: 夏休み課題（情報Ⅱ）③文字化けの正体をあばこう
+  description: 文字コード（UTF-8とShift_JIS）、バイト数、chcp、拡張子と中身、CSVのBOMを選択問題でふり返る
+  icon: 🔤
+  difficulty: medium
+  estimatedTime: 15
+  category: 夏休み課題（情報Ⅱ）
+- id: summer-lit-4
+  title: 夏休み課題（情報Ⅱ）④毎日つかえるパソコンのワザ
+  description: ショートカットキー・カタカナ変換・ZIPの展開と圧縮・PDFの作り方・デスクトップの本当の場所を選択問題でふり返る
+  icon: ⌨️
+  difficulty: easy
+  estimatedTime: 15
+  category: 夏休み課題（情報Ⅱ）
+- id: summer-lit-5
+  title: 夏休み課題（情報Ⅱ）⑤黒い画面で働こう Linux編
+  description: Linuxのコマンド（pwd・ls・cd・mkdir・cat・cp・mv・rm・echo・nano）と、Windowsとのちがいを選択問題でふり返る
+  icon: 🐧
+  difficulty: medium
+  estimatedTime: 15
+  category: 夏休み課題（情報Ⅱ）
+- id: summer-lit-6
+  title: 夏休み課題（情報Ⅱ）⑥サーバー管理者になろう Linux編2
+  description: ログを調べるコマンド（grep・wc・sort・uniq・head・cut）とパイプ、ワイルドカードを選択問題でふり返る
+  icon: 🔎
+  difficulty: hard
+  estimatedTime: 20
+  category: 夏休み課題（情報Ⅱ）
 - id: data-analysis-1
   title: データ分析課題①量的データと質的データ
   description: アンケートの列を仕分けて、量的データと質的データの扱い方の違いを確かめる
