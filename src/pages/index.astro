@@ -170,10 +170,12 @@ const topics = [
             {topics.map(topic => (
                 <a href={topic.link} class="topic-card-link">
                     <div class={`topic-card bg-gradient-to-br ${topic.color}`}>
-                        <div class="topic-icon">{topic.icon}</div>
-                        <h3>{topic.title}</h3>
-                        <p>{topic.description}</p>
-                        <div class="topic-arrow">→</div>
+                        <div class="topic-icon" aria-hidden="true">{topic.icon}</div>
+                        <div class="topic-text">
+                            <h3>{topic.title}</h3>
+                            <p>{topic.description}</p>
+                        </div>
+                        <div class="topic-arrow" aria-hidden="true">›</div>
                     </div>
                 </a>
             ))}
@@ -284,7 +286,7 @@ const topics = [
 
 .section-header {
     text-align: center;
-    margin-bottom: 3rem;
+    margin-bottom: 2rem;
 }
 
 .section-header h2 {
@@ -302,60 +304,90 @@ const topics = [
 .topic-card-link {
     text-decoration: none;
     display: block;
-    transition: transform 0.3s ease;
 }
 
+/* スマホ：小さめのアイコンを左に置いた横長のカード（1列） */
+/* PC・タブレット（768px以上）：同じカードを3列に並べる */
 .topic-card {
     height: 100%;
     position: relative;
     overflow: hidden;
-    border-radius: var(--radius-xl);
-    padding: 2.5rem;
+    border-radius: var(--radius-lg);
+    padding: 0.9rem 2rem 0.9rem 1rem;
     color: white;
-    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .topic-card:hover {
-    transform: translateY(-8px) scale(1.02);
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    transform: translateY(-3px);
+    box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.3);
 }
 
 .topic-icon {
-    font-size: 3rem;
-    margin-bottom: 1rem;
-    display: block;
+    font-size: 1.75rem;
+    line-height: 1;
+    flex-shrink: 0;
+    width: 2.75rem;
+    height: 2.75rem;
+    display: grid;
+    place-items: center;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: var(--radius-md);
+    margin: 0;
+}
+
+.topic-text {
+    min-width: 0;
 }
 
 .topic-card h3 {
     color: white;
-    font-size: 1.5rem;
-    margin-bottom: 1rem;
+    font-size: 1.05rem;
+    line-height: 1.35;
+    margin: 0 0 0.2rem;
 }
 
 .topic-card p {
     color: rgba(255, 255, 255, 0.9);
-    margin-bottom: 1.5rem;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    margin: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
 .topic-arrow {
     position: absolute;
-    bottom: 2rem;
-    right: 2rem;
+    top: 50%;
+    right: 0.8rem;
+    transform: translateY(-50%);
     font-size: 1.5rem;
     font-weight: bold;
     opacity: 0.7;
-    transition: all 0.3s ease;
+    transition: all 0.2s ease;
 }
 
 .topic-card:hover .topic-arrow {
-    transform: translateX(0.5rem);
+    transform: translate(0.2rem, -50%);
     opacity: 1;
 }
 
 .learning-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 2rem;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+    .learning-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1rem;
+    }
 }
 
 /* レスポンシブ対応 */
@@ -383,10 +415,6 @@ const topics = [
     
     .section-header h2 {
         font-size: min(2rem, 6vw);
-    }
-    
-    .topic-card {
-        padding: 2rem;
     }
     
 }
