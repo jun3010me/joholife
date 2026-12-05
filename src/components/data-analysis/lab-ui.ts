@@ -11,6 +11,8 @@ import { Autosave, getStorage } from '../../utils/data-analysis/autosave.ts';
 import { drawLesson, lessonTable } from './lesson-view.ts';
 import { scalesTable } from './scale-view.ts';
 import { groupValues, shuffleDiffs } from '../../utils/data-analysis/ttest-data.ts';
+import { pairTexts, shuffleChi } from '../../utils/data-analysis/chi-data.ts';
+import { chiKey, chiTableHtml } from './chi-view.ts';
 
 const esc = (s: unknown) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -183,10 +185,17 @@ export function mountDataAnalysis(): void {
     const sh = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-shuffle]');
     if (sh) {
       const view = session.lessonDef?.parts[shownPart()]?.view;
-      if (view?.type !== 'shuffle' || !session.dataset) return;
-      const key = `${view.a}×${view.b}`, n = Number(sh.dataset.shuffle);
-      const a = groupValues(session.dataset, view.col, view.group, view.a), b = groupValues(session.dataset, view.col, view.group, view.b);
-      ui.draws[key] = n ? [...(ui.draws[key] ?? []), ...shuffleDiffs(a, b, n)] : [];
+      if (!view || !session.dataset) return;
+      const n = Number(sh.dataset.shuffle);
+      if (view.type === 'shuffle') {
+        const key = `${view.a}×${view.b}`;
+        const a = groupValues(session.dataset, view.col, view.group, view.a), b = groupValues(session.dataset, view.col, view.group, view.b);
+        ui.draws[key] = n ? [...(ui.draws[key] ?? []), ...shuffleDiffs(a, b, n)] : [];
+      } else if (view.type === 'chishuffle') {
+        // ⑬カイ二乗検定：列の答えをくじで配り直して、カイ二乗値を記録する
+        const key = chiKey(view), { a, b } = pairTexts(session.dataset, view.row, view.col);
+        ui.draws[key] = n ? [...(ui.draws[key] ?? []), ...shuffleChi(a, b, view.rows, view.cols, n)] : [];
+      } else return;
       render();
       return;
     }
@@ -578,20 +587,28 @@ export function mountDataAnalysis(): void {
     }).join('');
   }
 
-  /** ⑫t検定：くじを引くボタン（くじの図の手順だけ） */
+  /** ⑫t検定・⑬カイ二乗検定：くじの記録のキーと、問題を出すまでに引く回数（くじの図の手順だけ） */
+  function shuffleOf(p: LessonPart): { key: string; min: number } | null {
+    if (p.view.type === 'shuffle') return { key: `${p.view.a}×${p.view.b}`, min: p.view.min };
+    if (p.view.type === 'chishuffle') return { key: chiKey(p.view), min: p.view.min };
+    return null;
+  }
+  /** くじを引くボタン（くじの図の手順だけ） */
   function shuffleHtml(p: LessonPart): string {
-    if (p.view.type !== 'shuffle') return '';
-    const n = ui.draws[`${p.view.a}×${p.view.b}`]?.length ?? 0;
+    const sh = shuffleOf(p);
+    if (!sh) return '';
+    const n = ui.draws[sh.key]?.length ?? 0;
     return `<div class="da-row" style="margin-bottom:8px"><button class="da-btn da-btn-primary" type="button" data-shuffle="1">くじを1回引く</button>` +
       `<button class="da-btn da-btn-primary" type="button" data-shuffle="100">100回引く</button>` +
       `<button class="da-btn" type="button" data-shuffle="0" ${n ? '' : 'disabled'}>やり直す</button></div>` +
-      (shuffleWaiting(p) ? `<p class="da-note">いま${n}回。合わせて${p.view.min}回以上引くと、問題が出ます。</p>` : '');
+      (shuffleWaiting(p) ? `<p class="da-note">いま${n}回。合わせて${sh.min}回以上引くと、問題が出ます。</p>` : '');
   }
   /** くじの回数が足りず、まだ問題を出さない（もう答えた問題がある＝続きから開いたときは出す） */
   function shuffleWaiting(p: LessonPart): boolean {
-    if (p.view.type !== 'shuffle') return false;
+    const sh = shuffleOf(p);
+    if (!sh) return false;
     if (p.questions.some((q) => session.quiz[q.id])) return false;
-    return (ui.draws[`${p.view.a}×${p.view.b}`]?.length ?? 0) < p.view.min;
+    return (ui.draws[sh.key]?.length ?? 0) < sh.min;
   }
 
   /** いま画面に出している問題 */
@@ -642,6 +659,8 @@ export function mountDataAnalysis(): void {
         (p.view.type === 'table' && session.dataset ? `<div class="da-scroll" style="margin-bottom:12px">${lessonTable(session.dataset)}</div>` : '') +
         // ⑪尺度：できる計算の表（問題に正解するごとに列が埋まる）
         (p.view.type === 'scales' ? `<div class="da-scroll">${scalesTable(p.view, (id) => !!session.quiz[id]?.correct)}</div>` : '') +
+        // ⑬カイ二乗検定：クロス集計表
+        chiTableHtml(p.view, session.dataset, (id) => !!session.quiz[id]?.correct) +
         shuffleHtml(p) +
         (shuffleWaiting(p) ? '' : questionsHtml(p.questions)) +
         (holding ? `<div class="da-card da-clear"><b>全問正解です！</b><p class="da-note" style="margin:4px 0 8px">正解の選択肢を確かめたら、次の手順に進もう。</p>` +
@@ -722,7 +741,7 @@ export function mountDataAnalysis(): void {
     if (l) {
       $('da-opts').hidden = true;
       const part = shownPart(), view = part >= 0 ? l.parts[part].view : null;
-      fig.hidden = view?.type === 'table' || view?.type === 'scales';
+      fig.hidden = view?.type === 'table' || view?.type === 'scales' || view?.type === 'xsmall';
       fig.classList.toggle('da-fig-build', view?.type === 'bar' || view?.type === 'hist');
       if (!ds || !view) { svg.innerHTML = ''; empty.hidden = false; empty.textContent = 'データを読み込むと、ここに図が表示されます。'; return; }
       empty.hidden = true;
