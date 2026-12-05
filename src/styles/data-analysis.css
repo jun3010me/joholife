@@ -141,3 +141,10 @@ details.da-card > summary { font-weight: 700; cursor: pointer; min-height: 32px;
 .da-tilt { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: .85rem; font-weight: 700; color: var(--da-ink); }
 .da-tilt span { font-weight: 400; color: var(--da-sub); font-size: .8rem; white-space: nowrap; }
 .da-tilt input { flex: 1; min-width: 0; accent-color: var(--da-blue); }
+
+/* ⑬カイ二乗検定：クロス集計表 */
+.da-chi-table th, .da-chi-table td { text-align: center; }
+.da-chi-table th:first-child, .da-chi-table td:first-child { text-align: left; }
+.da-chi-table td:last-child, .da-chi-table th:last-child { color: var(--da-sub); }
+.da-chi-table .da-chi-total td { border-top: 2px solid var(--da-line); font-weight: 700; }
+.da-chi-exp { color: var(--da-sub); font-size: .75rem; }
