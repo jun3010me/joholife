@@ -1,0 +1,100 @@
+/* 問題演習「語句スライド」（word-slides.ts）。ほかと競合しないよう ws- で始める */
+#ws-app { max-width: 760px; margin: 0 auto; scroll-margin-top: 80px; }
+.ws-card { background: var(--background); border: 1px solid var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-md); padding: clamp(1.25rem, 4vw, 2.25rem); }
+.ws-start, .ws-card:has(.ws-sum) { text-align: center; }
+.ws-icon { font-size: 3rem; line-height: 1; margin-bottom: .75rem; }
+.ws-title { font-size: clamp(1.25rem, 4.5vw, 1.75rem); font-weight: 700; color: var(--text-primary); margin-bottom: .75rem; }
+.ws-lead { color: var(--text-secondary); line-height: 1.8; margin-bottom: .75rem; }
+.ws-meta { color: var(--text-muted); font-size: .875rem; margin-bottom: 1.25rem; }
+.ws-chips { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; margin-bottom: 1.5rem; }
+.ws-chip { border: 1px solid var(--primary-light); background: #eff6ff; color: var(--primary-dark); border-radius: 999px; padding: .35rem .85rem; font-size: .875rem; cursor: pointer; }
+.ws-chip:hover { background: #dbeafe; }
+.ws-big { font-size: 1.05rem; padding: .8rem 1.75rem; }
+.ws-skip { margin-top: 1rem; font-size: .875rem; }
+.ws-skip a { color: var(--text-secondary); text-decoration: underline; }
+
+/* スライド */
+.ws-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; }
+.ws-back { background: none; border: none; color: var(--text-secondary); font-size: .875rem; cursor: pointer; padding: .25rem 0; }
+.ws-count { font-weight: 700; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.ws-bar { height: 6px; background: var(--border-light); border-radius: 999px; overflow: hidden; margin-bottom: 1rem; }
+.ws-bar i { display: block; height: 100%; background: var(--primary-color); transition: width .25s; }
+.ws-slide { min-height: 380px; }
+.ws-term { font-size: clamp(1.6rem, 6vw, 2.25rem); font-weight: 800; color: var(--text-primary); line-height: 1.3; }
+.ws-sub { color: var(--text-muted); font-size: .9rem; margin-top: .15rem; }
+.ws-tag { display: inline-block; font-size: .75rem; font-weight: 700; color: #fff; background: var(--primary-color); border-radius: 4px; padding: .1rem .45rem; margin-right: .5rem; vertical-align: 2px; }
+.ws-tag-tip { background: var(--secondary-color); }
+.ws-one { margin: 1rem 0; padding: .9rem 1rem; background: #eff6ff; border-left: 4px solid var(--primary-color); border-radius: var(--radius-md); font-size: 1.05rem; line-height: 1.8; color: var(--text-primary); }
+.ws-body { color: var(--text-primary); line-height: 1.9; margin: 1rem 0; }
+.ws-tip { margin: 1rem 0; padding: .75rem 1rem; background: #ecfdf5; border-radius: var(--radius-md); line-height: 1.8; color: #065f46; }
+.ws-try { display: inline-block; margin-top: .5rem; padding: .55rem 1rem; border: 1px dashed var(--primary-color); border-radius: var(--radius-md); color: var(--primary-dark); text-decoration: none; font-size: .925rem; }
+.ws-try:hover { background: #eff6ff; }
+.ws-nav { display: flex; justify-content: space-between; gap: 1rem; margin-top: 1rem; }
+.ws-nav .btn { flex: 1; max-width: 220px; }
+.ws-hint { text-align: center; color: var(--text-muted); font-size: .8rem; margin-top: .75rem; }
+
+/* 図 */
+.ws-fig { margin: 1rem 0; }
+.ws-row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; justify-content: center; }
+.ws-box { border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius-md); padding: .6rem .8rem; text-align: center; font-size: .9rem; line-height: 1.5; min-width: 90px; }
+.ws-box-em { border-color: var(--accent-color); background: #fffbeb; font-weight: 700; }
+.ws-to { color: var(--text-muted); font-size: 1.25rem; }
+.ws-arrow { text-align: center; color: var(--text-secondary); font-size: .85rem; margin: .4rem 0; }
+.ws-tblwrap { overflow-x: auto; max-width: 100%; }
+.ws-cap { font-size: .8rem; color: var(--text-secondary); margin-bottom: .25rem; }
+.ws-tbl { border-collapse: collapse; font-size: .85rem; margin: 0 auto; }
+.ws-tbl th, .ws-tbl td { border: 1px solid var(--border); padding: .3rem .6rem; white-space: nowrap; }
+.ws-tbl th { background: #ede9fe; color: #4c1d95; }
+.ws-tbl th.ws-pk { background: #fef3c7; color: #92400e; }
+.ws-tbl .ws-hlc { background: #dbeafe; }
+.ws-tbl tr.ws-hlr td { background: #ffedd5; }
+.ws-scale td:first-child { font-weight: 700; }
+.ws-scale td { white-space: normal; }
+.ws-bad { color: #dc2626; font-weight: 700; }
+.ws-mark { background: #fef08a; padding: 0 .15rem; border-radius: 3px; }
+.ws-list { text-align: left; line-height: 1.8; padding-left: 1.25rem; list-style: disc; }
+.ws-code { background: #1e293b; color: #e2e8f0; border-radius: var(--radius-md); padding: .8rem 1rem; font-size: .85rem; line-height: 1.7; overflow-x: auto; white-space: pre; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.ws-k { color: #7dd3fc; font-weight: 700; }
+.ws-c { color: #94a3b8; }
+.ws-formula { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: .75rem 1rem; line-height: 2; text-align: center; font-variant-numeric: tabular-nums; }
+.ws-kv { display: grid; grid-template-columns: auto 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); font-size: .85rem; font-family: ui-monospace, Menlo, monospace; }
+.ws-kv > div { background: var(--background); padding: .35rem .6rem; overflow-wrap: anywhere; }
+.ws-ops { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; text-align: center; }
+.ws-ops > div > b { display: block; font-size: 1.05rem; }
+.ws-ops > div > span { display: block; font-size: .8rem; color: var(--text-secondary); margin-bottom: .3rem; }
+
+/* ヒストグラム */
+.ws-hist { display: flex; align-items: flex-end; height: 120px; max-width: 320px; margin: 0 auto; border-bottom: 2px solid var(--text-secondary); }
+.ws-hist > div { flex: 1; height: var(--h); background: var(--primary-light); border: 1px solid var(--primary-color); display: flex; justify-content: center; }
+.ws-hist span { font-size: .8rem; font-weight: 700; margin-top: .2rem; }
+.ws-histx { display: flex; max-width: 320px; margin: .2rem auto 0; font-size: .7rem; color: var(--text-secondary); }
+.ws-histx span { flex: 1; text-align: center; }
+
+/* 四分位数 */
+.ws-quart { display: flex; align-items: center; justify-content: center; gap: .25rem; font-size: .8rem; font-weight: 700; text-align: center; flex-wrap: nowrap; }
+.ws-quart i { flex: 1; max-width: 60px; height: 10px; border-radius: 3px; background: var(--primary-light); }
+
+/* 箱ひげ図 */
+.ws-box-plot { position: relative; height: 46px; max-width: 420px; margin: .5rem auto 0; }
+.ws-whisk { position: absolute; top: 50%; height: 2px; background: var(--text-primary); }
+.ws-bx { position: absolute; top: 6px; bottom: 6px; border: 2px solid var(--text-primary); background: #dbeafe; }
+.ws-bx i { position: absolute; top: 0; bottom: 0; width: 3px; background: #dc2626; }
+.ws-bplab { position: relative; height: 1.5rem; max-width: 420px; margin: 0 auto; font-size: .72rem; color: var(--text-secondary); }
+.ws-bplab span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+
+/* 散布図 */
+.ws-scatter { position: relative; width: min(100%, 260px); aspect-ratio: 4 / 3; margin: 0 auto; border-left: 2px solid var(--text-secondary); border-bottom: 2px solid var(--text-secondary); }
+.ws-scatter i { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: var(--primary-color); transform: translate(-50%, 50%); }
+.ws-scatter.ws-sm { width: 110px; }
+.ws-scatter.ws-sm i { width: 7px; height: 7px; }
+.ws-line { position: absolute; left: 2%; bottom: 10%; width: 110%; height: 2px; background: #dc2626; transform-origin: left center; transform: rotate(-33deg); }
+.ws-mini { text-align: center; font-size: .8rem; font-weight: 700; }
+.ws-rbar { display: flex; justify-content: space-between; max-width: 360px; margin: 0 auto; padding-top: .9rem; font-size: .8rem; text-align: center; background: linear-gradient(90deg, #ef4444, #e5e7eb 50%, #3b82f6) top / 100% 10px no-repeat; border-radius: 4px; }
+
+/* まとめ */
+.ws-sum { list-style: none; padding: 0; text-align: left; margin: 1rem 0 1.5rem; display: grid; gap: .5rem; }
+.ws-sum button { width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: .6rem .9rem; cursor: pointer; line-height: 1.6; }
+.ws-sum button:hover { border-color: var(--primary-color); }
+.ws-sum b { display: block; color: var(--text-primary); }
+.ws-sum span { font-size: .85rem; color: var(--text-secondary); }
+.ws-end { display: flex; flex-direction: column; gap: .75rem; align-items: center; }

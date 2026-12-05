@@ -1,0 +1,241 @@
+id: words-db-1-check
+title: データベースの語句①確認問題
+description: スライド「データベースのしくみ」で学んだ語句を確かめる
+icon: 📚
+difficulty: easy
+estimatedTime: 10
+category: データベース
+timeOnCertificate: true
+tags:
+  - データベース
+  - 語句
+questions:
+  - id: q1
+    type: single-choice
+    title: 名前のある役割
+    description: |
+      データの登録・検索・更新を引き受け、たくさんの人が同時に使ってもデータが壊れたり矛盾したりしないように管理するソフトウェアを何といいますか。
+    hint: 図書館の司書さんのような存在だったね
+    options:
+      - id: a
+        text: DBMS（データベース管理システム）
+        isCorrect: true
+        explanation: 利用者やアプリは、DBMSを通してデータを出し入れします。
+      - id: b
+        text: SQL
+        isCorrect: false
+        explanation: SQLは、データベースに命令するための言語です。
+      - id: c
+        text: 外部キー
+        isCorrect: false
+        explanation: 外部キーは、ほかのテーブルの主キーを参照するフィールドです。
+      - id: d
+        text: 表計算ソフト
+        isCorrect: false
+        explanation: 表計算ソフトは、たくさんの人が同時に更新することを前提にしたしくみではありません。
+    difficulty: easy
+    points: 10
+    explanation: |
+      DBMSは、データベースを管理するソフトウェアです。MySQL、PostgreSQL、SQLiteなどがあります。
+
+  - id: q2
+    type: single-choice
+    title: 表の部品の名前
+    description: |
+      リレーショナルデータベースのテーブルで、**横1行分（1件分）のデータ**を何といいますか。
+    hint: 名簿でいうと、1人分の行
+    options:
+      - id: a
+        text: レコード
+        isCorrect: true
+        explanation: 1件分のデータ（横1行）がレコードです。
+      - id: b
+        text: フィールド
+        isCorrect: false
+        explanation: フィールドは、縦1列の項目のことです。
+      - id: c
+        text: テーブル
+        isCorrect: false
+        explanation: テーブルは、表全体のことです。
+      - id: d
+        text: キー
+        isCorrect: false
+        explanation: キーは、レコードを見分けたり、テーブルをつないだりするための列のことです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      表全体がテーブル、横1行がレコード、縦1列がフィールドです。
+
+  - id: q3
+    type: single-choice
+    title: 主キーに向いている列
+    description: |
+      生徒のテーブルに、次の列があります。**主キーにいちばん向いている**のはどれですか。
+      ・生徒の氏名　・学籍番号　・クラス　・誕生日
+    hint: 同じ値の人が2人以上いることはないかな
+    options:
+      - id: a
+        text: 学籍番号
+        isCorrect: true
+        explanation: 学籍番号は一人ひとりちがう番号なので、1人に決められます。
+      - id: b
+        text: 生徒の氏名
+        isCorrect: false
+        explanation: 同姓同名の生徒がいるかもしれないので、1人に決まりません。
+      - id: c
+        text: クラス
+        isCorrect: false
+        explanation: 同じクラスの生徒はたくさんいます。
+      - id: d
+        text: 誕生日
+        isCorrect: false
+        explanation: 誕生日が同じ生徒がいることは、めずらしくありません。
+    difficulty: easy
+    points: 10
+    explanation: |
+      主キーは、その値を見ればレコードを1つだけに決められるフィールドです。値が重複してはいけませんし、空っぽでもいけません。
+
+  - id: q4
+    type: single-choice
+    title: 成績テーブルの主キー
+    description: |
+      「生徒ID」「科目ID」「点数」の3つの列をもつ成績テーブルがあります。1人の生徒は複数の科目の点数をもち、1つの科目には複数の生徒の点数があります。
+      **このテーブルの主キーとして正しい**のはどれですか。
+    hint: 1つの列だけで、1行に決まるかな
+    options:
+      - id: a
+        text: 生徒IDと科目IDの組み合わせ（複合主キー）
+        isCorrect: true
+        explanation: 「誰の」「どの科目の」がそろって、はじめて1行に決まります。
+      - id: b
+        text: 生徒IDだけ
+        isCorrect: false
+        explanation: 同じ生徒IDが、科目の数だけ出てきます。
+      - id: c
+        text: 科目IDだけ
+        isCorrect: false
+        explanation: 同じ科目IDが、生徒の数だけ出てきます。
+      - id: d
+        text: 点数
+        isCorrect: false
+        explanation: 同じ点数の人はたくさんいるので、1行に決まりません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      1つの列では決まらないとき、2つ以上の列を組み合わせて主キーにします。これを複合主キーといいます。
+
+  - id: q5
+    type: single-choice
+    title: テーブルをつなぐ列
+    description: |
+      貸出テーブルには「貸出ID」「会員ID」「書籍ID」「貸出日」があり、会員テーブルには「会員ID」「会員名」「電話番号」があります（会員テーブルの主キーは会員ID）。
+      **貸出テーブルの「会員ID」のような列**を何といいますか。
+    hint: ほかのテーブルの主キーを見に行く列
+    options:
+      - id: a
+        text: 外部キー
+        isCorrect: true
+        explanation: 会員テーブルの主キーを参照して、2つのテーブルをつないでいます。
+      - id: b
+        text: 複合主キー
+        isCorrect: false
+        explanation: 複合主キーは、2つ以上の列を組み合わせた主キーのことです。
+      - id: c
+        text: レコード
+        isCorrect: false
+        explanation: レコードは、横1行分のデータのことです。
+      - id: d
+        text: 冗長なデータ
+        isCorrect: false
+        explanation: 会員IDだけを書いておくのは、むしろ重複を減らすための工夫です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      外部キーは、ほかのテーブルの主キーを参照するフィールドです。会員名が知りたければ、会員IDで会員テーブルを見に行けばよいので、貸出テーブルに会員名を書く必要がありません。
+
+  - id: q6
+    type: single-choice
+    title: 重複が困る理由
+    description: |
+      会員の電話番号が、貸出テーブルの何行にも重複して書かれていました。電話番号が変わったので1行だけ直したところ、同じ会員なのに電話番号が2種類になってしまいました。
+      **このように矛盾がない、つじつまが合った状態がくずれた**ことを、何がくずれたといいますか。
+    hint: 「データどうしに矛盾がない」ことを表す語句
+    options:
+      - id: a
+        text: データの整合性
+        isCorrect: true
+        explanation: 同じ人の電話番号が2つあるのは、データどうしのつじつまが合っていない状態です。
+      - id: b
+        text: 排他制御
+        isCorrect: false
+        explanation: 排他制御は、同時に書きかえようとしたときに矛盾を防ぐしくみの名前です。
+      - id: c
+        text: 主キー
+        isCorrect: false
+        explanation: 主キーは、レコードを1つに決めるフィールドの名前です。
+      - id: d
+        text: NoSQL
+        isCorrect: false
+        explanation: NoSQLは、表の形にこだわらないデータベースの総称です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      同じデータが何か所にも重複している（冗長性がある）と、直し忘れで矛盾が起き、データの整合性がくずれます。これを防ぐ方法が、スライド②で学ぶ正規化です。
+
+  - id: q7
+    type: single-choice
+    title: 座席の予約
+    description: |
+      映画館の予約システムで、AさんとBさんが同じ席をほぼ同時に予約しようとしました。Aさんが手続きをしている間はその席を使用中にして、Bさんを待たせることで、2人が同じ席を予約できてしまうのを防ぎました。
+      **このしくみ**を何といいますか。
+    hint: 使っている間だけ「カギをかける」しくみ
+    options:
+      - id: a
+        text: 排他制御
+        isCorrect: true
+        explanation: 1人が使っている間、ほかの人を待たせて矛盾を防ぐしくみです。
+      - id: b
+        text: 正規化
+        isCorrect: false
+        explanation: 正規化は、データの重複をなくすようにテーブルを分けることです。
+      - id: c
+        text: 結合
+        isCorrect: false
+        explanation: 結合は、テーブルどうしをつないで取り出す操作です。
+      - id: d
+        text: 射影
+        isCorrect: false
+        explanation: 射影は、必要な列だけを取り出す操作です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      複数の人が同じデータを同時に書きかえようとしたとき、1人が使っている間はほかの人を待たせるしくみを排他制御といいます。使っている間データにカギをかけることをロックといいます。
+
+  - id: q8
+    type: single-choice
+    title: 表の形にこだわらないデータベース
+    description: |
+      SNSの投稿のように、形がそろっていない大量のデータを速く扱うために、「キーと値の組」や「JSONのような形」でデータをためるデータベースがあります。
+      **これらをまとめて**何といいますか。
+    hint: リレーショナルデータベース（SQLで操作する表）ではない、という意味の名前
+    options:
+      - id: a
+        text: NoSQL
+        isCorrect: true
+        explanation: キー・バリュー型やドキュメント型などをまとめてNoSQLとよびます。
+      - id: b
+        text: リレーショナルデータベース
+        isCorrect: false
+        explanation: リレーショナルデータベースは、表の形でデータを管理します。
+      - id: c
+        text: DBMS
+        isCorrect: false
+        explanation: DBMSは、データベースを管理するソフトウェア全般のことです。
+      - id: d
+        text: テーブル
+        isCorrect: false
+        explanation: テーブルは、リレーショナルデータベースの表のことです。
+    difficulty: medium
+    points: 10
+    explanation: |
+      NoSQLは、表の形にこだわらずにデータを管理するデータベースの総称です。キー・バリュー型、ドキュメント型などがあります。

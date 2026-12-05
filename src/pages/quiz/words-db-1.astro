@@ -1,0 +1,19 @@
+---
+// 語句スライド：語句をスライドで学んで、最後に確認問題へ進む（word-slides.ts）
+import Layout from '../../layouts/Layout.astro';
+import '../../styles/word-slides.css';
+import { deckById } from '../../components/quiz/word-slides-data.ts';
+
+const deck = deckById('words-db-1')!;
+---
+
+<Layout title={`${deck.title} - じょうほうらいふ`}>
+  <div class="container mx-auto px-4 py-8">
+    <div id="ws-app" data-deck={deck.id}></div>
+  </div>
+</Layout>
+
+<script>
+  import { mountWordSlides } from '../../components/quiz/word-slides.ts';
+  mountWordSlides();
+</script>
