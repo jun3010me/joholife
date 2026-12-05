@@ -383,9 +383,11 @@ questions:
 
 2. **`src/pages/quiz/index.astro`の`categoryConfig`への追加（最重要！）**
    - 該当するカテゴリの`order`配列に新しい問題セットのIDを追加
-   - 例：冬休み課題の場合、`winter-break`カテゴリの`order`配列に追加
+   - 例：データベースの問題なら、`database`カテゴリの`order`配列に追加
+   - 冬休み課題などの課題は、いちばん上の `section: 'kadai'` のカテゴリ（`kadai-joho1`＝情報Ⅰ、`kadai-joho2`＝情報Ⅱ）の `groups` に追加する（`groups` は小見出しごとの `{ title, order }`。`order` は自動で作られる）
    - **この手順を忘れると、問題一覧ページに表示されません！**
-   - 場所：378行目付近の`categoryConfig`配列
+   - 場所：`render()` の中の`categoryConfig`配列
+   - 一覧は、カテゴリごとの折りたたみ（`<details>`）＋1行表示（`.qz-row`）。開いたカテゴリは localStorage（`quizOpenCategories`）に覚える。`/quiz#database` のようにカテゴリIDを付けると、そのカテゴリを開いて表示する
 
 **この2つのファイルへの追加を忘れると、問題が表示されないトラブルが必ず発生します。毎回確認してください。**
 

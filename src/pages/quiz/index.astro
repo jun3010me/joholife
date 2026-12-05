@@ -401,21 +401,45 @@ class QuizApp {
     };
 
     // カテゴリ定義と順序
+    // section … 一覧の見出し（'kadai' = いちばん上の課題、'unit' = 単元）
+    // groups  … カテゴリの中をさらに小見出しで分けるとき（order はそこから自動で作る）
     const categoryConfig = [
       {
+        id: 'kadai-joho1',
+        section: 'kadai',
+        title: '情報Ⅰ',
+        icon: '1️⃣',
+        groups: [
+          { title: '冬休み課題2025（Pythonのコードトレース）', order: ['winter-break-01', 'winter-break-02', 'winter-break-03', 'winter-break-04', 'winter-break-05', 'winter-break-06'] }
+        ]
+      },
+      {
+        id: 'kadai-joho2',
+        section: 'kadai',
+        title: '情報Ⅱ',
+        icon: '2️⃣',
+        groups: [
+          { title: '冬休み課題2026（データの分析）', order: ['winter-da-1', 'winter-da-2', 'winter-da-3', 'winter-da-4', 'winter-da-5', 'winter-da-6'] },
+          { title: '夏休み課題（提出できなかった人向け）', order: ['summer-lit-1', 'summer-lit-2', 'summer-lit-3', 'summer-lit-4', 'summer-lit-5', 'summer-lit-6'] }
+        ]
+      },
+      {
         id: 'digital',
+        section: 'unit',
         title: 'デジタル化',
         icon: '💾',
         order: ['binary_conversion', 'hex_conversion', 'image_digitization', 'logic-circuits']
       },
       {
         id: 'ethics',
+        section: 'unit',
         title: '情報モラル',
         icon: '⚖️',
         order: ['copyright', 'industrial', 'portrait', 'moraru', 'sports_festival_smartphone']
       },
       {
         id: 'network',
+        section: 'unit',
         title: 'ネットワーク',
         icon: '🌐',
         order: [
@@ -428,18 +452,21 @@ class QuizApp {
       },
       {
         id: 'error-detection',
+        section: 'unit',
         title: '通信の誤り検出',
         icon: '📡',
         order: ['parity-1', 'parity-2']
       },
       {
         id: 'cryptography',
+        section: 'unit',
         title: '暗号・認証',
         icon: '🔑',
         order: ['key-exchange-dh', 'key-exchange-passkey', 'key-exchange-phish', 'key-exchange-sig', 'key-exchange-cert', 'key-exchange-three', 'key-exchange-mitm', 'key-exchange-three-min', 'key-exchange-replay', 'key-exchange-swap']
       },
       {
         id: 'programming',
+        section: 'unit',
         title: 'プログラミング',
         icon: '🐍',
         order: ['hello-world', 'multiplication', 'conditional', 'for-loop', 'list-loop', 'sum-calculation', 'linear-search', 'binary-search', 'bubble-sort', 'selection-sort', 'leap-year', 'gcd-euclidean', 'prime-number', 'decimal-to-binary-conversion', 'binary-to-decimal-conversion'],
@@ -447,137 +474,98 @@ class QuizApp {
       },
       {
         id: 'database',
+        section: 'unit',
         title: 'データベース',
         icon: '🗄️',
         order: ['words-db-1', 'words-db-2', 'database-normalization', 'database-normalization-2', 'database-normalization-3', 'sql-select', 'sql-exercise-2']
       },
       {
         id: 'data-analysis',
+        section: 'unit',
         title: 'データの分析',
         icon: '📊',
         order: ['words-da-1', 'words-da-2', 'words-da-3', 'data-analysis-1', 'data-analysis-2', 'data-analysis-3', 'data-analysis-4', 'data-analysis-5', 'data-analysis-6', 'data-analysis-7', 'data-analysis-8', 'data-analysis-9', 'data-analysis-10', 'data-analysis-11', 'data-analysis-12', 'data-analysis-13']
-      },
-      {
-        id: 'winter-break-da',
-        title: '冬休み課題2026（情報Ⅱ データの分析）',
-        icon: '⛄',
-        order: ['winter-da-1', 'winter-da-2', 'winter-da-3', 'winter-da-4', 'winter-da-5', 'winter-da-6']
-      },
-      {
-        id: 'summer-break-lit',
-        title: '夏休み課題（情報Ⅱ 提出できなかった人向け）',
-        icon: '🌻',
-        order: ['summer-lit-1', 'summer-lit-2', 'summer-lit-3', 'summer-lit-4', 'summer-lit-5', 'summer-lit-6']
-      },
-      {
-        id: 'winter-break',
-        title: '冬休み課題2025',
-        icon: '❄️',
-        order: ['winter-break-01', 'winter-break-02', 'winter-break-03', 'winter-break-04', 'winter-break-05', 'winter-break-06']
       }
     ];
+    categoryConfig.forEach(c => { if (c.groups) c.order = c.groups.flatMap(g => g.order); });
 
-    // カテゴリごとに問題セットをグループ化
-    const categorizedSets = {};
-    categoryConfig.forEach(category => {
-      categorizedSets[category.id] = {
-        ...category,
-        sets: []
-      };
-    });
+    const byId = new Map(this.questionSets.map(s => [s.id, s]));
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+    const DIFF = { easy: '初級', medium: '中級', hard: '上級' };
 
-    // 各問題セットを対応するカテゴリに振り分け
-    this.questionSets.forEach(questionSet => {
-      for (const category of categoryConfig) {
-        if (category.order.includes(questionSet.id)) {
-          categorizedSets[category.id].sets.push(questionSet);
-          break;
-        }
-      }
-    });
+    // 1件を1行で表示する（スマホでも一覧しやすいように）
+    const row = (set, category) => {
+      const href = category.isProgramming ? `/programming-exercise/${set.id}` : `/quiz/${set.id}`;
+      const diff = DIFF[set.difficulty] ? set.difficulty : 'medium';
+      return `
+        <a href="${href}" class="qz-row">
+          <span class="qz-row-icon" aria-hidden="true">${esc(set.icon)}</span>
+          <span class="qz-row-main">
+            <span class="qz-row-title">${esc(set.title)}</span>
+            <span class="qz-row-desc">${esc(set.description)}</span>
+          </span>
+          <span class="qz-row-meta">
+            <span class="qz-diff qz-diff-${diff}">${DIFF[diff]}</span>
+            <span>約${esc(set.estimatedTime)}分</span>
+          </span>
+        </a>`;
+    };
+    const setsOf = (order) => order.map(id => byId.get(id)).filter(Boolean);
+    const list = (sets, category) => `<div class="qz-list">${sets.map(s => row(s, category)).join('')}</div>`;
 
-    // カテゴリの順序で並べ替え、各カテゴリ内も定義された順序に従う
-    Object.values(categorizedSets).forEach(category => {
-      category.sets.sort((a, b) => {
-        const indexA = category.order.indexOf(a.id);
-        const indexB = category.order.indexOf(b.id);
-        return indexA - indexB;
-      });
-    });
+    // カテゴリを折りたたみで表示する。開いているカテゴリは端末に覚えておく
+    const OPEN_KEY = 'quizOpenCategories';
+    let opened = [];
+    try { opened = JSON.parse(localStorage.getItem(OPEN_KEY) || '[]'); } catch { opened = []; }
+    const hashId = decodeURIComponent(location.hash.slice(1));
 
-    // Render UnitSelector component
-    // Note: In a real implementation, you'd use React's render method
-    // For now, we'll handle the navigation in a simpler way
+    const block = (category) => {
+      const sets = setsOf(category.order);
+      if (sets.length === 0) return '';
+      const body = category.groups
+        ? category.groups.map(g => {
+            const gs = setsOf(g.order);
+            return gs.length ? `<h4 class="qz-group">${esc(g.title)}</h4>${list(gs, category)}` : '';
+          }).join('')
+        : list(sets, category);
+      const isOpen = opened.includes(category.id) || hashId === category.id;
+      return `
+        <details class="qz-cat" id="${category.id}" data-cat="${category.id}" ${isOpen ? 'open' : ''}>
+          <summary>
+            <span class="qz-cat-icon" aria-hidden="true">${category.icon}</span>
+            <span class="qz-cat-title">${esc(category.title)}</span>
+            <span class="qz-cat-count">${sets.length}</span>
+          </summary>
+          ${body}
+        </details>`;
+    };
+    const section = (key, title, note) => {
+      const html = categoryConfig.filter(c => c.section === key).map(block).join('');
+      return html ? `<section class="qz-section"><h3 class="qz-section-title">${title}</h3>${note ? `<p class="qz-section-note">${note}</p>` : ''}${html}</section>` : '';
+    };
+
     container.innerHTML = `
-      <div style="margin-bottom: 3rem;">
-        <div style="text-align: center; margin-bottom: 3rem;">
-          <h2 style="font-size: 2rem; font-weight: 700; color: var(--text-primary); margin-bottom: 1rem;">
-            問題演習を始めましょう
-          </h2>
-          <div id="alert-container" style="margin-bottom: 1rem;"></div>
-          <p style="color: var(--text-secondary);">
-            学習したい単元を選択してください
-          </p>
+      <div class="qz-wrap">
+        <div class="qz-head">
+          <h2>問題演習</h2>
+          <div id="alert-container"></div>
+          <p>カテゴリをタップすると、問題の一覧が開きます</p>
         </div>
-
-        ${categoryConfig.map(category => {
-          const categorySets = categorizedSets[category.id].sets;
-          if (categorySets.length === 0) return '';
-
-          return `
-            <div style="margin-bottom: 3rem;">
-              <h3 style="
-                font-size: 1.5rem;
-                font-weight: 700;
-                color: var(--text-primary);
-                margin-bottom: 1.5rem;
-                padding-bottom: 0.5rem;
-                border-bottom: 3px solid var(--primary-color);
-                display: flex;
-                align-items: center;
-                gap: 0.5rem;
-              ">
-                <span style="font-size: 1.75rem;">${category.icon}</span>
-                ${category.title}
-              </h3>
-              <div class="learning-grid">
-                ${categorySets.map(questionSet => {
-                  const href = category.isProgramming
-                    ? `/programming-exercise/${questionSet.id}`
-                    : `/quiz/${questionSet.id}`;
-                  return `
-                  <a href="${href}" class="topic-card-link">
-                    <div class="topic-card bg-gradient-to-br ${this.getDifficultyColor(questionSet.difficulty)}">
-                      <div class="topic-icon">${questionSet.icon}</div>
-                      <h3>${questionSet.title}</h3>
-                      <p>${questionSet.description}</p>
-                      <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.875rem; color: rgba(255,255,255,0.8); margin-top: 1rem;">
-                        <div style="display: flex; align-items: center; gap: 1rem;">
-                          <span style="display: flex; align-items: center;">
-                            <svg style="width: 16px; height: 16px; margin-right: 4px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                            約${questionSet.estimatedTime}分
-                          </span>
-                          <span style="display: flex; align-items: center;">
-                            <svg style="width: 16px; height: 16px; margin-right: 4px;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                            </svg>
-                            ${questionSet.difficulty === 'easy' ? '初級' : questionSet.difficulty === 'medium' ? '中級' : '上級'}
-                          </span>
-                        </div>
-                      </div>
-                      <div class="topic-arrow">→</div>
-                    </div>
-                  </a>
-                `;
-                }).join('')}
-              </div>
-            </div>
-          `;
-        }).join('')}
+        ${section('kadai', '📝 冬休み課題', '')}
+        ${section('unit', '📚 単元ごとの問題演習', '')}
       </div>
     `;
+
+    container.querySelectorAll('details.qz-cat').forEach((d) => {
+      d.addEventListener('toggle', () => {
+        const ids = [...container.querySelectorAll('details.qz-cat[open]')].map(x => x.dataset.cat);
+        try { localStorage.setItem(OPEN_KEY, JSON.stringify(ids)); } catch {}
+      });
+    });
+    if (hashId) {
+      const target = document.getElementById(hashId);
+      if (target) requestAnimationFrame(() => target.scrollIntoView({ block: 'start' }));
+    }
   }
 
   renderError() {
@@ -717,9 +705,44 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 </script>
 
-<style>
+<style is:global>
 /* Additional styles for the quiz app */
 .quiz-container {
   min-height: 60vh;
+}
+
+/* 問題演習の一覧（1行表示＋カテゴリの折りたたみ） */
+.qz-wrap { max-width: 880px; margin: 0 auto 3rem; }
+.qz-head { text-align: center; margin-bottom: 1.5rem; }
+.qz-head h2 { font-size: clamp(1.5rem, 5vw, 2rem); font-weight: 700; color: var(--text-primary); margin-bottom: .5rem; }
+.qz-head p { color: var(--text-secondary); font-size: .9rem; }
+.qz-section { margin-bottom: 1.75rem; }
+.qz-section-title { font-size: 1rem; font-weight: 700; color: var(--text-secondary); margin: 0 0 .5rem .25rem; }
+.qz-cat { scroll-margin-top: 80px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--background); margin-bottom: .5rem; overflow: hidden; }
+.qz-cat > summary { list-style: none; display: flex; align-items: center; gap: .6rem; padding: .8rem 1rem; cursor: pointer; font-weight: 700; color: var(--text-primary); user-select: none; }
+.qz-cat > summary::-webkit-details-marker { display: none; }
+.qz-cat > summary::after { content: '›'; margin-left: .25rem; font-size: 1.4rem; line-height: 1; color: var(--text-muted); transition: transform .2s; }
+.qz-cat[open] > summary::after { transform: rotate(90deg); }
+.qz-cat[open] > summary { border-bottom: 1px solid var(--border); background: var(--surface); }
+.qz-cat-icon { font-size: 1.3rem; width: 1.6rem; text-align: center; }
+.qz-cat-title { flex: 1; }
+.qz-cat-count { font-size: .75rem; font-weight: 700; color: var(--text-secondary); background: var(--border-light); border-radius: 999px; padding: .1rem .55rem; }
+.qz-group { font-size: .8rem; font-weight: 700; color: var(--primary-dark); padding: .7rem 1rem .2rem; margin: 0; }
+.qz-list { display: grid; grid-template-columns: minmax(0, 1fr); }
+.qz-row { display: flex; align-items: center; gap: .65rem; padding: .6rem 1rem; text-decoration: none; color: var(--text-primary); border-top: 1px solid var(--border-light); }
+.qz-group + .qz-list .qz-row:first-child { border-top: none; }
+.qz-row:hover, .qz-row:focus-visible { background: #eff6ff; }
+.qz-row-icon { font-size: 1.15rem; width: 1.5rem; text-align: center; flex-shrink: 0; }
+.qz-row-main { flex: 1; min-width: 0; }
+.qz-row-title { display: block; font-size: .92rem; font-weight: 600; line-height: 1.4; }
+.qz-row-desc { display: none; font-size: .8rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qz-row-meta { display: flex; flex-direction: column; align-items: flex-end; gap: .15rem; font-size: .7rem; color: var(--text-muted); flex-shrink: 0; white-space: nowrap; }
+.qz-diff { font-weight: 700; border-radius: 4px; padding: 0 .35rem; }
+.qz-diff-easy { color: #047857; background: #d1fae5; }
+.qz-diff-medium { color: #b45309; background: #fef3c7; }
+.qz-diff-hard { color: #be123c; background: #ffe4e6; }
+@media (min-width: 768px) {
+  .qz-row-desc { display: block; }
+  .qz-row-meta { flex-direction: row; gap: .6rem; font-size: .75rem; }
 }
 </style>
