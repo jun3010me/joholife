@@ -1,0 +1,238 @@
+id: words-da-2-check
+title: データの分析の語句②確認問題
+description: スライド「データの散らばり」で学んだ語句を確かめる
+icon: 📦
+difficulty: medium
+estimatedTime: 10
+category: データの分析
+timeOnCertificate: true
+tags:
+  - データの分析
+  - 散らばり
+  - 語句
+questions:
+  - id: q1
+    type: single-choice
+    title: 平均が同じ2つの組
+    description: |
+      A組の点数は 48, 49, 50, 51, 52、B組の点数は 10, 30, 50, 70, 90 です。どちらも平均値は50点です。
+      **2つの組のちがい**を表す言葉として、いちばん合うものはどれですか。
+    hint: 値がどれくらい広がっているか
+    options:
+      - id: a
+        text: 散らばり（ばらつき）がちがう
+        isCorrect: true
+        explanation: A組はみんな近い点数、B組はばらばらです。
+      - id: b
+        text: 平均値がちがう
+        isCorrect: false
+        explanation: どちらも平均値は50点で同じです。
+      - id: c
+        text: 中央値がちがう
+        isCorrect: false
+        explanation: どちらも中央値は50点で同じです。
+      - id: d
+        text: ちがいはない
+        isCorrect: false
+        explanation: 代表値は同じでも、値の広がり方が大きくちがいます。
+    difficulty: easy
+    points: 10
+    explanation: |
+      代表値が同じでも、データの散らばり（ばらつき）がちがうことがあります。代表値と散らばりの両方を見ることが大切です。
+
+  - id: q2
+    type: single-choice
+    title: いちばん簡単な散らばり
+    description: |
+      **最大値から最小値を引いた値**を何といいますか。
+    hint: 外れ値が1つあるだけで大きく変わってしまう、という弱点があったね
+    options:
+      - id: a
+        text: 範囲（レンジ）
+        isCorrect: true
+        explanation: 最大値 − 最小値 で求める、散らばりのいちばん簡単な目安です。
+      - id: b
+        text: 四分位範囲
+        isCorrect: false
+        explanation: 四分位範囲は、第3四分位数 − 第1四分位数 です。
+      - id: c
+        text: 偏差
+        isCorrect: false
+        explanation: 偏差は、それぞれの値から平均値を引いた値です。
+      - id: d
+        text: 標準偏差
+        isCorrect: false
+        explanation: 標準偏差は、分散の正の平方根です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      範囲は、最大値 − 最小値 です。かんたんに求められますが、外れ値の影響を大きく受けます。
+
+  - id: q3
+    type: single-choice
+    title: 4等分する値
+    description: |
+      データを小さい順に並べて4等分したとき、**ちょうど真ん中の位置にくる第2四分位数**は、ほかの何と同じ値ですか。
+    hint: 真ん中にくる値を表す代表値
+    options:
+      - id: a
+        text: 中央値
+        isCorrect: true
+        explanation: 第2四分位数は、データを2等分する位置なので中央値と同じです。
+      - id: b
+        text: 平均値
+        isCorrect: false
+        explanation: 平均値は、真ん中の位置の値とは限りません。
+      - id: c
+        text: 最頻値
+        isCorrect: false
+        explanation: 最頻値は、いちばん多く出てくる値です。
+      - id: d
+        text: 最大値
+        isCorrect: false
+        explanation: 最大値は、いちばん大きい値です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      四分位数は、小さいほうから第1四分位数・第2四分位数（＝中央値）・第3四分位数です。
+
+  - id: q4
+    type: single-choice
+    title: 箱ひげ図の箱
+    description: |
+      箱ひげ図の**箱の長さ**が表しているのはどれですか。
+    hint: 箱の左はしは第1四分位数、右はしは第3四分位数
+    options:
+      - id: a
+        text: 四分位範囲
+        isCorrect: true
+        explanation: 第3四分位数 − 第1四分位数 が、箱の長さになります。
+      - id: b
+        text: 範囲
+        isCorrect: false
+        explanation: 範囲は、ひげの左はし（最小値）から右はし（最大値）までの長さです。
+      - id: c
+        text: 平均値
+        isCorrect: false
+        explanation: 箱の長さは、平均値ではなく、真ん中あたり半分のデータの広がりを表します。
+      - id: d
+        text: データの個数
+        isCorrect: false
+        explanation: 箱ひげ図からは、データの個数は読み取れません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      箱ひげ図は、最小値・第1四分位数・中央値・第3四分位数・最大値の5つの数を、箱とひげで表した図です。箱の長さが四分位範囲です。
+
+  - id: q5
+    type: single-choice
+    title: 平均との差
+    description: |
+      クラスの平均点が60点のとき、45点の人の**偏差**はいくつですか。
+    hint: 偏差 ＝ 値 − 平均値
+    options:
+      - id: a
+        text: −15
+        isCorrect: true
+        explanation: 45 − 60 ＝ −15 です。平均より15点低いことを表します。
+      - id: b
+        text: ＋15
+        isCorrect: false
+        explanation: 値から平均値を引くので、平均より低いときはマイナスになります。
+      - id: c
+        text: '45'
+        isCorrect: false
+        explanation: 45は点数そのものです。偏差は平均値との差です。
+      - id: d
+        text: '225'
+        isCorrect: false
+        explanation: 225は偏差を2乗した値です。分散を計算するときに使います。
+    difficulty: easy
+    points: 10
+    explanation: |
+      偏差は、それぞれの値から平均値を引いた値です。偏差をすべて足すと、必ず0になります。
+
+  - id: q6
+    type: single-choice
+    title: 2乗して平均する理由
+    description: |
+      分散を求めるとき、偏差をそのまま平均するのではなく、**偏差を2乗してから平均する**のはなぜですか。
+    hint: 偏差をそのまま全部足すと、いくつになるかな
+    options:
+      - id: a
+        text: 偏差をそのまま足すと、プラスとマイナスが打ち消しあって0になるから
+        isCorrect: true
+        explanation: 2乗してマイナスを消すことで、散らばりの大きさを表せます。
+      - id: b
+        text: 計算結果を大きくして、見やすくするため
+        isCorrect: false
+        explanation: 見やすくするためではなく、打ち消しあいを防ぐためです。
+      - id: c
+        text: 単位を元のデータと同じにするため
+        isCorrect: false
+        explanation: 2乗すると単位も2乗（点²など）になってしまいます。単位をもどすのは標準偏差です。
+      - id: d
+        text: 外れ値の影響をなくすため
+        isCorrect: false
+        explanation: 2乗すると、大きな偏差ほどむしろ強く効いてきます。
+    difficulty: medium
+    points: 10
+    explanation: |
+      分散は、偏差を2乗して、その平均をとった値です。散らばりが大きいほど大きくなります。
+
+  - id: q7
+    type: single-choice
+    title: 単位をもどす
+    description: |
+      テストの点数の分散が 100 でした。**標準偏差**はいくつですか。
+    hint: 標準偏差は、分散の正の平方根
+    options:
+      - id: a
+        text: 10点
+        isCorrect: true
+        explanation: √100 ＝ 10 です。元のデータと同じ「点」の単位で散らばりを表せます。
+      - id: b
+        text: 100点
+        isCorrect: false
+        explanation: 100は分散です。標準偏差は、その正の平方根です。
+      - id: c
+        text: 50点
+        isCorrect: false
+        explanation: 2で割るのではなく、平方根（√）をとります。
+      - id: d
+        text: 10000点
+        isCorrect: false
+        explanation: 2乗するのではなく、平方根（√）をとります。
+    difficulty: easy
+    points: 10
+    explanation: |
+      分散は2乗しているので、単位も2乗になっています。√をとって元の単位にもどしたのが標準偏差です。
+
+  - id: q8
+    type: single-choice
+    title: 国語と数学をくらべる
+    description: |
+      国語70点（平均60点、標準偏差10点）と、数学60点（平均45点、標準偏差5点）。
+      **平均も散らばりもちがうテストの結果を、同じ物差しで比べられる値**はどれですか。
+    hint: 平均を50、標準偏差を10とした物差し
+    options:
+      - id: a
+        text: 偏差値
+        isCorrect: true
+        explanation: 国語の偏差値は60、数学の偏差値は80なので、集団の中では数学のほうがよくできたと言えます。
+      - id: b
+        text: 点数そのもの
+        isCorrect: false
+        explanation: 平均や散らばりがちがうので、点数をそのまま比べても集団の中での位置はわかりません。
+      - id: c
+        text: 範囲
+        isCorrect: false
+        explanation: 範囲は、そのテスト全体の散らばりの目安で、1人の位置は表しません。
+      - id: d
+        text: 最頻値
+        isCorrect: false
+        explanation: 最頻値は、いちばん多く出てくる値で、1人の位置は表しません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      偏差値 ＝ 50 ＋ 10 ×（得点 − 平均）÷ 標準偏差 です。国語は 50 ＋ 10 × 10 ÷ 10 ＝ 60、数学は 50 ＋ 10 × 15 ÷ 5 ＝ 80 になります。

@@ -1,0 +1,268 @@
+id: words-da-1-check
+title: データの分析の語句①確認問題
+description: スライド「データの種類と代表値」で学んだ語句を確かめる
+icon: 🏷️
+difficulty: easy
+estimatedTime: 10
+category: データの分析
+timeOnCertificate: true
+tags:
+  - データの分析
+  - 語句
+questions:
+  - id: q1
+    type: single-choice
+    title: 数字なのに
+    description: |
+      次のうち、**数字で書かれていても質的データ**なのはどれですか。
+    hint: 足したり平均したりして、意味があるかな
+    options:
+      - id: a
+        text: 郵便番号
+        isCorrect: true
+        explanation: 郵便番号は地域を区別するための番号なので、平均しても意味がありません。
+      - id: b
+        text: 通学時間（分）
+        isCorrect: false
+        explanation: 時間の長さには大きさの意味があるので、量的データです。
+      - id: c
+        text: 身長（cm）
+        isCorrect: false
+        explanation: 身長は大きさを比べたり平均したりできる量的データです。
+      - id: d
+        text: テストの点数
+        isCorrect: false
+        explanation: 点数は平均点を出すことに意味がある量的データです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      量的データか質的データかは、数字で書かれているかどうかではなく、大きさに意味があるかどうかで決まります。
+
+  - id: q2
+    type: single-choice
+    title: 何倍とは言えない
+    description: |
+      気温10℃と20℃で、差（10℃）には意味がありますが、「20℃は10℃の2倍暑い」とは言えません。
+      **気温（℃）のような尺度**を何といいますか。
+    hint: 差（引き算）には意味があるが、比（何倍）には意味がない尺度
+    options:
+      - id: a
+        text: 間隔尺度
+        isCorrect: true
+        explanation: 0℃が「何もない」ではないので、何倍という比には意味がありません。
+      - id: b
+        text: 比例尺度
+        isCorrect: false
+        explanation: 比例尺度は、身長や金額のように、何倍という比にも意味がある尺度です。
+      - id: c
+        text: 名義尺度
+        isCorrect: false
+        explanation: 名義尺度は、血液型や出席番号のように、区別するだけの尺度です。
+      - id: d
+        text: 順序尺度
+        isCorrect: false
+        explanation: 順序尺度は、順位のように大小の順番だけに意味がある尺度です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      4つの尺度は、名義尺度（区別）、順序尺度（順番）、間隔尺度（差）、比例尺度（比）です。気温（℃）や西暦は間隔尺度です。
+
+  - id: q3
+    type: single-choice
+    title: 満足度アンケート
+    description: |
+      「学校生活の満足度（1 とても不満 〜 5 とても満足）」のデータは、どの尺度ですか。
+    hint: 大小の順番はあるけれど、1と2の差と、4と5の差は同じ大きさと言えるかな
+    options:
+      - id: a
+        text: 順序尺度
+        isCorrect: true
+        explanation: 順番には意味がありますが、間の差が等しいとは限りません。
+      - id: b
+        text: 名義尺度
+        isCorrect: false
+        explanation: 5は1より満足しているという、順番の意味があります。
+      - id: c
+        text: 間隔尺度
+        isCorrect: false
+        explanation: 1と2の差と4と5の差が同じ大きさとは言えません。
+      - id: d
+        text: 比例尺度
+        isCorrect: false
+        explanation: 満足度4は満足度2の2倍満足している、とは言えません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      順位や満足度のように、大小の順番には意味があるが、差や比には意味がないデータは順序尺度です。
+
+  - id: q4
+    type: single-choice
+    title: 真ん中の値
+    description: |
+      次のデータの**中央値**はいくつですか。
+      2, 9, 4, 7, 5, 1
+    hint: まず小さい順に並べよう。個数が偶数のときは？
+    options:
+      - id: a
+        text: '4.5'
+        isCorrect: true
+        explanation: 1, 2, 4, 5, 7, 9 と並べて、真ん中の4と5の平均で4.5です。
+      - id: b
+        text: '4'
+        isCorrect: false
+        explanation: 個数が6個（偶数）なので、真ん中の2つの平均をとります。
+      - id: c
+        text: '7'
+        isCorrect: false
+        explanation: 並べる前の真ん中の値ではなく、小さい順に並べたときの真ん中です。
+      - id: d
+        text: '28'
+        isCorrect: false
+        explanation: 28は合計です。合計を個数で割ると平均値（約4.67）になります。
+    difficulty: easy
+    points: 10
+    explanation: |
+      中央値は、データを小さい順に並べたときに真ん中にくる値です。個数が偶数のときは、真ん中の2つの平均をとります。
+
+  - id: q5
+    type: single-choice
+    title: いちばん多い通学手段
+    description: |
+      通学手段のアンケートで、自転車がいちばん多くの人数でした。
+      **このように、いちばん多く出てくる値を表す代表値**はどれですか。
+    hint: 質的データでも使える代表値
+    options:
+      - id: a
+        text: 最頻値
+        isCorrect: true
+        explanation: いちばん多く出てくる値です。通学手段のような質的データでも使えます。
+      - id: b
+        text: 平均値
+        isCorrect: false
+        explanation: 自転車と電車を足して割ることはできないので、通学手段の平均値は求められません。
+      - id: c
+        text: 中央値
+        isCorrect: false
+        explanation: 通学手段には大小の順番がないので、中央値は決められません。
+      - id: d
+        text: 範囲
+        isCorrect: false
+        explanation: 範囲は代表値ではなく、散らばりの目安です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      代表値には、平均値・中央値・最頻値があります。質的データで使えるのは最頻値です。
+
+  - id: q6
+    type: single-choice
+    title: 1人だけ多いお小遣い
+    description: |
+      5人のお小遣いは、3000円、3000円、4000円、5000円、50000円でした。
+      **この5人の「ふつう」のお小遣いを表すのに向いている代表値**と、その理由として正しいのはどれですか。
+    hint: 50000円のような、大きく離れた値を何というかな
+    options:
+      - id: a
+        text: 中央値。外れ値の影響をほとんど受けないから
+        isCorrect: true
+        explanation: 中央値は4000円で、多くの人の実態に近い値です。
+      - id: b
+        text: 平均値。すべての値を使って計算するから
+        isCorrect: false
+        explanation: 平均値は13000円で、外れ値に引っぱられて5人中4人より大きくなっています。
+      - id: c
+        text: 平均値。外れ値の影響を受けないから
+        isCorrect: false
+        explanation: 平均値は外れ値に引っぱられやすい代表値です。
+      - id: d
+        text: どの代表値でも必ず同じ値になるので、どれでもよい
+        isCorrect: false
+        explanation: 平均値13000円、中央値4000円、最頻値3000円と、ちがう値になります。
+    difficulty: medium
+    points: 10
+    explanation: |
+      ほかの値から大きく離れた値を外れ値といいます。平均値は外れ値に引っぱられやすいので、外れ値があるときは中央値も確かめましょう。
+
+  - id: q7
+    type: single-choice
+    title: 柱のグラフ
+    description: |
+      通学時間を「0〜10分」「10〜20分」のような区間に分けて、それぞれの区間の人数を柱で表したグラフを何といいますか。
+    hint: 区間を階級、人数を度数というね
+    options:
+      - id: a
+        text: ヒストグラム
+        isCorrect: true
+        explanation: 度数分布表を柱のグラフにしたものです。分布の形がひと目でわかります。
+      - id: b
+        text: 箱ひげ図
+        isCorrect: false
+        explanation: 箱ひげ図は、最小値・四分位数・最大値の5つの数で表す図です。
+      - id: c
+        text: 散布図
+        isCorrect: false
+        explanation: 散布図は、2つの量的データの関係を点で表すグラフです。
+      - id: d
+        text: 円グラフ
+        isCorrect: false
+        explanation: 円グラフは、全体の中の割合を表すグラフです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      値を区間（階級）に分け、それぞれに入る個数（度数）を数えた表が度数分布表です。それを柱で表したグラフがヒストグラムです。
+
+  - id: q8
+    type: single-choice
+    title: 伝えたいことに合うグラフ
+    description: |
+      ある店の、1年間の月ごとの売上の**変化（増えたり減ったり）**を伝えたいとき、いちばん向いているグラフはどれですか。
+    hint: 時間による変化を表すグラフ
+    options:
+      - id: a
+        text: 折れ線グラフ
+        isCorrect: true
+        explanation: 時間とともにどう変わったかを表すのに向いています。
+      - id: b
+        text: 円グラフ
+        isCorrect: false
+        explanation: 円グラフは、全体の中の割合を表すときに使います。
+      - id: c
+        text: 3Dの円グラフ
+        isCorrect: false
+        explanation: 割合を表すグラフであるうえ、立体にすると手前の部分が大きく見えてしまいます。
+      - id: d
+        text: 散布図
+        isCorrect: false
+        explanation: 散布図は、2つの量的データの関係を見るときに使います。
+    difficulty: easy
+    points: 10
+    explanation: |
+      比べたいなら棒グラフ、変化なら折れ線グラフ、割合なら円グラフや帯グラフ、2つの関係なら散布図です。
+
+  - id: q9
+    type: single-choice
+    title: 差が大きく見えるグラフ
+    description: |
+      A社とB社の売上をくらべた棒グラフで、A社がB社の3倍くらい高く見えました。ところが数値を見ると、A社は102、B社は100で、ほとんど差がありませんでした。
+      **このグラフでいちばん考えられる原因**はどれですか。
+    hint: グラフを見るときは、どこを確かめるくせをつけるとよかったかな
+    options:
+      - id: a
+        text: 縦軸の目盛りが0からではなく、途中から始まっている
+        isCorrect: true
+        explanation: 縦軸の下のほうを省略すると、少しの差でもとても大きく見えます。
+      - id: b
+        text: 棒グラフではなく折れ線グラフを使うべきだった
+        isCorrect: false
+        explanation: 大きさを比べるなら棒グラフが向いています。問題は目盛りの始まりです。
+      - id: c
+        text: 中央値ではなく平均値を使っている
+        isCorrect: false
+        explanation: 代表値の選び方では、102と100が3倍の差に見えることはありません。
+      - id: d
+        text: データの個数が少なすぎる
+        isCorrect: false
+        explanation: 個数が少なくても、目盛りが正しければ差は正しく見えます。
+    difficulty: medium
+    points: 10
+    explanation: |
+      縦軸を途中から始めたり、グラフを立体（3D）にしたりすると、実際の差より大きく見せることができます。グラフを見るときは、目盛りと数値を確かめましょう。

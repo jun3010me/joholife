@@ -1,0 +1,270 @@
+id: words-da-3-check
+title: データの分析の語句③確認問題
+description: スライド「2つのデータの関係と検定」で学んだ語句を確かめる
+icon: 🔗
+difficulty: medium
+estimatedTime: 12
+category: データの分析
+timeOnCertificate: true
+tags:
+  - データの分析
+  - 相関
+  - 検定
+  - 語句
+questions:
+  - id: q1
+    type: single-choice
+    title: 2つの関係を見るグラフ
+    description: |
+      「1日の勉強時間」と「テストの点数」の関係を見るために、2つの量的データを横軸と縦軸にとって点で表したグラフを何といいますか。
+    hint: 点を散らばらせるように描くグラフ
+    options:
+      - id: a
+        text: 散布図
+        isCorrect: true
+        explanation: 2つの量的データの関係を見るのに使うグラフです。
+      - id: b
+        text: ヒストグラム
+        isCorrect: false
+        explanation: ヒストグラムは、1つのデータの分布を柱で表すグラフです。
+      - id: c
+        text: 箱ひげ図
+        isCorrect: false
+        explanation: 箱ひげ図は、1つのデータの散らばりを5つの数で表す図です。
+      - id: d
+        text: クロス集計表
+        isCorrect: false
+        explanation: クロス集計表は、2つの質的データの組み合わせの人数を数えた表です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      散布図は、2つの量的データを横軸と縦軸にとって点で表したグラフです。
+
+  - id: q2
+    type: single-choice
+    title: 相関係数の読み取り
+    description: |
+      次の相関係数のうち、**いちばん強い相関**を表しているのはどれですか。
+    hint: 符号（＋・−）ではなく、0からどれだけ離れているかを見よう
+    options:
+      - id: a
+        text: −0.9
+        isCorrect: true
+        explanation: −1に近いので、強い負の相関です。
+      - id: b
+        text: 0.5
+        isCorrect: false
+        explanation: 正の相関ですが、−0.9ほど強くはありません。
+      - id: c
+        text: 0.1
+        isCorrect: false
+        explanation: 0に近いので、ほとんど相関がありません。
+      - id: d
+        text: '0'
+        isCorrect: false
+        explanation: 0は、直線的な関係がほとんど見られないことを表します。
+    difficulty: medium
+    points: 10
+    explanation: |
+      相関係数は −1 から 1 までの数です。1や−1に近いほど相関が強く、0に近いほど弱くなります。マイナスは「負の相関」という向きを表すだけで、弱いという意味ではありません。
+
+  - id: q3
+    type: single-choice
+    title: 一方が大きいと、もう一方は
+    description: |
+      「ゲームをする時間が長い人ほど、睡眠時間が短い」という傾向がありました。
+      **このような関係**を何といいますか。
+    hint: 一方が大きいほど、もう一方が小さい
+    options:
+      - id: a
+        text: 負の相関
+        isCorrect: true
+        explanation: 一方が大きいほどもう一方が小さい傾向です。
+      - id: b
+        text: 正の相関
+        isCorrect: false
+        explanation: 正の相関は、一方が大きいほどもう一方も大きい傾向です。
+      - id: c
+        text: 相関なし
+        isCorrect: false
+        explanation: はっきりした傾向があるので、相関があります。
+      - id: d
+        text: 因果関係が証明された
+        isCorrect: false
+        explanation: 傾向があることと、一方が原因であることは別の話です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      一方が大きいほどもう一方も大きい傾向が正の相関、一方が大きいほどもう一方が小さい傾向が負の相関です。
+
+  - id: q4
+    type: single-choice
+    title: アイスと水難事故
+    description: |
+      「アイスの売上が多い日ほど、水難事故も多い」という相関がありました。
+      **この相関について、正しい考え方**はどれですか。
+    hint: 2つの両方に関係しているものはないかな
+    options:
+      - id: a
+        text: 気温という第3の変数が両方に関係していて、見かけの相関になっている
+        isCorrect: true
+        explanation: 暑い日には、アイスもよく売れ、水遊びをする人も増えます。
+      - id: b
+        text: アイスを食べることが、水難事故の原因である
+        isCorrect: false
+        explanation: 相関があっても、一方がもう一方の原因（因果関係）とは限りません。
+      - id: c
+        text: アイスの販売をやめれば、水難事故は減る
+        isCorrect: false
+        explanation: 原因はアイスではないので、販売をやめても事故は減らないと考えられます。
+      - id: d
+        text: 相関係数が高ければ、必ず因果関係がある
+        isCorrect: false
+        explanation: 相関係数がどれだけ高くても、それだけで因果関係があるとは言えません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      2つの変数の両方に関係する別の変数（第3の変数）があると、直接の関係がないのに相関があるように見えることがあります。これを見かけの相関（疑似相関）といいます。
+
+  - id: q5
+    type: single-choice
+    title: 予測するための直線
+    description: |
+      散布図の点の並びにいちばんよく合うように直線（y ＝ ax ＋ b）を引き、一方の値からもう一方の値を予測しました。
+      **この直線**を何といいますか。
+    hint: 残差の2乗の合計がいちばん小さくなるように引く直線
+    options:
+      - id: a
+        text: 回帰直線
+        isCorrect: true
+        explanation: 最小二乗法で引いた直線で、予測に使います。
+      - id: b
+        text: 相関係数
+        isCorrect: false
+        explanation: 相関係数は、相関の強さを表す数で、直線ではありません。
+      - id: c
+        text: 箱ひげ図のひげ
+        isCorrect: false
+        explanation: 箱ひげ図のひげは、最小値や最大値までの広がりを表します。
+      - id: d
+        text: 中央値の線
+        isCorrect: false
+        explanation: 中央値は1つのデータの真ん中の値で、2つのデータの関係を表す直線ではありません。
+    difficulty: easy
+    points: 10
+    explanation: |
+      回帰直線は、散布図の点の並びにいちばんよく合うように引いた直線です。点と直線の縦のずれ（残差）の2乗の合計がいちばん小さくなるように引く方法を最小二乗法といいます。
+
+  - id: q6
+    type: single-choice
+    title: まず仮定すること
+    description: |
+      仮説検定では、まず「本当は差がない（関係がない）」と仮定して、その仮定のもとで今回のデータが起こる確率を考えます。
+      **この「差がない」という仮定**を何といいますか。
+    hint: 「無に帰す」と書く仮説
+    options:
+      - id: a
+        text: 帰無仮説
+        isCorrect: true
+        explanation: 帰無仮説のもとで今回のデータがとても起こりにくければ、「差がある」と判断します。
+      - id: b
+        text: 外れ値
+        isCorrect: false
+        explanation: 外れ値は、ほかの値から大きく離れた値のことです。
+      - id: c
+        text: 第3の変数
+        isCorrect: false
+        explanation: 第3の変数は、見かけの相関を生み出す別の変数のことです。
+      - id: d
+        text: 有意水準
+        isCorrect: false
+        explanation: 有意水準は、p値と比べる目安（よく5%）のことです。
+    difficulty: medium
+    points: 10
+    explanation: |
+      仮説検定は、差や関係が偶然で起きたものかどうかを確率で判断する方法です。まず「差がない」という帰無仮説をおきます。
+
+  - id: q7
+    type: single-choice
+    title: p値と5%
+    description: |
+      2つのクラスの平均点の差を検定したところ、p値は 0.073 でした。有意水準を5%（0.05）とすると、どう判断しますか。
+    hint: p値が0.05より小さいか、大きいか
+    options:
+      - id: a
+        text: 0.05より大きいので、差があるとは言い切れない
+        isCorrect: true
+        explanation: 偶然でもこのくらいの差が出ることは、めずらしくないと考えます。
+      - id: b
+        text: 0.05より大きいので、差があると言える
+        isCorrect: false
+        explanation: p値が有意水準より大きいときは、差があるとは言い切れません。
+      - id: c
+        text: 0.05より大きいので、2つのクラスの平均点はまったく同じだと証明された
+        isCorrect: false
+        explanation: 「差があるとは言い切れない」だけで、「まったく同じ」と証明されたわけではありません。
+      - id: d
+        text: p値は平均点の差そのものなので、7.3点の差がある
+        isCorrect: false
+        explanation: p値は確率です。点数の差ではありません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      p値は「本当は差がないとしたら、たまたま今回以上の差が出る確率」です。p値が有意水準より小さければ「差がある（有意差がある）」、大きければ「差があるとは言い切れない」と判断します。5%は目安で、絶対の決まりではありません。
+
+  - id: q8
+    type: single-choice
+    title: 平均点の差を調べる
+    description: |
+      「1組と2組のテストの平均点の差は、偶然とは言えないほどの差か」を調べたいとき、使う検定はどれですか。
+    hint: 2つのグループの平均値の差を調べる検定
+    options:
+      - id: a
+        text: t検定
+        isCorrect: true
+        explanation: 2つのグループの平均値の差を調べる検定です。
+      - id: b
+        text: カイ二乗検定
+        isCorrect: false
+        explanation: カイ二乗検定は、クロス集計表を使って2つの質的データの関係を調べる検定です。
+      - id: c
+        text: 回帰分析
+        isCorrect: false
+        explanation: 回帰分析は、一方の値からもう一方の値を予測する方法です。
+      - id: d
+        text: 偏差値
+        isCorrect: false
+        explanation: 偏差値は、集団の中での1人の位置を表す値で、検定ではありません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      t検定は、2つのグループの平均値の差が、偶然とは言えないほどの差かどうかを調べる検定です。平均値の差だけでなく、散らばりや人数も考えて判断します。
+
+  - id: q9
+    type: single-choice
+    title: 部活動と朝食
+    description: |
+      「運動部か文化部か」と「朝食を毎日食べるかどうか」の人数をクロス集計表にまとめました。
+      **この2つの質的データに関係があるか**を調べたいとき、使う検定はどれですか。
+    hint: 期待度数と観測度数のずれから判断する検定
+    options:
+      - id: a
+        text: カイ二乗検定
+        isCorrect: true
+        explanation: クロス集計表を使って、2つの質的データの関係を調べる検定です。
+      - id: b
+        text: t検定
+        isCorrect: false
+        explanation: t検定は、2つのグループの量的データの平均値の差を調べる検定です。
+      - id: c
+        text: 相関係数
+        isCorrect: false
+        explanation: 相関係数は、2つの量的データの直線的な関係の強さを表す数です。
+      - id: d
+        text: 標準偏差
+        isCorrect: false
+        explanation: 標準偏差は、1つのデータの散らばりの大きさを表す値です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      カイ二乗検定は、「関係がなかったらこの人数になるはず」という期待度数と、実際の人数（観測度数）のずれの大きさから、2つの質的データに関係があるかを判断します。

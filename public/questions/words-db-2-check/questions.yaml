@@ -1,0 +1,247 @@
+id: words-db-2-check
+title: データベースの語句②確認問題
+description: スライド「正規化とSQL」で学んだ語句を確かめる
+icon: 🧩
+difficulty: medium
+estimatedTime: 10
+category: データベース
+timeOnCertificate: true
+tags:
+  - データベース
+  - 正規化
+  - SQL
+  - 語句
+questions:
+  - id: q1
+    type: single-choice
+    title: 表を分ける理由
+    description: |
+      データの重複（冗長性）をなくして、更新したときに矛盾が起きにくくなるように、テーブルを分けて整理することを何といいますか。
+    hint: シミュレータで列を動かして表を分けた、あの作業
+    options:
+      - id: a
+        text: 正規化
+        isCorrect: true
+        explanation: 1つのデータが1か所にだけ記録されるように、テーブルを分けることです。
+      - id: b
+        text: 結合
+        isCorrect: false
+        explanation: 結合は、分けたテーブルをつないで取り出す操作で、逆の向きの操作です。
+      - id: c
+        text: 排他制御
+        isCorrect: false
+        explanation: 排他制御は、同時に書きかえるときの矛盾を防ぐしくみです。
+      - id: d
+        text: 射影
+        isCorrect: false
+        explanation: 射影は、必要な列だけを取り出す操作です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      正規化すると、直すときも1か所直すだけですみ、矛盾が起きにくくなります。
+
+  - id: q2
+    type: single-choice
+    title: 消したら困ること
+    description: |
+      正規化していない貸出テーブルで、ある本のたった1件の貸出記録を削除したら、その本の書名や著者の情報まで、データベースから消えてしまいました。
+      **このような困りごと**を何といいますか。
+    hint: 追加・変更・削除のときに起こる困りごと
+    options:
+      - id: a
+        text: 更新時の異常（削除時の異常）
+        isCorrect: true
+        explanation: 削除したいのは貸出記録だけなのに、本の情報まで失われてしまう異常です。
+      - id: b
+        text: 関数従属
+        isCorrect: false
+        explanation: 関数従属は、ある列が決まると別の列が1つに決まる関係のことです。
+      - id: c
+        text: 外部キー
+        isCorrect: false
+        explanation: 外部キーは、ほかのテーブルの主キーを参照する列です。
+      - id: d
+        text: 第1正規形
+        isCorrect: false
+        explanation: 第1正規形は、1つのマスに値が1つだけ入っている形のことです。
+    difficulty: medium
+    points: 10
+    explanation: |
+      正規化していないテーブルでは、データの追加・変更・削除のときに困りごと（更新時の異常、アノマリー）が起こります。本の情報を書籍テーブルに分けておけば、貸出記録を消しても本の情報は残ります。
+
+  - id: q3
+    type: single-choice
+    title: 1つに決まる関係
+    description: |
+      会員IDが「M001」なら、会員名は必ず「田中一郎」に決まります。
+      **このように、ある列の値が決まると別の列の値が1つに決まる関係**を何といいますか。
+    hint: 数学の y ＝ f(x) と同じ考え方
+    options:
+      - id: a
+        text: 関数従属
+        isCorrect: true
+        explanation: 「会員ID → 会員名」のように書きます。
+      - id: b
+        text: 相関関係
+        isCorrect: false
+        explanation: 相関関係は、データの分析で使う言葉で、2つの量の増え方・減り方の傾向のことです。
+      - id: c
+        text: 排他制御
+        isCorrect: false
+        explanation: 排他制御は、同時に書きかえるときの矛盾を防ぐしくみです。
+      - id: d
+        text: 結合
+        isCorrect: false
+        explanation: 結合は、テーブルどうしをつなぐ操作です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      関数従属は「A → B」と書きます。正規化は、この関係をたよりにテーブルを分けていく作業です。
+
+  - id: q4
+    type: single-choice
+    title: 担任名はどこへ？
+    description: |
+      売上テーブル（主キーは売上ID）に「クラスID」と「担任名」の列があります。担任名は、売上が決まるから決まるのではなく、クラスが決まるから決まります。
+      **担任名をクラスのテーブルに分けると、何正規形になりますか。**
+    hint: 主キー以外の列（クラスID）で決まる列を分けたね
+    options:
+      - id: a
+        text: 第3正規形
+        isCorrect: true
+        explanation: 「売上ID → クラスID → 担任名」という推移的関数従属をなくすと第3正規形になります。
+      - id: b
+        text: 第1正規形
+        isCorrect: false
+        explanation: 第1正規形は、1つのマスに値を1つだけにした形です。
+      - id: c
+        text: 第2正規形
+        isCorrect: false
+        explanation: 第2正規形は、複合主キーの一部だけで決まる列（部分関数従属）を分けた形です。
+      - id: d
+        text: 非正規形のまま
+        isCorrect: false
+        explanation: 推移的関数従属を分けたので、正規化が進んでいます。
+    difficulty: hard
+    points: 10
+    explanation: |
+      主キー以外の列で決まる列（推移的関数従属）を別のテーブルに分けた形が第3正規形です。文化祭の模擬店のシナリオ②で体験した分け方です。
+
+  - id: q5
+    type: single-choice
+    title: 行を取り出す操作
+    description: |
+      生徒のテーブルから、「1組の生徒の行だけ」を取り出しました。
+      **条件に合う行だけを取り出す操作**を何といいますか。
+    hint: 「横は○○、縦は△△」と覚えたね
+    options:
+      - id: a
+        text: 選択
+        isCorrect: true
+        explanation: 条件に合う行（横）を取り出すのが選択です。
+      - id: b
+        text: 射影
+        isCorrect: false
+        explanation: 射影は、必要な列（縦）を取り出す操作です。
+      - id: c
+        text: 結合
+        isCorrect: false
+        explanation: 結合は、テーブルどうしを共通の列でつなぐ操作です。
+      - id: d
+        text: 正規化
+        isCorrect: false
+        explanation: 正規化は、重複をなくすようにテーブルを分けることです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      選択は行を、射影は列を取り出し、結合はテーブルどうしをつなぎます。「選択は横、射影は縦」と覚えましょう。
+
+  - id: q6
+    type: single-choice
+    title: SQLの役割分担
+    description: |
+      次のSQLで、**取り出す行の条件**を指定しているのはどの部分ですか。
+      ```sql
+      SELECT 書籍名, 著者名 FROM 書籍 WHERE 分類 = '文学';
+      ```
+    hint: 条件を書くところ
+    options:
+      - id: a
+        text: WHERE から後ろの部分
+        isCorrect: true
+        explanation: WHEREで行の条件を指定します（選択）。
+      - id: b
+        text: SELECT から FROM の前までの部分
+        isCorrect: false
+        explanation: SELECTでは、取り出す列を指定しています（射影）。
+      - id: c
+        text: FROM から WHERE の前までの部分
+        isCorrect: false
+        explanation: FROMでは、どのテーブルから取り出すかを指定しています。
+      - id: d
+        text: 最後のセミコロン（；）
+        isCorrect: false
+        explanation: セミコロンは、命令の終わりを表す記号です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      SELECTで列、FROMでテーブル、WHEREで行の条件を指定するのが、SQLの検索の基本形です。
+
+  - id: q7
+    type: single-choice
+    title: 分けた表をつなぐ
+    description: |
+      正規化で「貸出」と「会員」のテーブルに分けました。貸出日と会員名を一緒に表示したいとき、SQLで**2つのテーブルを共通の列でつなぐ**には、何を使いますか。
+    hint: 関係演算の「結合」にあたるSQLの語句
+    options:
+      - id: a
+        text: JOIN
+        isCorrect: true
+        explanation: JOINで、会員IDなどの共通の列を使ってテーブルをつなぎます。
+      - id: b
+        text: ORDER BY
+        isCorrect: false
+        explanation: ORDER BYは、結果を並べ替えるときに使います。
+      - id: c
+        text: DELETE
+        isCorrect: false
+        explanation: DELETEは、データを削除するときに使います。
+      - id: d
+        text: COUNT(*)
+        isCorrect: false
+        explanation: COUNT(*)は、件数を数えるときに使います。
+    difficulty: medium
+    points: 10
+    explanation: |
+      正規化で分けたテーブルも、JOINでつなげば、もとの1枚の表のように見ることができます。
+
+  - id: q8
+    type: single-choice
+    title: 書き忘れに注意
+    description: |
+      次のSQLを実行すると、どうなりますか。
+      ```sql
+      UPDATE 会員 SET 電話番号 = '052-999-0000';
+      ```
+    hint: どの行を書きかえるか、指定しているかな
+    options:
+      - id: a
+        text: 会員テーブルのすべての行の電話番号が書きかわる
+        isCorrect: true
+        explanation: WHEREがないので、すべての行が対象になります。
+      - id: b
+        text: 最初の1行だけの電話番号が書きかわる
+        isCorrect: false
+        explanation: 行を指定していないときは、1行だけでなく、すべての行が対象です。
+      - id: c
+        text: 新しい会員が1人追加される
+        isCorrect: false
+        explanation: 追加はINSERTです。UPDATEは書きかえる命令です。
+      - id: d
+        text: 条件がないので、何も起こらない
+        isCorrect: false
+        explanation: エラーにはならず、すべての行が書きかわってしまいます。
+    difficulty: medium
+    points: 10
+    explanation: |
+      UPDATE（更新）やDELETE（削除）でWHEREを書き忘れると、すべての行が書きかわったり消えたりします。実際のデータベースでは取り返しのつかない失敗になるので要注意です。
