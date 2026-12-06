@@ -409,6 +409,7 @@ class QuizApp {
         section: 'kadai',
         title: '情報Ⅰ',
         icon: '1️⃣',
+        note: '📢 2026年の情報Ⅰの冬休み課題は、このサイトにはありません。担当の先生の指示にしたがってください。',
         groups: [
           { title: '冬休み課題2025（Pythonのコードトレース）', order: ['winter-break-01', 'winter-break-02', 'winter-break-03', 'winter-break-04', 'winter-break-05', 'winter-break-06'] }
         ]
@@ -528,6 +529,7 @@ class QuizApp {
             return gs.length ? `<h4 class="qz-group">${esc(g.title)}</h4>${list(gs, category)}` : '';
           }).join('')
         : list(sets, category);
+      const note = category.note ? `<p class="qz-note">${esc(category.note)}</p>` : '';
       const isOpen = opened.includes(category.id) || hashId === category.id;
       return `
         <details class="qz-cat" id="${category.id}" data-cat="${category.id}" ${isOpen ? 'open' : ''}>
@@ -536,7 +538,7 @@ class QuizApp {
             <span class="qz-cat-title">${esc(category.title)}</span>
             <span class="qz-cat-count">${sets.length}</span>
           </summary>
-          ${body}
+          ${note}${body}
         </details>`;
     };
     const section = (key, title, note) => {
@@ -727,6 +729,7 @@ document.addEventListener('DOMContentLoaded', () => {
 .qz-cat-icon { font-size: 1.3rem; width: 1.6rem; text-align: center; }
 .qz-cat-title { flex: 1; }
 .qz-cat-count { font-size: .75rem; font-weight: 700; color: var(--text-secondary); background: var(--border-light); border-radius: 999px; padding: .1rem .55rem; }
+.qz-note { margin: .75rem 1rem .25rem; padding: .6rem .8rem; background: #fffbeb; border: 1px solid #fcd34d; border-radius: var(--radius-md); font-size: .85rem; line-height: 1.6; color: #92400e; }
 .qz-group { font-size: .8rem; font-weight: 700; color: var(--primary-dark); padding: .7rem 1rem .2rem; margin: 0; }
 .qz-list { display: grid; grid-template-columns: minmax(0, 1fr); }
 .qz-row { display: flex; align-items: center; gap: .65rem; padding: .6rem 1rem; text-decoration: none; color: var(--text-primary); border-top: 1px solid var(--border-light); }
