@@ -384,6 +384,7 @@ questions:
 2. **`src/pages/quiz/index.astro`の`categoryConfig`への追加（最重要！）**
    - 該当するカテゴリの`order`配列に新しい問題セットのIDを追加
    - 例：データベースの問題なら、`database`カテゴリの`order`配列に追加
+   - カテゴリに `note` を書くと、開いたときにいちばん上にお知らせとして表示する（例：情報Ⅰの「2026年の冬休み課題はこのサイトにはない」）
    - 冬休み課題などの課題は、いちばん上の `section: 'kadai'` のカテゴリ（`kadai-joho1`＝情報Ⅰ、`kadai-joho2`＝情報Ⅱ）の `groups` に追加する（`groups` は小見出しごとの `{ title, order }`。`order` は自動で作られる）
    - **この手順を忘れると、問題一覧ページに表示されません！**
    - 場所：`render()` の中の`categoryConfig`配列
