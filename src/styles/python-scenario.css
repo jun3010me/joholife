@@ -47,9 +47,8 @@
 .ps-toolbar .ps-sub { flex: 1 1 200px; }
 .ps-editor .CodeMirror { height: auto; min-height: 120px; font-family: 'Monaco', 'Menlo', 'Courier New', monospace; font-size: 17px; line-height: 1.6; }
 .ps-big .ps-editor .CodeMirror { font-size: 22px; }
-.ps-editor .ps-fixed { color: #9aa5b1 !important; }
-.ps-editor .ps-fixed span { color: #9aa5b1 !important; }
-.ps-editor .ps-fixed-line { background: rgba(255, 255, 255, .06); }
+/* 最初から入っている行（書き換え不可）は、ふつうのコードと同じ色で見せる。生徒が打つ行に青い帯をつけて区別する */
+.ps-editor .ps-typed-line { background: rgba(43, 125, 233, .22); box-shadow: inset 4px 0 0 #5b9bf0; }
 .ps-editor .cm-ps-indent { background-image: linear-gradient(to right, rgba(255, 255, 255, .28) 1px, transparent 1px); }
 .ps-indent-now { font-weight: 700; color: var(--ps-ink); }
 .ps-indent-now.ps-indent-bad { color: var(--ps-red); }

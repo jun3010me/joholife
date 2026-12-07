@@ -140,18 +140,29 @@ export function mountPythonScenario() {
     cm.clearHistory();
     const lastLine = cm.lastLine();
     fixedTop = typedLine > 0
-      ? cm.markText({ line: 0, ch: 0 }, { line: typedLine, ch: 0 }, { readOnly: true, className: 'ps-fixed', inclusiveLeft: true, inclusiveRight: false })
+      ? cm.markText({ line: 0, ch: 0 }, { line: typedLine, ch: 0 }, { readOnly: true, inclusiveLeft: true, inclusiveRight: false })
       : null;
     const endTyped = typedLine + typedLines - 1;
     fixedBottom = endTyped < lastLine
-      ? cm.markText({ line: endTyped, ch: cm.getLine(endTyped).length }, { line: lastLine, ch: cm.getLine(lastLine).length }, { readOnly: true, className: 'ps-fixed', inclusiveLeft: false, inclusiveRight: true })
+      ? cm.markText({ line: endTyped, ch: cm.getLine(endTyped).length }, { line: lastLine, ch: cm.getLine(lastLine).length }, { readOnly: true, inclusiveLeft: false, inclusiveRight: true })
       : null;
-    for (let l = 0; l <= lastLine; l++) cm.removeLineClass(l, 'background', 'ps-fixed-line');
-    for (let l = 0; l < typedLine; l++) cm.addLineClass(l, 'background', 'ps-fixed-line');
-    for (let l = endTyped + 1; l <= lastLine; l++) cm.addLineClass(l, 'background', 'ps-fixed-line');
+    paintTypedLines();
     loading = false;
     cm.setCursor({ line: endTyped, ch: cm.getLine(endTyped).length });
     cm.focus();
+  }
+
+  /** 生徒が打つ行（固定の行のあいだ）に青い帯をつける。Enter で行が増えても帯がのびるよう、変更のたびに塗り直す */
+  function paintTypedLines() {
+    if (!cm) return;
+    const top = fixedTop?.find();
+    const bottom = fixedBottom?.find();
+    const from = top ? top.to.line : 0;
+    const to = bottom ? bottom.from.line : cm.lastLine();
+    for (let l = 0; l <= cm.lastLine(); l++) {
+      if (l >= from && l <= to) cm.addLineClass(l, 'background', 'ps-typed-line');
+      else cm.removeLineClass(l, 'background', 'ps-typed-line');
+    }
   }
 
   /** 生徒が打った行（固定の行を除く） */
@@ -198,6 +209,7 @@ export function mountPythonScenario() {
     });
     cm.on('change', () => {
       if (!cm || loading) return;
+      paintTypedLines();
       state().typed[unit.steps[stepIndex].id] = typedText();
       writeProgress(progress);
       if (marked !== null) { cm.removeLineClass(marked, 'background', 'ps-run-line'); marked = null; }
