@@ -79,7 +79,13 @@ def _ps_run(code, inputs=None):
     try:
         compiled = compile(code, '<ps>', 'exec')
     except SyntaxError as e:
-        return json.dumps({'ok': False, 'error': {'kind': type(e).__name__, 'message': str(e.msg), 'line': e.lineno}, 'output': '', 'vars': {}, 'steps': []}, ensure_ascii=False)
+        msg = str(e.msg)
+        # Python 3.11（Pyodide）は全角の：を「: がない」と言うので、エラーの行に全角の記号があれば全角と伝える
+        lines = code.split('\n')
+        bad = lines[e.lineno - 1] if e.lineno and e.lineno <= len(lines) else ''
+        if any(ch in bad for ch in '：（）＝　，＋－＊／＜＞［］＂'):
+            msg = 'invalid character (全角)'
+        return json.dumps({'ok': False, 'error': {'kind': type(e).__name__, 'message': msg, 'line': e.lineno}, 'output': '', 'vars': {}, 'steps': []}, ensure_ascii=False)
     sys.stdout = out
     builtins.input = fake_input
     sys.settrace(glob)
@@ -140,8 +146,13 @@ export function explainError(e: NonNullable<RunResult['error']>): string {
   const at = e.line ? `${e.line}行目：` : '';
   switch (e.kind) {
     case 'SyntaxError':
+      if (/invalid (non-printable )?character/.test(e.message)) return `${at}全角の文字（：（ ）＝ や全角の空白など）がまざっています。半角に直そう。`;
+      if (/expected ':'/.test(e.message)) return `${at}行の最後の :（コロン）を忘れていませんか。if・for・while・def の行の最後には : が必要です。`;
       return `${at}書き方がPythonのきまりに合っていません。かっこ（ ）や " " が閉じているか、全角の文字がまざっていないか確かめよう。`;
     case 'IndentationError':
+      if (/expected an indented block/.test(e.message)) return `${at}: で終わる行の次の行は、字下げ（行の頭に空白4つ）が必要です。Tab キーを1回押してから打とう。`;
+      if (/unexpected indent/.test(e.message)) return `${at}字下げしなくてよい行が字下げされています。Backspace で行の頭まで戻そう。`;
+      if (/unindent does not match/.test(e.message)) return `${at}字下げの幅が、上の行とそろっていません。空白4つずつ（Tab 1回ずつ）にそろえよう。`;
       return `${at}行の頭の空白（字下げ）がずれています。`;
     case 'NameError': {
       const m = /name '(.+?)' is not defined/.exec(e.message);

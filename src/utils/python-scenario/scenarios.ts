@@ -325,21 +325,59 @@ export const UNITS: Unit[] = [
     toSort: 'ソートは「2つを比べて、順番が逆なら入れ替える」のくり返しです。最後の手順でその1回ぶんを作ります。',
     steps: [
       {
-        id: 'if-basic',
-        title: '条件に合うときだけ実行する',
-        task: 'a が b より大きいときだけ、a を表示しよう。',
+        id: 'if-indent-tab',
+        title: '字下げ（Tab キー）',
+        task: 'if の行の次の行は、行の頭を右にずらして書きます（字下げ）。Tab キーを1回押して字下げしてから、print(a) と打とう。',
         hints: [
-          { text: 'if 条件: と書き、次の行を字下げ（行の頭に空白4つ）します。字下げした行が、条件に合うときだけ実行されます。: を忘れずに。' },
+          { text: 'Tab キーは、キーボードの左はし（Q の左）にあります。1回押すと、空白4つぶん右にずれます。エディタの細い縦線が、字下げ1段の目じるしです。' },
+          { text: '    print(a)', code: true },
+        ],
+        before: 'a = 8\n# a が 5 より大きいときだけ、a を表示する\nif a > 5:',
+        answer: '    print(a)',
+        wrong: ['print(a)', '  print(a)'],
+        check: (c) => {
+          if (!/^ +\S/.test(c.typed)) return '字下げされていません。行の頭で Tab キーを1回押そう。';
+          if (!/^ {4}\S/.test(c.typed)) return '動きますが、字下げは空白4つ（Tab 1回）にそろえよう。幅がそろっていないと、行が増えたときにエラーになります。';
+          return has(c, '8') ? true : false;
+        },
+        done: '字下げした行が「if の中身」です。条件に合ったときだけ実行されます。',
+      },
+      {
+        id: 'if-basic',
+        title: ': のあとで Enter（自動で字下げ）',
+        task: 'a が b より大きいときだけ、a を表示しよう。if の行の最後の :（コロン）を打って Enter を押すと、次の行が自動で字下げされるのを確かめよう。',
+        hints: [
+          { text: 'if 条件: と書いて Enter を押すと、カーソルが自動で右（字下げした位置）に動きます。そのまま print(a) と打てば OK。: を忘れると自動で字下げされません。' },
           { text: 'if a > b:\n    print(a)', code: true },
         ],
         before: 'a = 8\nb = 5\n# a が b より大きいときだけ、a を表示する',
         answer: 'if a > b:\n    print(a)',
-        wrong: ['print(a)', 'if a < b:\n    print(a)'],
+        wrong: ['print(a)', 'if a < b:\n    print(a)', 'if a > b\n    print(a)', 'if a > b:\nprint(a)'],
         check: (c) => {
           if (!/\bif\b/.test(c.typed)) return 'if を使って書こう。';
           return has(c, '8') ? true : '条件が逆かもしれません。a が b より「大きい」は a > b です。';
         },
-        done: '条件が成り立ったので、字下げした行が実行されました。',
+        done: ': のあとで Enter を押すと、エディタが字下げしてくれます。Tab キーを押す必要はありません。',
+      },
+      {
+        id: 'if-indent-out',
+        title: '字下げを戻す（if の外に書く）',
+        task: 'if の外（字下げなし）に print("end") を書こう。カーソルは今、字下げされた位置にあります。Backspace を1回押して行の頭まで戻してから打とう。',
+        hints: [
+          { text: '字下げした行は if の中、字下げしていない行は if の外です。a は 3 なので、if の中は実行されません。if の外に書いた行は、いつも実行されます。' },
+          { text: 'Backspace を1回押すと、字下げが1段（空白4つ）戻ります。' },
+          { text: 'print("end")', code: true },
+        ],
+        before: 'a = 3\nif a > 5:\n    print("big")',
+        start: '    ',
+        answer: 'print("end")',
+        wrong: ['    print("end")', '  print("end")'],
+        check: (c) => {
+          if (has(c, 'end') && !/^\s/.test(c.typed)) return true;
+          if (/^ {4}\S/.test(c.typed)) return 'print("end") が字下げされたままなので、if の中に入っています。a は 3 で条件に合わないので、実行されませんでした。Backspace で字下げを戻そう。';
+          return false;
+        },
+        done: '同じ print でも、字下げがあるかないかで「if の中か外か」が変わります。',
       },
       {
         id: 'if-else',

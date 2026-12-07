@@ -50,6 +50,9 @@
 .ps-editor .ps-fixed { color: #9aa5b1 !important; }
 .ps-editor .ps-fixed span { color: #9aa5b1 !important; }
 .ps-editor .ps-fixed-line { background: rgba(255, 255, 255, .06); }
+.ps-editor .cm-ps-indent { background-image: linear-gradient(to right, rgba(255, 255, 255, .28) 1px, transparent 1px); }
+.ps-indent-now { font-weight: 700; color: var(--ps-ink); }
+.ps-indent-now.ps-indent-bad { color: var(--ps-red); }
 .ps-editor .ps-run-line { background: rgba(255, 214, 10, .28) !important; }
 .ps-output { font-family: 'Monaco', 'Menlo', 'Courier New', monospace; font-size: .95rem; background: #0f172a; color: #e2e8f0; padding: 12px 14px; min-height: 64px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ps-out-empty { color: #94a3b8; }
