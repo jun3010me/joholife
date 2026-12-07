@@ -5,14 +5,14 @@ import LastUpdated from '../components/LastUpdated.astro';
 const topics = [
     {
         title: "タイピングゲーム",
-        description: "正しい運指を身につける！指ごと・段ごと・ローマ字の3モードで楽しく練習",
+        description: "正しい運指を身につける！指ごと・段ごと・ローマ字の3モード",
         icon: "⌨️",
         link: "/typing-game",
         color: "from-violet-500 to-indigo-600"
     },
     {
         title: "プログラミングレッスン",
-        description: "打つのは新しい1〜3行だけ。変数の中身を箱で見ながら、Pythonでソートまで進めるレッスン",
+        description: "打つのは1〜3行だけ。変数の中身を見ながらソートまで学べます",
         icon: "🐍",
         link: "/python-scenario",
         color: "from-blue-500 to-purple-600"
@@ -110,28 +110,28 @@ const topics = [
     },
     {
         title: "鍵交換シミュレータ",
-        description: "鍵交換・パスキー・デジタル署名・デジタル証明書を、操作しながら体験できます",
+        description: "鍵交換・パスキー・デジタル署名・証明書を操作しながら体験",
         icon: "🔑",
         link: "/key-exchange-simulator",
         color: "from-teal-500 to-emerald-600"
     },
     {
         title: "パリティチェック体験",
-        description: "カードを送って、通信中のデータの誤りに気づく方法（偶数・奇数・2次元パリティ）を体験できます",
+        description: "カードを送って、通信中のデータの誤りに気づく方法を体験できます",
         icon: "🃏",
         link: "/parity-check/",
         color: "from-orange-500 to-amber-600"
     },
     {
         title: "データ分析",
-        description: "統計センターのSSDSEなどのデータを、ヒストグラム・箱ひげ図・散布図で調べられます（データは端末の中だけで処理）",
+        description: "SSDSEなどのデータを、ヒストグラム・箱ひげ図・散布図で調べられます",
         icon: "📊",
         link: "/data-analysis",
         color: "from-sky-500 to-blue-600"
     },
     {
         title: "Linuxターミナル",
-        description: "pwd・ls・cd などのLinuxコマンドを、パソコンに影響なく安全に練習できます",
+        description: "pwd・ls・cd などのLinuxコマンドを安全に練習できます",
         icon: "🐧",
         link: "/linux-terminal",
         color: "from-slate-600 to-gray-800"
@@ -383,10 +383,17 @@ const topics = [
     gap: 0.75rem;
 }
 
-@media (min-width: 768px) {
+/* タブレットは2列、広い画面は3列（3列だとタブレット幅で説明の2行に収まらないため） */
+@media (min-width: 720px) {
+    .learning-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+    }
+}
+
+@media (min-width: 1200px) {
     .learning-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 1rem;
     }
 }
 
