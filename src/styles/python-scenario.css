@@ -45,6 +45,8 @@
 .ps-editor-card { padding: 0; overflow: hidden; }
 .ps-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--ps-line); }
 .ps-toolbar .ps-sub { flex: 1 1 200px; }
+.ps-runbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--ps-line); }
+.ps-runbar .ps-btn-primary { min-width: 140px; font-size: 1.05rem; }
 .ps-editor .CodeMirror { height: auto; min-height: 120px; font-family: 'Monaco', 'Menlo', 'Courier New', monospace; font-size: 17px; line-height: 1.6; }
 .ps-big .ps-editor .CodeMirror { font-size: 22px; }
 /* 最初から入っている行（書き換え不可）は、ふつうのコードと同じ色で見せる。生徒が打つ行に青い帯をつけて区別する */

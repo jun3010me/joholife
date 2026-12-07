@@ -114,6 +114,7 @@ export function mountPythonScenario() {
     renderTrace();
     renderSide();
     loadDoc(savedOrStart(s));
+    showTaskOnWide();
   }
 
   // ---- ヒント ----
@@ -149,7 +150,24 @@ export function mountPythonScenario() {
     paintTypedLines();
     loading = false;
     cm.setCursor({ line: endTyped, ch: cm.getLine(endTyped).length });
-    cm.focus();
+    // PC では、カーソルを置くときにページをスクロールさせない（cm.focus() だとエディタが画面に入るまで下へスクロールし、
+    // 上の「やること」が見えなくなるため）。スマホは今までどおり、エディタが見える位置までスクロールする
+    if (isWide()) cm.getInputField().focus({ preventScroll: true });
+    else cm.focus();
+  }
+
+  /** 3列・2列で表示している、PCくらいの広さの画面か（CSSの 860px の切り替えと合わせる） */
+  function isWide() {
+    return window.matchMedia('(min-width: 861px)').matches;
+  }
+
+  /** PC で手順を切り替えたとき、「やること」が画面の上に隠れていたら、見える位置まで戻す */
+  function showTaskOnWide() {
+    if (!isWide()) return;
+    const card = document.querySelector('.ps-task-card') as HTMLElement | null;
+    if (!card) return;
+    const top = card.getBoundingClientRect().top;
+    if (top < 90) window.scrollTo({ top: Math.max(0, window.scrollY + top - 100), behavior: 'smooth' });
   }
 
   /** 生徒が打つ行（固定の行のあいだ）に青い帯をつける。Enter で行が増えても帯がのびるよう、変更のたびに塗り直す */

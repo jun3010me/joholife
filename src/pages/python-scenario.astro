@@ -33,12 +33,15 @@ import '../styles/python-scenario.css';
 
       <section class="ps-card ps-editor-card" aria-label="エディタ">
         <div class="ps-toolbar">
-          <button type="button" class="ps-btn ps-btn-primary" id="ps-run" disabled>Pythonを準備中…</button>
-          <span class="ps-sub"><span class="ps-indent-now" id="ps-indent" aria-live="polite"></span><br>Ctrl + Enter でも実行できます・Tab で字下げ、Shift + Tab で戻す</span>
+          <span class="ps-sub"><span class="ps-indent-now" id="ps-indent" aria-live="polite"></span><br>Tab で字下げ、Shift + Tab で戻す</span>
           <button type="button" class="ps-btn" id="ps-size" title="文字の大きさを切り替え">🔍 文字サイズ</button>
           <button type="button" class="ps-btn" id="ps-reset">↺ 打ち直す</button>
         </div>
         <div class="ps-editor" id="ps-editor"></div>
+        <div class="ps-runbar">
+          <button type="button" class="ps-btn ps-btn-primary" id="ps-run" disabled>Pythonを準備中…</button>
+          <span class="ps-sub">Ctrl + Enter でも実行できます</span>
+        </div>
         <div class="ps-output" id="ps-output" aria-label="実行結果" aria-live="polite"></div>
       </section>
 
