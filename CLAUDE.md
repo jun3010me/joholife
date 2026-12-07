@@ -1214,7 +1214,9 @@ Pythonのコードトレース問題を記述式で解答するシステムで�
 
 ## Pythonシナリオレッスン（試作）
 
-今のプログラミングレッスン（`programming-lessons/`）は打つ量が多く生徒がうんざりしていたため、シミュレーターのシナリオ機能のPython版として新しく作ったもの。既存のレッスンには手を入れていない。
+今のプログラミングレッスン（`programming-lessons/`）は打つ量が多く生徒がうんざりしていたため、シミュレーターのシナリオ機能のPython版として新しく作ったもの。
+
+- トップページの「プログラミングレッスン」のカードは `/python-scenario` を指す（2026-12-07 に付け替え）。前のレッスン（`/programming-lessons`）はURLを直接開けばこれまでどおり使え、一覧のいちばん上に新しいレッスンへの案内を出している
 
 - **ページ**: `/python-scenario`（`?unit=print|variables|input|if|list|for|while|function` で単元を指定）
 - **単元・手順・判定**: `src/utils/python-scenario/scenarios.ts`（UI非依存）
