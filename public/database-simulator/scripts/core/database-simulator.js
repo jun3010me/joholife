@@ -1154,6 +1154,15 @@ class DatabaseSimulator {
     handleContextMenu(e) {
         e.preventDefault();
 
+        // タッチの長押しで出た contextmenu は無視する（タッチは長押しタイマーで切り替える）。
+        // 両方で切り替えると、2回トグルされて元に戻ってしまう
+        const fromTouch =
+            e.pointerType === 'touch' ||
+            (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) ||
+            this.touches.length > 0 ||
+            Date.now() - (this.lastTouchEndTime || 0) < 1000;
+        if (fromTouch) return;
+
         const rect = this.canvas.getBoundingClientRect();
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
@@ -1291,9 +1300,22 @@ class DatabaseSimulator {
         e.preventDefault();
         this.touches = Array.from(e.touches);
 
+        // 長押し（主キー切り替え）は、指が10px以上動いたときだけ取り消す。
+        // Androidでは指を止めていても、わずかなブレや押す強さの変化で
+        // touchmove が出続ける機種があり、無条件で取り消すと長押しが成立しない
         if (this.longPressTimer) {
-            clearTimeout(this.longPressTimer);
-            this.longPressTimer = null;
+            let movedFar = true;
+            if (this.touches.length === 1 && this.touchStartPos) {
+                const t = this.touches[0];
+                const r = this.canvas.getBoundingClientRect();
+                const mdx = (t.clientX - r.left) - this.touchStartPos.x;
+                const mdy = (t.clientY - r.top) - this.touchStartPos.y;
+                movedFar = Math.abs(mdx) > 10 || Math.abs(mdy) > 10;
+            }
+            if (movedFar) {
+                clearTimeout(this.longPressTimer);
+                this.longPressTimer = null;
+            }
         }
 
         if (this.touches.length === 1 && !this.isLongPress) {
@@ -1401,6 +1423,7 @@ class DatabaseSimulator {
     // タッチエンド
     handleTouchEnd(e) {
         e.preventDefault();
+        this.lastTouchEndTime = Date.now();
 
         if (this.longPressTimer) {
             clearTimeout(this.longPressTimer);
