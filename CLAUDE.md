@@ -1216,7 +1216,7 @@ Pythonのコードトレース問題を記述式で解答するシステムで�
 
 今のプログラミングレッスン（`programming-lessons/`）は打つ量が多く生徒がうんざりしていたため、シミュレーターのシナリオ機能のPython版として新しく作ったもの。既存のレッスンには手を入れていない。
 
-- **ページ**: `/python-scenario`（`?unit=print|variables|input` で単元を指定）
+- **ページ**: `/python-scenario`（`?unit=print|variables|input|if|list|for|while|function` で単元を指定）
 - **単元・手順・判定**: `src/utils/python-scenario/scenarios.ts`（UI非依存）
 - **1行ずつ実行して変数を記録するPython**: `src/utils/python-scenario/tracer.ts` の `TRACER_PY`（ブラウザはPyodide、テストはpython3で同じものを動かす）
 - **画面**: `src/components/python-scenario/lab-ui.ts`、`src/styles/python-scenario.css`（`ps-` で始まるクラス）
@@ -1229,3 +1229,7 @@ Pythonのコードトレース問題を記述式で解答するシステムで�
 - 右の「変数の箱」は、前の実行から変わった箱を黄色にする。「1行ずつ」で、各行を実行したあとの箱と出力を見られる
 - 進み具合と打った行は localStorage（`pythonScenarioProgress:v1`）に覚える
 - 手順を足すときは `UNITS` に追加する。最後のヒントは `answer` と同じ文字列にする（テストで確かめている）
+- 単元は print → 変数 → input → if → リスト → for → while → 関数。for の最後の手順が、となり同士を比べて入れ替える1周（バブルソートの1回ぶん）
+- くり返しの中に書く手順は `start: '    '` で、打つ行に字下げの空白を最初から入れておく
+- エディタは、行頭の空白の中では Backspace で字下げ1段（空白4つ）ずつ消える
+- 記録する変数は、いちばん外側（モジュール）のものだけ。関数の中の変数は箱に出ない

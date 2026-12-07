@@ -78,6 +78,7 @@
 .ps-was { font-size: .78rem; color: #8a6d00; }
 .ps-list { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .ps-cell { display: grid; justify-items: center; min-width: 36px; border: 1px solid var(--ps-line); border-radius: 6px; padding: 2px 6px; font-family: 'Monaco', 'Menlo', 'Courier New', monospace; }
+.ps-cell.ps-cell-changed { background: #ffe066; border-color: #e6b800; font-weight: 700; }
 .ps-cell small { color: var(--ps-sub); font-size: .7rem; }
 .ps-trace { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ps-line); }
 .ps-trace-label { font-size: .85rem; font-weight: 700; margin: 0 0 6px; }
