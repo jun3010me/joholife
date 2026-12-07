@@ -173,7 +173,14 @@ export function mountPythonScenario() {
       extraKeys: {
         'Ctrl-Enter': () => run(),
         'Cmd-Enter': () => run(),
-        Tab: (c: any) => c.replaceSelection('    '),
+        // Tab：次の字下げの位置（空白4つの倍数）まで空白を入れる。選んでいるときは、選んだ行をまとめて1段字下げ
+        Tab: (c: any) => {
+          if (c.somethingSelected()) { c.indentSelection('add'); return; }
+          const ch = c.getCursor().ch;
+          c.replaceSelection(' '.repeat(4 - (ch % 4)), 'end', '+input');
+        },
+        // Shift+Tab：今の行（選んだ行）の字下げを1段戻す
+        'Shift-Tab': (c: any) => c.indentSelection('subtract'),
         // 行頭の空白の中では、字下げ1段（空白4つ）ずつ消す。1つずつ消えて字下げがずれるのを防ぐ
         Backspace: (c: any) => {
           if (c.somethingSelected()) return window.CodeMirror.Pass;
@@ -195,6 +202,27 @@ export function mountPythonScenario() {
       writeProgress(progress);
       if (marked !== null) { cm.removeLineClass(marked, 'background', 'ps-run-line'); marked = null; }
     });
+    // 行の頭の空白に、字下げ1段（空白4つ）ごとの縦線を出す
+    cm.addOverlay({
+      token: (stream: any) => {
+        if (/^ *$/.test(stream.string.slice(0, stream.pos)) && stream.peek() === ' ') {
+          let n = 0;
+          while (n < 4 && stream.peek() === ' ') { stream.next(); n++; }
+          return n === 4 ? 'ps-indent' : null;
+        }
+        stream.skipToEnd();
+        return null;
+      },
+    });
+    // カーソルのある行の字下げを表示する
+    const showIndent = () => {
+      const line = cm.getLine(cm.getCursor().line) ?? '';
+      const sp = (/^ */.exec(line) ?? [''])[0].length;
+      $('ps-indent').textContent = sp === 0 ? 'この行の字下げ：なし' : `この行の字下げ：空白${sp}つ${sp % 4 === 0 ? `（${sp / 4}段）` : '（4の倍数になっていません）'}`;
+      $('ps-indent').classList.toggle('ps-indent-bad', sp % 4 !== 0);
+    };
+    cm.on('cursorActivity', showIndent);
+    cm.on('change', showIndent);
     const wrap = cm.getWrapperElement();
     wrap.addEventListener('contextmenu', (e: Event) => e.preventDefault());
     wrap.addEventListener('drop', (e: Event) => e.preventDefault(), true);

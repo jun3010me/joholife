@@ -129,6 +129,19 @@ test('となり同士の入れ替えは、字下げの空白から書き始め�
   assert.equal(runStep('for-bubble', '    if nums[i] > nums[i + 1]:\n        t = nums[i]\n        nums[i] = nums[i + 1]').j.ok, false);
 });
 
+test('字下げのまちがいは、直し方がわかるひとことにする', { skip: !hasPython }, () => {
+  assert.match(explainError(run('if 1 > 0:\nprint(1)').error!), /Tab キーを1回/);
+  assert.match(explainError(run('if 1 > 0\n    print(1)').error!), /:（コロン）を忘れて/);
+  assert.match(explainError(run('if 1 > 0：\n    print(1)').error!), /全角/);
+  assert.match(explainError(run('x = 1\n    print(x)').error!), /字下げしなくてよい/);
+  assert.match(explainError(run('if 1 > 0:\n    x = 1\n  print(x)').error!), /そろっていません/);
+});
+
+test('字下げを戻し忘れると、if の中に入ったと教える', { skip: !hasPython }, () => {
+  assert.match(runStep('if-indent-out', '    print("end")').j.advice ?? '', /if の中に入って/);
+  assert.match(runStep('if-indent-tab', '  print(a)').j.advice ?? '', /空白4つ/);
+});
+
 test('何も打っていないときは判定しない', { skip: !hasPython }, () => {
   assert.equal(runStep('var-overwrite', '').j.advice, 'まだ何も打っていません。');
 });
