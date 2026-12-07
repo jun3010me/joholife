@@ -1240,3 +1240,12 @@ Pythonのコードトレース問題を記述式で解答するシステムで�
 - input() で入力した文字は出力に書き出さない（print と2重に見えるため）。`TRACER_PY` が `inputs`（出力のどこで入力したか）を返し、結果欄に「⌨️ Jun（入力したもの）」と色を変えて見せる
 - 「▶ 実行」ボタンはエディタのすぐ下（結果の上）。上から「打つ → 実行 → 結果」の順に並べる
 - PC（861px〜）では、エディタにカーソルを置くときにページをスクロールさせない（`focus({ preventScroll: true })`）。手順を切り替えたら「やること」が見える位置まで戻す。スマホは `cm.focus()` のまま（エディタが見える位置までスクロールする）
+- 修了証：レッスンの「💾 修了証用に保存」で単元ごとのJSON（`simulator: 'python-scenario'`）を出し、問題演習の `/quiz/python-lesson-<番号>`（カテゴリ `python-lesson`）に提出する。この端末に自動保存された記録（`pythonScenarioProgress:v1`）でも判定できる。判定（`src/utils/python-scenario/submission.ts`）は完了の印を信じず、打った行で全手順を Pyodide で実行し直して `judge` を通るか確かめる。課題の一覧は `src/utils/python-scenario/tasks.ts`、提出画面は `src/components/quiz/python-lesson-submit.ts`
+- 単元を足したら、`pages/quiz/python-lesson-<番号>.astro`・`public/questions/index.yaml`・`pages/quiz/index.astro` の `python-lesson` の `order` にも追加する
+
+## 提出ページの「この端末の記録」
+
+シナリオを自動保存しているものは、提出ページで JSON ファイルのほかに「この端末の記録で判定」もできる（同じドメインなので localStorage をそのまま読む）。
+- Pythonシナリオレッスン：`pythonScenarioProgress:v1` の単元の記録を `buildSaveData` で保存JSONと同じ形にして判定
+- データ分析：`Autosave`（`joholife:data-analysis:v1:state:<シナリオID>`）の `session` を、保存JSONと同じものとして判定
+- 鍵交換シミュレータ・DB正規化シミュレータのシナリオは自動保存がないので、ファイル提出のみ

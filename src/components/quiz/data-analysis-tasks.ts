@@ -17,7 +17,7 @@ export interface DataAnalysisTask {
   explanation?: string;
 }
 
-const SAVE = '\n\n完了したら、データ分析ページの「💾 保存」でJSONファイルを出力し、下に提出してください。';
+const SAVE = '\n\n完了したら、下のどちらかで提出してください。\n- データ分析をした端末なら「この端末の記録で判定」\n- 別の端末でしたときは、データ分析ページの「💾 保存」で出力したJSONファイル';
 
 export const DATA_ANALYSIS_TASKS: DataAnalysisTask[] = [
   {

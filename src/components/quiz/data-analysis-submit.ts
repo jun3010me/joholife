@@ -5,6 +5,16 @@
 import { validateSubmission } from '../../utils/data-analysis/submission.ts';
 import { fetchIpAddress, trackingInfo } from './device-fingerprint.ts';
 import { taskById, type DataAnalysisTask } from './data-analysis-tasks.ts';
+import { Autosave, getStorage } from '../../utils/data-analysis/autosave.ts';
+
+/** この端末に自動で保存されている、そのシナリオの記録（保存JSONと同じ形）。無ければ null */
+function localRecord(scenarioId: string): { data: Record<string, unknown>; completed: boolean } | null {
+  const e = new Autosave(getStorage()).load(scenarioId);
+  if (!e) return null;
+  const sc = e.session.scenario as { id?: string; completed?: boolean } | null | undefined;
+  if (!sc || sc.id !== scenarioId) return null;
+  return { data: e.session, completed: sc.completed === true };
+}
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 const md = (t: string) =>
@@ -79,6 +89,7 @@ class Session {
   renderSubmit(message?: string) {
     this.startTime = this.startTime ?? new Date();
     const t = this.task;
+    const local = localRecord(t.scenarioId);
     this.card(`
       <h2 style="font-size:1.25rem;font-weight:700;margin-bottom:1rem;">${esc(t.title)}</h2>
       <div style="color:var(--text-secondary);line-height:1.7;margin-bottom:1.5rem;">${md(t.body)}</div>
@@ -86,13 +97,20 @@ class Session {
         <a href="/data-analysis" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="display:inline-block;text-decoration:none;color:#fff !important;">📊 データ分析を開く</a>
       </div>
       ${message ? `<div role="alert" style="background:#fef2f2;border:1px solid #ef4444;border-radius:var(--radius-md);padding:1rem 1.25rem;color:#991b1b;margin-bottom:1.5rem;line-height:1.6;"><strong>不合格です</strong><br>${esc(message)}</div>` : ''}
-      <div id="da-drop" tabindex="0" role="button" aria-label="JSONファイルを選ぶ" style="border:2px dashed var(--border);border-radius:var(--radius-md);padding:2rem;text-align:center;background:var(--surface);cursor:pointer;">
-        <p style="font-weight:500;margin-bottom:.5rem;">保存したJSONファイルをドラッグ＆ドロップ、またはクリックして選ぶ</p>
+      <div style="border:1px solid var(--border);border-radius:var(--radius-md);padding:1.25rem;margin-bottom:1rem;text-align:center;">
+        <p style="font-weight:600;margin-bottom:.25rem;">💻 この端末の記録</p>
+        <p style="color:var(--text-muted);font-size:.875rem;margin-bottom:.75rem;">${local
+          ? `この端末には、このシナリオの記録があります（${local.completed ? '完了' : 'まだ途中'}）`
+          : 'この端末（このブラウザ）には、まだこのシナリオの記録がありません'}</p>
+        <button id="da-local" class="btn btn-primary" ${local ? '' : 'disabled'} style="opacity:${local ? 1 : 0.5};">この端末の記録で判定</button>
+      </div>
+      <div id="da-drop" tabindex="0" role="button" aria-label="JSONファイルを選ぶ" style="border:2px dashed var(--border);border-radius:var(--radius-md);padding:1.5rem;text-align:center;background:var(--surface);cursor:pointer;">
+        <p style="font-weight:500;margin-bottom:.5rem;">📂 保存したJSONファイルをドラッグ＆ドロップ、またはクリックして選ぶ</p>
         <p id="da-file" style="color:var(--text-muted);font-size:.875rem;">${this.fileName ? '選択中：' + esc(this.fileName) : 'データ分析ページの「💾 保存」で出力したファイル'}</p>
         <input id="da-input" type="file" accept=".json,application/json" style="display:none;">
       </div>
       <div style="text-align:center;margin-top:1.5rem;">
-        <button id="da-submit" class="btn btn-primary" ${this.data ? '' : 'disabled'} style="opacity:${this.data ? 1 : 0.5};">判定を実行</button>
+        <button id="da-submit" class="btn btn-primary" ${this.data ? '' : 'disabled'} style="opacity:${this.data ? 1 : 0.5};">ファイルで判定</button>
       </div>`);
     const drop = document.getElementById('da-drop') as HTMLElement;
     const input = document.getElementById('da-input') as HTMLInputElement;
@@ -115,11 +133,16 @@ class Session {
     drop.ondragleave = () => { drop.style.borderColor = 'var(--border)'; };
     drop.ondrop = (e) => { e.preventDefault(); drop.style.borderColor = 'var(--border)'; take(e.dataTransfer?.files[0]); };
     input.onchange = () => take(input.files?.[0]);
-    submit.onclick = () => {
-      const r = validateSubmission(this.data, this.task.scenarioId);
+    const judge = (data: unknown) => {
+      const r = validateSubmission(data, this.task.scenarioId);
       this.sentence = r.sentence;
       if (r.valid) this.renderCertificate(r.message);
       else this.renderSubmit(r.message);
+    };
+    submit.onclick = () => judge(this.data);
+    (document.getElementById('da-local') as HTMLButtonElement).onclick = () => {
+      const rec = localRecord(this.task.scenarioId);
+      if (rec) judge(rec.data);
     };
   }
 
@@ -134,7 +157,7 @@ class Session {
         <div style="display:flex;flex-direction:column;gap:1rem;align-items:center;margin-top:1.5rem;">
           <button id="da-dl" class="btn btn-primary" style="padding:.75rem 2rem;">修了証をダウンロード</button>
           <div style="display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;">
-            <button id="da-retry" class="btn btn-secondary">別のファイルを提出する</button>
+            <button id="da-retry" class="btn btn-secondary">もう一度提出する</button>
             <button id="da-back" class="btn btn-secondary">メニューに戻る</button>
           </div>
         </div>

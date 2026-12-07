@@ -15,6 +15,10 @@ import '../styles/python-scenario.css';
       <p class="ps-desc" id="ps-desc"></p>
       <p class="ps-count" id="ps-count"></p>
       <ol class="ps-steps" id="ps-steps"></ol>
+      <div class="ps-save-area">
+        <button type="button" class="ps-btn ps-save-btn" id="ps-save">💾 修了証用に保存</button>
+        <p class="ps-sub">単元を全部クリアしたら保存して、問題演習の<a id="ps-submit-link" href="/quiz#python-lesson">提出ページ</a>に出すと修了証がもらえます。</p>
+      </div>
     </aside>
 
     <div class="ps-bench">
@@ -64,6 +68,7 @@ import '../styles/python-scenario.css';
   </div>
   <div class="ps-toast" id="ps-toast" role="status" hidden></div>
 
+  <script is:inline src="/scripts/certificate-download.js"></script>
   <script>
     import { mountPythonScenario } from '../components/python-scenario/lab-ui.ts';
     mountPythonScenario();
