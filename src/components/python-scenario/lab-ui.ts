@@ -1,0 +1,364 @@
+// Pythonシナリオレッスンの画面。CodeMirror 5・Pyodide は既存のプログラミングレッスンと同じCDN・同じ版を使う。
+import { TRACER_PY, explainError, type PyValue, type RunResult } from '../../utils/python-scenario/tracer.ts';
+import { UNITS, UNIT_BY_ID, initialDoc, judge, type Step, type Unit } from '../../utils/python-scenario/scenarios.ts';
+
+declare global {
+  interface Window { CodeMirror: any; loadPyodide: any }
+}
+
+const STORE_KEY = 'pythonScenarioProgress:v1';
+const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v0.24.1/full/';
+const CM = 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/';
+
+type Progress = Record<string, { done: string[]; typed: Record<string, string>; at?: string }>;
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+function loadScript(src: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = src;
+    s.onload = () => resolve();
+    s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
+
+function readProgress(): Progress {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') ?? {}; } catch { return {}; }
+}
+function writeProgress(p: Progress) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(p)); } catch { /* 保存できなくても続ける */ }
+}
+
+const TYPE_LABEL: Record<string, string> = {
+  int: '数値（整数）', float: '数値（小数）', str: '文字列', bool: '真偽', list: 'リスト', tuple: 'タプル', NoneType: 'なし', function: '関数',
+};
+
+export function mountPythonScenario() {
+  let progress = readProgress();
+  const params = new URLSearchParams(location.search);
+  let unit: Unit = UNIT_BY_ID[params.get('unit') ?? ''] ?? UNITS[0];
+  let stepIndex = 0;
+  let cm: any = null;
+  let fixedTop: any = null;
+  let fixedBottom: any = null;
+  let pyodide: any = null;
+  let last: RunResult | null = null;
+  let viewAt = -1; // 1行ずつ見ているときの位置（-1＝最後まで実行したあと）
+  let hintsOpen = 0;
+  let marked: any = null;
+  let loading = false;
+
+  const unitSel = $<HTMLSelectElement>('ps-unit');
+  const runBtn = $<HTMLButtonElement>('ps-run');
+  const out = $('ps-output');
+  const boxes = $('ps-boxes');
+  const msg = $('ps-message');
+
+  // ---- 単元と手順 ----
+  unitSel.innerHTML = UNITS.map((u, i) => `<option value="${u.id}">${i + 1}. ${u.icon} ${esc(u.title)}</option>`).join('');
+  unitSel.addEventListener('change', () => openUnit(UNIT_BY_ID[unitSel.value]));
+
+  const state = () => (progress[unit.id] ??= { done: [], typed: {} });
+  const isDone = (s: Step) => state().done.includes(s.id);
+
+  function openUnit(u: Unit) {
+    unit = u;
+    unitSel.value = u.id;
+    const url = new URL(location.href);
+    url.searchParams.set('unit', u.id);
+    history.replaceState(null, '', url);
+    const at = u.steps.findIndex((s) => s.id === state().at);
+    const firstOpen = u.steps.findIndex((s) => !isDone(s));
+    openStep(at >= 0 ? at : firstOpen >= 0 ? firstOpen : 0);
+  }
+
+  function renderSide() {
+    $('ps-desc').textContent = `${unit.lead} ${unit.toSort}`;
+    $('ps-steps').innerHTML = unit.steps.map((s, i) => {
+      const cls = i === stepIndex ? 'ps-now' : isDone(s) ? 'ps-done' : '';
+      return `<li class="${cls}"><button type="button" data-i="${i}"><span class="ps-num">${isDone(s) ? '✓' : i + 1}</span><span>${esc(s.title)}</span></button></li>`;
+    }).join('');
+    const n = unit.steps.filter(isDone).length;
+    $('ps-count').textContent = `${n} / ${unit.steps.length} 完了`;
+    const s = unit.steps[stepIndex];
+    $('ps-stepbar').innerHTML = `<span class="ps-num">${stepIndex + 1}</span><span><b>${esc(s.title)}</b><span>${n} / ${unit.steps.length} 完了（タップで手順一覧）</span></span>`;
+  }
+  $('ps-steps').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('button[data-i]') as HTMLElement | null;
+    if (b) { openStep(Number(b.dataset.i)); $('ps-side').classList.remove('ps-open'); }
+  });
+  $('ps-stepbar').addEventListener('click', () => {
+    const open = $('ps-side').classList.toggle('ps-open');
+    $('ps-stepbar').setAttribute('aria-expanded', String(open));
+  });
+
+  function openStep(i: number) {
+    stepIndex = i;
+    const s = unit.steps[i];
+    state().at = s.id;
+    writeProgress(progress);
+    hintsOpen = 0;
+    last = null;
+    viewAt = -1;
+    $('ps-task-title').textContent = `${i + 1}. ${s.title}`;
+    $('ps-task').textContent = s.task;
+    renderHints();
+    setMessage(isDone(s) ? 'done-again' : null);
+    out.innerHTML = '<div class="ps-out-empty">「▶ 実行」を押すと、ここに結果が出ます</div>';
+    renderBoxes();
+    renderTrace();
+    renderSide();
+    loadDoc(state().typed[s.id] ?? '');
+  }
+
+  // ---- ヒント ----
+  function renderHints() {
+    const s = unit.steps[stepIndex];
+    const shown = s.hints.slice(0, hintsOpen).map((h, k) => h.code
+      ? `<div class="ps-hint"><span class="ps-hint-label">ヒント${k + 1}：この行を打とう</span><pre class="ps-noselect">${esc(h.text)}</pre></div>`
+      : `<div class="ps-hint"><span class="ps-hint-label">ヒント${k + 1}</span>${esc(h.text)}</div>`).join('');
+    $('ps-hints').innerHTML = shown;
+    const btn = $<HTMLButtonElement>('ps-hint-btn');
+    btn.hidden = hintsOpen >= s.hints.length;
+    btn.textContent = hintsOpen === 0 ? '💡 ヒントを見る' : '💡 次のヒント';
+  }
+  $('ps-hint-btn').addEventListener('click', () => { hintsOpen++; renderHints(); });
+
+  // ---- エディタ ----
+  function loadDoc(typed: string) {
+    if (!cm) return;
+    const s = unit.steps[stepIndex];
+    const { doc, typedLine, typedLines } = initialDoc(s, typed);
+    loading = true;
+    marked = null;
+    cm.setValue(doc);
+    cm.clearHistory();
+    const lastLine = cm.lastLine();
+    fixedTop = typedLine > 0
+      ? cm.markText({ line: 0, ch: 0 }, { line: typedLine, ch: 0 }, { readOnly: true, className: 'ps-fixed', inclusiveLeft: true, inclusiveRight: false })
+      : null;
+    const endTyped = typedLine + typedLines - 1;
+    fixedBottom = endTyped < lastLine
+      ? cm.markText({ line: endTyped, ch: cm.getLine(endTyped).length }, { line: lastLine, ch: cm.getLine(lastLine).length }, { readOnly: true, className: 'ps-fixed', inclusiveLeft: false, inclusiveRight: true })
+      : null;
+    for (let l = 0; l <= lastLine; l++) cm.removeLineClass(l, 'background', 'ps-fixed-line');
+    for (let l = 0; l < typedLine; l++) cm.addLineClass(l, 'background', 'ps-fixed-line');
+    for (let l = endTyped + 1; l <= lastLine; l++) cm.addLineClass(l, 'background', 'ps-fixed-line');
+    loading = false;
+    cm.setCursor({ line: endTyped, ch: cm.getLine(endTyped).length });
+    cm.focus();
+  }
+
+  /** 生徒が打った行（固定の行を除く） */
+  function typedText(): string {
+    const top = fixedTop?.find();
+    const bottom = fixedBottom?.find();
+    const from = top ? top.to : { line: 0, ch: 0 };
+    const to = bottom ? bottom.from : { line: cm.lastLine(), ch: cm.getLine(cm.lastLine()).length };
+    return cm.getRange(from, to).replace(/^\n+|\n+$/g, '');
+  }
+
+  async function initEditor() {
+    await loadScript(`${CM}codemirror.min.js`);
+    await loadScript(`${CM}mode/python/python.min.js`);
+    await loadScript(`${CM}addon/edit/closebrackets.min.js`);
+    cm = window.CodeMirror($('ps-editor'), {
+      value: '', mode: 'python', theme: 'material-darker', lineNumbers: true, indentUnit: 4,
+      autoCloseBrackets: true, lineWrapping: true, viewportMargin: Infinity, inputStyle: 'contenteditable',
+      extraKeys: {
+        'Ctrl-Enter': () => run(),
+        'Cmd-Enter': () => run(),
+        Tab: (c: any) => c.replaceSelection('    '),
+      },
+    });
+    // 自分で打つ練習なので、貼り付け・ドロップはしない
+    cm.on('beforeChange', (_c: any, ch: any) => {
+      if (ch.origin === 'paste' || ch.origin === 'drop') { ch.cancel(); toast('貼り付けは使えません。自分で打ってみよう'); }
+    });
+    cm.on('change', () => {
+      if (!cm || loading) return;
+      state().typed[unit.steps[stepIndex].id] = typedText();
+      writeProgress(progress);
+      if (marked !== null) { cm.removeLineClass(marked, 'background', 'ps-run-line'); marked = null; }
+    });
+    const wrap = cm.getWrapperElement();
+    wrap.addEventListener('contextmenu', (e: Event) => e.preventDefault());
+    wrap.addEventListener('drop', (e: Event) => e.preventDefault(), true);
+    loadDoc(state().typed[unit.steps[stepIndex].id] ?? '');
+  }
+
+  $('ps-reset').addEventListener('click', () => {
+    if (!cm) return;
+    state().typed[unit.steps[stepIndex].id] = '';
+    writeProgress(progress);
+    loadDoc('');
+  });
+  $('ps-size').addEventListener('click', () => {
+    const page = document.querySelector('.ps-page') as HTMLElement;
+    page.classList.toggle('ps-big');
+    cm?.refresh();
+  });
+
+  // ---- Python ----
+  async function initPython() {
+    try {
+      await loadScript(`${PYODIDE}pyodide.js`);
+      pyodide = await window.loadPyodide({ indexURL: PYODIDE });
+      pyodide.runPython(TRACER_PY);
+      pyodide.runPython(`
+import builtins
+from js import prompt as _ps_prompt
+def _ps_input(p=''):
+    r = _ps_prompt(str(p) or '入力してください')
+    return '' if r is None else str(r)
+builtins.input = _ps_input
+`);
+      runBtn.disabled = false;
+      runBtn.textContent = '▶ 実行';
+    } catch (e) {
+      runBtn.textContent = 'Pythonを読み込めませんでした';
+      out.innerHTML = `<div class="ps-out-err">Pythonの準備に失敗しました。ページを読み込み直してください。（${esc(String(e))}）</div>`;
+    }
+  }
+
+  function run() {
+    if (!pyodide || !cm) return;
+    const code = cm.getValue();
+    let r: RunResult;
+    try {
+      r = JSON.parse(pyodide.globals.get('_ps_run')(code, null));
+    } catch (e) {
+      r = { ok: false, error: { kind: 'Error', message: String(e), line: null }, output: '', vars: {}, steps: [] };
+    }
+    const prev = last;
+    last = r;
+    viewAt = -1;
+    const s = unit.steps[stepIndex];
+    const typed = typedText();
+    const j = judge(s, r, typed);
+    if (j.ok && !isDone(s)) { state().done.push(s.id); writeProgress(progress); }
+    renderOutput();
+    renderBoxes(prev);
+    renderTrace();
+    renderSide();
+    if (!r.ok && r.error) setMessage('error', explainError(r.error));
+    else if (j.ok) setMessage('ok');
+    else setMessage('advice', j.advice ?? '');
+  }
+  runBtn.addEventListener('click', run);
+
+  // ---- 結果・メッセージ ----
+  function renderOutput() {
+    if (!last) return;
+    const upto = viewAt >= 0 ? last.steps[viewAt].out : last.output.length;
+    const text = last.output.slice(0, upto);
+    const lines = text.replace(/\n$/, '').split('\n');
+    out.innerHTML = (text ? lines.map((l) => `<div>${esc(l) || '&nbsp;'}</div>`).join('') : '<div class="ps-out-empty">（何も表示されていません）</div>')
+      + (last.error && viewAt < 0 ? `<div class="ps-out-err">${esc(last.error.kind)}: ${esc(last.error.message)}</div>` : '');
+  }
+
+  function setMessage(kind: 'ok' | 'advice' | 'error' | 'done-again' | null, text = '') {
+    const s = unit.steps[stepIndex];
+    msg.className = 'ps-message';
+    msg.hidden = !kind;
+    if (!kind) { msg.innerHTML = ''; return; }
+    if (kind === 'ok' || kind === 'done-again') {
+      const next = stepIndex + 1 < unit.steps.length;
+      const nextUnit = UNITS[UNITS.indexOf(unit) + 1];
+      const allDone = unit.steps.every(isDone);
+      msg.classList.add('ps-ok');
+      msg.innerHTML = `<b>${kind === 'ok' ? '✅ できた！' : '✅ この手順はクリア済みです'}</b><p>${esc(s.done)}</p>`
+        + (next ? '<button type="button" class="ps-btn ps-btn-primary" data-go="next">次の手順へ →</button>'
+          : allDone ? `<p class="ps-clear">🎉 「${esc(unit.title)}」の単元をクリアしました！</p>`
+            + (nextUnit ? `<button type="button" class="ps-btn ps-btn-primary" data-go="unit">次の単元「${esc(nextUnit.title)}」へ →</button>` : '')
+          : '<p>まだ終わっていない手順があります。左の一覧から選んでください。</p>');
+    } else if (kind === 'error') {
+      msg.classList.add('ps-err');
+      msg.innerHTML = `<b>⚠️ エラー</b><p>${esc(text)}</p>`;
+    } else {
+      msg.classList.add('ps-advice');
+      msg.innerHTML = `<b>🤔 もう少し</b><p>${esc(text)}</p>`;
+    }
+  }
+  msg.addEventListener('click', (e) => {
+    const go = ((e.target as HTMLElement).closest('[data-go]') as HTMLElement | null)?.dataset.go;
+    if (go === 'next') openStep(stepIndex + 1);
+    if (go === 'unit') openUnit(UNITS[UNITS.indexOf(unit) + 1]);
+  });
+
+  // ---- 変数の箱 ----
+  function valueHtml(v: PyValue): string {
+    if (v.items) {
+      return `<div class="ps-list">${v.items.map((it, k) => `<div class="ps-cell"><span>${esc(it.repr)}</span><small>${k}</small></div>`).join('') || '<span class="ps-sub">（空っぽ）</span>'}</div>`;
+    }
+    return `<div class="ps-val">${esc(v.repr)}</div>`;
+  }
+
+  function renderBoxes(prevRun: RunResult | null = null) {
+    if (!last) {
+      boxes.innerHTML = '<p class="ps-sub">実行すると、ここに変数の箱が並びます。</p>';
+      return;
+    }
+    const vars = viewAt >= 0 ? last.steps[viewAt].vars : last.vars;
+    const before = viewAt > 0 ? last.steps[viewAt - 1].vars : viewAt === 0 ? {} : prevRun?.ok ? prevRun.vars : {};
+    const names = Object.keys(vars);
+    if (!names.length) {
+      boxes.innerHTML = '<p class="ps-sub">変数（箱）はまだありません。</p>';
+      return;
+    }
+    boxes.innerHTML = names.map((n) => {
+      const v = vars[n];
+      const old = before?.[n];
+      const changed = before !== null && (!old || old.repr !== v.repr || old.type !== v.type);
+      const was = changed && old ? `<div class="ps-was">前：${esc(old.repr)}</div>` : changed && !old ? '<div class="ps-was">新しくできた</div>' : '';
+      return `<div class="ps-box${changed ? ' ps-changed' : ''}"><div class="ps-box-head"><b>${esc(n)}</b><span class="ps-type ps-t-${esc(v.type)}">${esc(TYPE_LABEL[v.type] ?? v.type)}</span></div>${valueHtml(v)}${was}</div>`;
+    }).join('');
+  }
+
+  // ---- 1行ずつ見る ----
+  function renderTrace() {
+    const bar = $('ps-trace');
+    if (!last || !last.steps.length) { bar.hidden = true; highlight(null); return; }
+    bar.hidden = false;
+    const n = last.steps.length;
+    const label = viewAt < 0 ? `最後まで実行したあと（${n}行ぶん実行）` : `${last.steps[viewAt].line}行目を実行したあと（${viewAt + 1} / ${n}）`;
+    $('ps-trace-label').textContent = label;
+    $<HTMLButtonElement>('ps-prev').disabled = viewAt === 0;
+    $<HTMLButtonElement>('ps-next').disabled = viewAt < 0;
+    highlight(viewAt >= 0 ? last.steps[viewAt].line - 1 : null);
+  }
+  function highlight(line: number | null) {
+    if (!cm) return;
+    if (marked !== null) cm.removeLineClass(marked, 'background', 'ps-run-line');
+    marked = line;
+    if (line !== null) { cm.addLineClass(line, 'background', 'ps-run-line'); cm.scrollIntoView({ line, ch: 0 }, 40); }
+  }
+  function moveTrace(to: number) {
+    if (!last) return;
+    viewAt = to >= last.steps.length ? -1 : Math.max(0, to);
+    renderTrace();
+    renderBoxes();
+    renderOutput();
+  }
+  $('ps-prev').addEventListener('click', () => moveTrace(viewAt < 0 ? last!.steps.length - 1 : viewAt - 1));
+  $('ps-next').addEventListener('click', () => moveTrace(viewAt + 1));
+  $('ps-first').addEventListener('click', () => moveTrace(0));
+
+  // ---- そのほか ----
+  let toastTimer = 0;
+  function toast(text: string) {
+    const t = $('ps-toast');
+    t.textContent = text;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => { t.hidden = true; }, 2500);
+  }
+  document.querySelectorAll('.ps-noselect-area').forEach((el) => el.addEventListener('copy', (e) => e.preventDefault()));
+
+  openUnit(unit);
+  initEditor().then(() => openStep(stepIndex));
+  initPython();
+}

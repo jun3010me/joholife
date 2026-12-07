@@ -1,0 +1,68 @@
+---
+// python-scenario.astro：Pythonシナリオレッスン（打つのは手順ごとの新しい1〜3行だけ。変数の中身を「箱」で見ながら進める）
+// 単元・手順のデータと判定は src/utils/python-scenario/、画面は src/components/python-scenario/lab-ui.ts
+import Layout from '../layouts/Layout.astro';
+import '../styles/python-scenario.css';
+---
+
+<Layout title="Pythonシナリオレッスン" description="打つのは新しい1〜3行だけ。変数の中身を箱で見ながら、print・変数・inputを順に学べるPythonのレッスンです。">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/codemirror.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/theme/material-darker.min.css" />
+  <div class="ps-page">
+    <aside class="ps-side ps-card" id="ps-side">
+      <h2>単元</h2>
+      <select class="ps-select" id="ps-unit" aria-label="単元"></select>
+      <p class="ps-desc" id="ps-desc"></p>
+      <p class="ps-count" id="ps-count"></p>
+      <ol class="ps-steps" id="ps-steps"></ol>
+    </aside>
+
+    <div class="ps-bench">
+      <button class="ps-stepbar" type="button" id="ps-stepbar" aria-controls="ps-side" aria-expanded="false"></button>
+      <div>
+        <h1>🐍 Pythonシナリオレッスン</h1>
+        <p class="ps-sub">灰色の行は最初から入っています。打つのは、カーソルのある行だけ。打ったら「▶ 実行」を押そう。</p>
+      </div>
+
+      <section class="ps-card ps-task-card" aria-live="polite">
+        <h2 id="ps-task-title"></h2>
+        <p class="ps-task" id="ps-task"></p>
+        <div id="ps-hints"></div>
+        <button type="button" class="ps-btn" id="ps-hint-btn">💡 ヒントを見る</button>
+      </section>
+
+      <section class="ps-card ps-editor-card" aria-label="エディタ">
+        <div class="ps-toolbar">
+          <button type="button" class="ps-btn ps-btn-primary" id="ps-run" disabled>Pythonを準備中…</button>
+          <span class="ps-sub">Ctrl + Enter でも実行できます</span>
+          <button type="button" class="ps-btn" id="ps-size" title="文字の大きさを切り替え">🔍 文字サイズ</button>
+          <button type="button" class="ps-btn" id="ps-reset">↺ 打ち直す</button>
+        </div>
+        <div class="ps-editor" id="ps-editor"></div>
+        <div class="ps-output" id="ps-output" aria-label="実行結果" aria-live="polite"></div>
+      </section>
+
+      <div class="ps-message" id="ps-message" role="status" hidden></div>
+    </div>
+
+    <aside class="ps-vars ps-card" aria-label="変数の箱">
+      <h2>📦 変数の箱</h2>
+      <div class="ps-boxes" id="ps-boxes" aria-live="polite"></div>
+      <div class="ps-trace" id="ps-trace" hidden>
+        <p class="ps-trace-label" id="ps-trace-label"></p>
+        <div class="ps-trace-btns">
+          <button type="button" class="ps-btn" id="ps-first">⏮ 1行目</button>
+          <button type="button" class="ps-btn" id="ps-prev">◀ 前の行</button>
+          <button type="button" class="ps-btn" id="ps-next">次の行 ▶</button>
+        </div>
+        <p class="ps-sub" style="margin-top:6px">1行ずつ、実行したあとの箱の中身を見られます。黄色い箱が、その行で変わった箱です。</p>
+      </div>
+    </aside>
+  </div>
+  <div class="ps-toast" id="ps-toast" role="status" hidden></div>
+
+  <script>
+    import { mountPythonScenario } from '../components/python-scenario/lab-ui.ts';
+    mountPythonScenario();
+  </script>
+</Layout>
