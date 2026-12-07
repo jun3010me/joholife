@@ -1209,3 +1209,23 @@ Pythonのコードトレース問題を記述式で解答するシステムで�
 | words-da-1 | データの種類と代表値（量的・質的、尺度、代表値、ヒストグラム、グラフの選び方） |
 | words-da-2 | データの散らばり（四分位数・箱ひげ図・分散・標準偏差・偏差値） |
 | words-da-3 | 2つのデータの関係と検定（相関・回帰・仮説検定・t検定・カイ二乗検定） |
+
+---
+
+## Pythonシナリオレッスン（試作）
+
+今のプログラミングレッスン（`programming-lessons/`）は打つ量が多く生徒がうんざりしていたため、シミュレーターのシナリオ機能のPython版として新しく作ったもの。既存のレッスンには手を入れていない。
+
+- **ページ**: `/python-scenario`（`?unit=print|variables|input` で単元を指定）
+- **単元・手順・判定**: `src/utils/python-scenario/scenarios.ts`（UI非依存）
+- **1行ずつ実行して変数を記録するPython**: `src/utils/python-scenario/tracer.ts` の `TRACER_PY`（ブラウザはPyodide、テストはpython3で同じものを動かす）
+- **画面**: `src/components/python-scenario/lab-ui.ts`、`src/styles/python-scenario.css`（`ps-` で始まるクラス）
+- **テスト**: `src/utils/python-scenario/__tests__/`（全手順で、模範解答が正解・よくあるまちがいが不正解になることを python3 で確かめる）
+
+方針
+- 打つのはその手順の新しい1〜3行だけ。準備の行・日本語の文字列・コメントは、最初から灰色の固定行（書き換え不可）として入れておく。打つ行に日本語は入れない
+- 貼り付け・ドロップ・右クリックはできない（記号の位置を覚えるため）
+- 判定は変数の中身と出力で行う（`a, b = b, a` や `x += 1` も正解）。まちがいには `check` が助言の文字列を返す
+- 右の「変数の箱」は、前の実行から変わった箱を黄色にする。「1行ずつ」で、各行を実行したあとの箱と出力を見られる
+- 進み具合と打った行は localStorage（`pythonScenarioProgress:v1`）に覚える
+- 手順を足すときは `UNITS` に追加する。最後のヒントは `answer` と同じ文字列にする（テストで確かめている）

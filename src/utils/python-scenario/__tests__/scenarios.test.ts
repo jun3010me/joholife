@@ -1,0 +1,120 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { TRACER_PY, explainError, type RunResult } from '../tracer.ts';
+import { UNITS, initialDoc, judge, outputLines } from '../scenarios.ts';
+
+// ブラウザでは Pyodide で動かす TRACER_PY を、ここでは python3 で動かす（python3 がなければ飛ばす）
+let hasPython = true;
+try { execFileSync('python3', ['--version']); } catch { hasPython = false; }
+
+function run(code: string, inputs: string[] = []): RunResult {
+  const driver = `${TRACER_PY}\nimport sys, json\nreq = json.loads(sys.stdin.read())\nsys.__stdout__.write(_ps_run(req['code'], req['inputs']))\n`;
+  const out = execFileSync('python3', ['-I', '-c', driver], { input: JSON.stringify({ code, inputs }), encoding: 'utf8' });
+  return JSON.parse(out);
+}
+
+function runStep(stepId: string, typed: string) {
+  const step = UNITS.flatMap((u) => u.steps).find((s) => s.id === stepId)!;
+  const { doc } = initialDoc(step, typed);
+  const r = run(doc, step.sampleInputs ?? []);
+  return { r, j: judge(step, r, typed) };
+}
+
+test('手順のIDはすべてちがう', () => {
+  const ids = UNITS.flatMap((u) => u.steps.map((s) => s.id));
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test('最後のヒントは模範解答と同じ（打つ行そのもの）', () => {
+  for (const s of UNITS.flatMap((u) => u.steps)) {
+    const last = s.hints[s.hints.length - 1];
+    assert.equal(last.code, true, s.id);
+    assert.equal(last.text, s.answer, s.id);
+  }
+});
+
+test('打つのは1〜3行だけ', () => {
+  for (const s of UNITS.flatMap((u) => u.steps)) {
+    const n = s.answer.split('\n').length;
+    assert.ok(n >= 1 && n <= 3, `${s.id}: ${n}行`);
+  }
+});
+
+test('打つ行に日本語は入れない（入力切り替えをさせない）', () => {
+  for (const s of UNITS.flatMap((u) => u.steps)) {
+    assert.ok(!/[^\x00-\x7f]/.test(s.answer), s.id);
+  }
+});
+
+test('模範解答はすべて正解になる', { skip: !hasPython }, () => {
+  for (const s of UNITS.flatMap((u) => u.steps)) {
+    const { r, j } = runStep(s.id, s.answer);
+    assert.equal(r.ok, true, `${s.id}: ${JSON.stringify(r.error)}`);
+    assert.deepEqual(j, { ok: true, advice: null }, s.id);
+  }
+});
+
+test('よくあるまちがいは正解にならない', { skip: !hasPython }, () => {
+  for (const s of UNITS.flatMap((u) => u.steps)) {
+    for (const w of s.wrong ?? []) {
+      const { j } = runStep(s.id, w);
+      assert.equal(j.ok, false, `${s.id}: ${w}`);
+    }
+  }
+});
+
+test('書き方が少しちがっても正解にする', { skip: !hasPython }, () => {
+  assert.equal(runStep('var-swap', 'a, b = b, a').j.ok, true);
+  assert.equal(runStep('var-increment', 'x += 1').j.ok, true);
+  assert.equal(runStep('print-hello', "print('Hello')").j.ok, true);
+  assert.equal(runStep('input-int', 'age = int(input())\n').j.ok, true);
+});
+
+test('入れ替えの失敗には、どこで消えたかの助言を出す', { skip: !hasPython }, () => {
+  const { j } = runStep('var-swap', 'a = b\nb = a');
+  assert.match(j.advice ?? '', /3 が消えて/);
+});
+
+test('1行ずつ、実行したあとの変数を記録する', { skip: !hasPython }, () => {
+  const r = run('a = 3\nb = 7\nt = a\na = b\nb = t');
+  assert.deepEqual(r.steps.map((s) => s.line), [1, 2, 3, 4, 5]);
+  assert.deepEqual(Object.keys(r.steps[0].vars), ['a']);
+  assert.equal(r.steps[3].vars.a.value, 7);
+  assert.equal(r.steps[3].vars.b.value, 7);
+  assert.equal(r.steps[4].vars.b.value, 3);
+});
+
+test('くり返しは1回ごとに記録し、リストの中身も記録する', { skip: !hasPython }, () => {
+  const r = run('s = 0\nfor i in range(3):\n    s = s + i\nxs = [3, 1]');
+  assert.equal(r.vars.s.value, 3);
+  assert.deepEqual(r.vars.xs.items!.map((v) => v.value), [3, 1]);
+  assert.ok(r.steps.filter((s) => s.line === 3).length === 3);
+});
+
+test('出力は行ごとに、実行した時点までの長さを持つ', { skip: !hasPython }, () => {
+  const r = run('print("あ")\nx = 1\nprint(x)');
+  assert.deepEqual(outputLines(r.output), ['あ', '1']);
+  assert.equal(r.output.slice(0, r.steps[0].out), 'あ\n');
+});
+
+test('エラーは種類と行番号を返し、ひとことで説明する', { skip: !hasPython }, () => {
+  const a = run('x = 1\nprint(y)');
+  assert.equal(a.ok, false);
+  assert.equal(a.error!.kind, 'NameError');
+  assert.equal(a.error!.line, 2);
+  assert.match(explainError(a.error!), /2行目：「y」/);
+  const b = run('print("a)');
+  assert.equal(b.error!.kind, 'SyntaxError');
+  assert.equal(b.error!.line, 1);
+});
+
+test('終わらないくり返しは止める', { skip: !hasPython }, () => {
+  const r = run('i = 0\nwhile True:\n    i = i + 1');
+  assert.equal(r.ok, false);
+  assert.equal(r.error!.kind, 'TooLong');
+});
+
+test('何も打っていないときは判定しない', { skip: !hasPython }, () => {
+  assert.equal(runStep('var-overwrite', '').j.advice, 'まだ何も打っていません。');
+});
