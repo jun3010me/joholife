@@ -323,9 +323,18 @@ builtins.input = _ps_input
   function renderOutput() {
     if (!last) return;
     const upto = viewAt >= 0 ? last.steps[viewAt].out : last.output.length;
-    const text = last.output.slice(0, upto);
-    const lines = text.replace(/\n$/, '').split('\n');
-    out.innerHTML = (text ? lines.map((l) => `<div>${esc(l) || '&nbsp;'}</div>`).join('') : '<div class="ps-out-empty">（何も表示されていません）</div>')
+    // 出力の文字と、input() で入力したもの（色を変えて「入力したもの」と添える）を、起きた順に並べる
+    const inputs = (last.inputs ?? []).filter((x) => x.at <= upto);
+    const textLines = (t: string) => t.replace(/\n$/, '').split('\n').map((l) => `<div>${esc(l) || '&nbsp;'}</div>`).join('');
+    let html = '';
+    let pos = 0;
+    for (const x of inputs) {
+      if (x.at > pos) html += textLines(last.output.slice(pos, x.at));
+      html += `<div class="ps-out-input">⌨️ ${esc(x.text) || '（空のまま）'} <small>（入力したもの）</small></div>`;
+      pos = x.at;
+    }
+    if (upto > pos) html += textLines(last.output.slice(pos, upto));
+    out.innerHTML = (html || '<div class="ps-out-empty">（何も表示されていません）</div>')
       + (last.error && viewAt < 0 ? `<div class="ps-out-err">${esc(last.error.kind)}: ${esc(last.error.message)}</div>` : '');
   }
 
