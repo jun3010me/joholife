@@ -28,6 +28,8 @@ export interface Step {
   before: string;
   /** 最初からエディタに入れておく、打つ場所より下の行 */
   after?: string;
+  /** 打つ行に最初から入れておく文字（字下げの空白など） */
+  start?: string;
   /** input() に渡す値（テスト用。ブラウザでは生徒が入力する） */
   sampleInputs?: string[];
   /** 模範解答（テストで判定が通ることを確かめる） */
@@ -312,6 +314,427 @@ export const UNITS: Unit[] = [
           return has(c, String(age + 1)) ? true : false;
         },
         done: '入力 → 計算 → 表示。プログラムの基本の流れができました。',
+      },
+    ],
+  },
+  {
+    id: 'if',
+    title: 'if（比べて分ける）',
+    icon: '🔀',
+    lead: 'if で、条件に合うときだけ実行する行を決めます。',
+    toSort: 'ソートは「2つを比べて、順番が逆なら入れ替える」のくり返しです。最後の手順でその1回ぶんを作ります。',
+    steps: [
+      {
+        id: 'if-basic',
+        title: '条件に合うときだけ実行する',
+        task: 'a が b より大きいときだけ、a を表示しよう。',
+        hints: [
+          { text: 'if 条件: と書き、次の行を字下げ（行の頭に空白4つ）します。字下げした行が、条件に合うときだけ実行されます。: を忘れずに。' },
+          { text: 'if a > b:\n    print(a)', code: true },
+        ],
+        before: 'a = 8\nb = 5\n# a が b より大きいときだけ、a を表示する',
+        answer: 'if a > b:\n    print(a)',
+        wrong: ['print(a)', 'if a < b:\n    print(a)'],
+        check: (c) => {
+          if (!/\bif\b/.test(c.typed)) return 'if を使って書こう。';
+          return has(c, '8') ? true : '条件が逆かもしれません。a が b より「大きい」は a > b です。';
+        },
+        done: '条件が成り立ったので、字下げした行が実行されました。',
+      },
+      {
+        id: 'if-else',
+        title: 'そうでないときの処理',
+        task: '条件に合わなかったときは b を表示するように、else を書き足そう。',
+        hints: [
+          { text: 'else: は if と同じ位置（字下げなし）に書きます。その下の行を字下げします。' },
+          { text: 'else:\n    print(b)', code: true },
+        ],
+        before: 'a = 3\nb = 7\n# 大きいほうを表示する\nif a > b:\n    print(a)',
+        answer: 'else:\n    print(b)',
+        wrong: ['print(b)', 'else:\n    print(a)'],
+        check: (c) => {
+          if (!/^else\s*:/m.test(c.typed)) return 'else: を、if と同じ位置に書こう。';
+          return has(c, '7') ? true : false;
+        },
+        done: 'if と else で、どちらか片方だけが実行されます。',
+      },
+      {
+        id: 'if-max',
+        title: '大きいほうを箱に残す',
+        task: 'big には今 a が入っています。b のほうが大きければ、big を b に入れ替えよう（7 と直接書くのはなし）。',
+        hints: [
+          { text: '「b が big より大きいなら、big に b を入れる」と書きます。' },
+          { text: 'if b > big:\n    big = b', code: true },
+        ],
+        before: 'a = 3\nb = 7\nbig = a',
+        answer: 'if b > big:\n    big = b',
+        wrong: ['big = b', 'big = 7'],
+        check: (c) => {
+          if (!/\bif\b/.test(c.typed)) return 'このままだと、b が小さいときも big が b になってしまいます。if で比べてから入れよう。';
+          return num(c, 'big') === 7 ? true : false;
+        },
+        done: '「いちばん大きい値を箱に残していく」考え方は、for の単元で最大値を探すときに使います。',
+      },
+      {
+        id: 'if-swap',
+        title: '順番が逆なら入れ替える',
+        task: 'a のほうが大きければ入れ替えて、a ≦ b（小さい順）にしよう。3 や 7 を直接書くのはなし。',
+        hints: [
+          { text: '入れ替えは、変数の単元の3行のほかに、a, b = b, a と1行でも書けます。' },
+          { text: 'if a > b:\n    a, b = b, a', code: true },
+        ],
+        before: 'a = 7\nb = 3\n# a のほうが大きければ入れ替える',
+        after: 'print(a, b)',
+        answer: 'if a > b:\n    a, b = b, a',
+        wrong: ['a, b = b, a', 'if a > b:\n    a = b\n    b = a'],
+        check: (c) => {
+          if (hasNumberLiteral(c.typed)) return '3 や 7 を直接書かずに、箱の中身を入れ替えよう。';
+          if (!/\bif\b/.test(c.typed)) return '最初から小さい順だったときは、入れ替えてはいけません。if で比べてから入れ替えよう。';
+          const a = num(c, 'a');
+          const b = num(c, 'b');
+          if (a === 3 && b === 7) return true;
+          if (a === b) return '入れ替えの途中で値が消えています。右の箱を1行ずつ見てみよう。';
+          return false;
+        },
+        done: '「比べて、逆なら入れ替える」。これがソートのいちばん小さな部品です。',
+      },
+    ],
+  },
+  {
+    id: 'list',
+    title: 'リスト（並んだ箱）',
+    icon: '📋',
+    lead: 'リストは、番号のついた箱が並んだものです。番号は 0 から始まります。',
+    toSort: 'ソートで並べ替えるのは、このリストの中身です。最後の手順の「リストの中の入れ替え」が、そのまま交換の形になります。',
+    steps: [
+      {
+        id: 'list-make',
+        title: 'リストを作る',
+        task: '5、2、8 の順に並んだリスト nums を作ろう。',
+        hints: [
+          { text: '[ ] の中に、値をカンマ（,）で区切って並べます。' },
+          { text: 'nums = [5, 2, 8]', code: true },
+        ],
+        before: '# 5, 2, 8 が並んだリストを作る',
+        answer: 'nums = [5, 2, 8]',
+        wrong: ['nums = [5 2 8]', 'nums = [2, 5, 8]'],
+        check: (c) => {
+          const v = c.vars.nums;
+          if (!v?.items) return false;
+          const xs = v.items.map((it) => it.value);
+          if (JSON.stringify(xs) === '[5,2,8]') return true;
+          return '並べる順番も、やることと同じにしよう。';
+        },
+        done: '右の箱の下の小さな数字が、それぞれの番号（インデックス）です。',
+      },
+      {
+        id: 'list-get',
+        title: '番号で取り出す',
+        task: 'nums の先頭（いちばん左）の値を表示しよう。',
+        hints: [
+          { text: 'リスト名[番号] で取り出せます。先頭の番号は 1 ではなく 0 です。' },
+          { text: 'print(nums[0])', code: true },
+        ],
+        before: 'nums = [5, 2, 8]',
+        answer: 'print(nums[0])',
+        wrong: ['print(nums[1])', 'print(5)'],
+        check: (c) => {
+          if (!/nums\s*\[/.test(c.typed)) return 'nums[番号] の形で取り出そう。';
+          if (has(c, '5')) return true;
+          if (has(c, '2')) return 'それは2番目の値です。番号は 0 から数えます。';
+          return false;
+        },
+        done: '番号が 0 から始まるのは、プログラミングではよくあることです。',
+      },
+      {
+        id: 'list-set',
+        title: '中身を書き換える',
+        task: 'nums の 1番（真ん中）の値を 9 に書き換えよう。',
+        hints: [
+          { text: 'リスト名[番号] = 値 で、その番号の箱だけ入れ直せます。' },
+          { text: 'nums[1] = 9', code: true },
+        ],
+        before: 'nums = [5, 2, 8]',
+        answer: 'nums[1] = 9',
+        wrong: ['nums[2] = 9', 'nums = [5, 9, 8]'],
+        check: (c) => {
+          const xs = c.vars.nums?.items?.map((it) => it.value);
+          if (!/nums\s*\[\s*\d+\s*\]\s*=/.test(c.typed)) return 'リスト全体を作り直さずに、nums[番号] = 値 で1か所だけ書き換えよう。';
+          if (JSON.stringify(xs) === '[5,9,8]') return true;
+          if (JSON.stringify(xs) === '[5,2,9]') return '書き換わったのは右はしです。番号は 0 から数えます。';
+          return false;
+        },
+        done: '1つの箱だけが入れ替わりました。',
+      },
+      {
+        id: 'list-swap',
+        title: 'リストの中で入れ替える',
+        task: 'nums の 0番と1番の値を入れ替えて、[2, 5, 8] にしよう。2 や 5 を直接書くのはなし。',
+        hints: [
+          { text: '変数の入れ替えと同じです。a や b のかわりに nums[0] と nums[1] を使います。' },
+          { text: 't = nums[0]\nnums[0] = nums[1]\nnums[1] = t', code: true },
+        ],
+        before: 'nums = [5, 2, 8]\n# 0番と1番を入れ替える',
+        answer: 't = nums[0]\nnums[0] = nums[1]\nnums[1] = t',
+        wrong: ['nums[0] = nums[1]\nnums[1] = nums[0]', 'nums = [2, 5, 8]'],
+        check: (c) => {
+          if (/=\s*\[|=\s*\d/.test(c.typed)) return '値を直接書かずに、nums[0] と nums[1] の中身を移そう。';
+          const xs = JSON.stringify(c.vars.nums?.items?.map((it) => it.value));
+          if (xs === '[2,5,8]') return true;
+          if (xs === '[2,2,8]') return 'nums[0] を上書きした時点で 5 が消えています。別の箱 t にとっておこう。';
+          return false;
+        },
+        done: 'これがソートの「交換」です。次の for の単元で、これをくり返します。',
+      },
+    ],
+  },
+  {
+    id: 'for',
+    title: 'for（決まった回数くり返す）',
+    icon: '🔁',
+    lead: 'for で、決まった回数や、リストの要素の数だけくり返します。「1行ずつ」で、くり返しのたびに箱が変わるのを見てみよう。',
+    toSort: '最後の手順で、となり同士を比べて入れ替えるのをくり返し、いちばん大きい値をいちばん右に運びます。これをくり返すとソート（バブルソート）になります。',
+    steps: [
+      {
+        id: 'for-range',
+        title: '決まった回数くり返す',
+        task: '0 から 4 までの数を、1行に1つずつ表示しよう。',
+        hints: [
+          { text: 'for i in range(5): と書くと、i が 0, 1, 2, 3, 4 と変わりながら、字下げした行を5回くり返します。' },
+          { text: 'for i in range(5):\n    print(i)', code: true },
+        ],
+        before: '# 0 から 4 まで表示する',
+        answer: 'for i in range(5):\n    print(i)',
+        wrong: ['for i in range(4):\n    print(i)', 'for i in range(1, 6):\n    print(i)'],
+        check: (c) => {
+          if (!/\bfor\b/.test(c.typed)) return 'for を使ってくり返そう。';
+          if (c.lines.join(',') === '0,1,2,3,4') return true;
+          if (c.lines.join(',') === '0,1,2,3') return 'range(4) だと 3 で終わります。range( ) の数は「くり返す回数」です。';
+          if (c.lines.join(',') === '1,2,3,4,5') return '0 から始めよう。';
+          return false;
+        },
+        done: 'range(5) は 0〜4 の5回。最後の数（5）は入りません。',
+      },
+      {
+        id: 'for-sum',
+        title: '合計する',
+        task: '1 から 5 までの合計を total に入れよう（15 と直接書くのはなし）。',
+        hints: [
+          { text: 'range(1, 6) で、i が 1 から 5 まで変わります。くり返すたびに total に i を足します。' },
+          { text: 'for i in range(1, 6):\n    total = total + i', code: true },
+        ],
+        before: 'total = 0',
+        after: 'print(total)',
+        answer: 'for i in range(1, 6):\n    total = total + i',
+        wrong: ['total = 15', 'for i in range(1, 6):\n    total = i', 'for i in range(5):\n    total = total + i'],
+        check: (c) => {
+          if (!/\bfor\b/.test(c.typed)) return 'for を使ってくり返そう。';
+          const t = num(c, 'total');
+          if (t === 15) return true;
+          if (t === 5) return 'total に i を入れているだけで、足していません。total = total + i にしよう。';
+          if (t === 10) return '0 から 4 までを足しています。range(1, 6) にしよう。';
+          return false;
+        },
+        done: '「total = total + i」は、変数の単元の「自分の中身を使って増やす」と同じ形です。',
+      },
+      {
+        id: 'for-list',
+        title: 'リストの要素を順に見る',
+        task: 'scores の点数を、先頭から1つずつ表示しよう。',
+        hints: [
+          { text: 'for s in scores: と書くと、s に先頭から順に要素が入ります。' },
+          { text: 'for s in scores:\n    print(s)', code: true },
+        ],
+        before: 'scores = [70, 85, 60]',
+        answer: 'for s in scores:\n    print(s)',
+        wrong: ['print(scores)'],
+        check: (c) => {
+          if (!/\bfor\b/.test(c.typed)) return 'for を使って、1つずつ取り出そう。';
+          return c.lines.join(',') === '70,85,60' ? true : false;
+        },
+        done: 'range を使わずに、リストの中身を直接1つずつ取り出せます。',
+      },
+      {
+        id: 'for-max',
+        title: 'いちばん大きい値を探す',
+        task: 'scores の中でいちばん大きい点数を big に入れよう（85 と直接書くのはなし）。',
+        hints: [
+          { text: 'if の単元の「大きいほうを箱に残す」を、リストの要素1つずつに対してくり返します。' },
+          { text: 'for s in scores:\n    if s > big:\n        big = s', code: true },
+        ],
+        before: 'scores = [70, 85, 60]\nbig = 0',
+        after: 'print(big)',
+        answer: 'for s in scores:\n    if s > big:\n        big = s',
+        wrong: ['for s in scores:\n    big = s', 'big = 85'],
+        check: (c) => {
+          if (hasNumberLiteral(c.typed)) return '点数を直接書かずに、リストから探そう。';
+          if (!/\bfor\b/.test(c.typed)) return 'for で1つずつ見ていこう。';
+          const b = num(c, 'big');
+          if (b === 85) return true;
+          if (b === 60) return '最後の要素が残っています。if で「今の big より大きいときだけ」入れよう。';
+          return false;
+        },
+        done: '最大値を探す考え方は、ソート（選択ソート）にもそのまま使えます。',
+      },
+      {
+        id: 'for-bubble',
+        title: 'となり同士を比べて入れ替える',
+        task: 'となり同士を比べて、左のほうが大きければ入れ替えよう。くり返しが終わると、いちばん大きい 8 が右はしに来れば成功です。',
+        hints: [
+          { text: 'i が 0, 1 と変わるので、nums[i] と nums[i + 1] がとなり同士です。if の単元の「順番が逆なら入れ替える」と同じ形で書きます。' },
+          { text: 'くり返しの中なので、行の頭に空白4つ（if の中はさらに4つ）が必要です。' },
+          { text: '    if nums[i] > nums[i + 1]:\n        nums[i], nums[i + 1] = nums[i + 1], nums[i]', code: true },
+        ],
+        before: 'nums = [8, 5, 2]\nfor i in range(2):',
+        start: '    ',
+        after: 'print(nums)',
+        answer: '    if nums[i] > nums[i + 1]:\n        nums[i], nums[i + 1] = nums[i + 1], nums[i]',
+        wrong: ['    nums[i], nums[i + 1] = nums[i + 1], nums[i]', '    if nums[i] > nums[i + 1]:\n        nums[i] = nums[i + 1]\n        nums[i + 1] = nums[i]'],
+        check: (c) => {
+          if (!/\bif\b/.test(c.typed)) return '比べずに入れ替えています。if で「左のほうが大きいとき」だけ入れ替えよう。';
+          const xs = JSON.stringify(c.vars.nums?.items?.map((it) => it.value));
+          if (xs === '[5,2,8]') return true;
+          if (xs && new Set(JSON.parse(xs)).size < 3) return '入れ替えの途中で値が消えています。a, b = b, a の形で入れ替えよう。';
+          return false;
+        },
+        done: '8 が右はしまで運ばれました！ これをあと何回かくり返すと全部が小さい順になります。これがバブルソートです。',
+      },
+    ],
+  },
+  {
+    id: 'while',
+    title: 'while（条件の間くり返す）',
+    icon: '🔄',
+    lead: 'while は、条件が成り立っている間ずっとくり返します。何回くり返すか、最初に決まっていないときに使います。',
+    toSort: '「もう入れ替えが起きなくなるまでくり返す」とき（ソートが終わったかの判定）に使えます。',
+    steps: [
+      {
+        id: 'while-count',
+        title: '数えながらくり返す',
+        task: 'n が 3 になるまで、n を 1 ずつ増やそう。',
+        hints: [
+          { text: 'while 条件: の下の字下げした行を、条件が成り立つ間くり返します。n を増やすのを忘れると、終わらなくなります。' },
+          { text: 'while n < 3:\n    n = n + 1', code: true },
+        ],
+        before: 'n = 0',
+        after: 'print(n)',
+        answer: 'while n < 3:\n    n = n + 1',
+        wrong: ['n = 3', 'while n < 3:\n    n = n + 2'],
+        check: (c) => {
+          if (!/\bwhile\b/.test(c.typed)) return 'while を使ってくり返そう。';
+          const n = num(c, 'n');
+          if (n === 3) return true;
+          if (n === 4) return '3 をこえてしまいました。1 ずつ増やそう。';
+          return false;
+        },
+        done: '「1行ずつ」で見ると、条件を確かめる → 増やす、をくり返しているのがわかります。',
+      },
+      {
+        id: 'while-print',
+        title: '表示しながらくり返す',
+        task: '1 から 5 までの数を、1行に1つずつ表示しよう。',
+        hints: [
+          { text: 'くり返す中身は2行（表示する・1 増やす）です。どちらも字下げします。' },
+          { text: 'while n <= 5:\n    print(n)\n    n = n + 1', code: true },
+        ],
+        before: 'n = 1',
+        answer: 'while n <= 5:\n    print(n)\n    n = n + 1',
+        wrong: ['while n < 5:\n    print(n)\n    n = n + 1', 'while n <= 5:\n    n = n + 1\n    print(n)'],
+        check: (c) => {
+          if (!/\bwhile\b/.test(c.typed)) return 'while を使ってくり返そう。';
+          const s = c.lines.join(',');
+          if (s === '1,2,3,4,5') return true;
+          if (s === '1,2,3,4') return '5 が表示されていません。< と <= のちがいを考えよう。';
+          if (s === '2,3,4,5,6') return '増やしてから表示しているので、1 つずれています。行の順番を入れ替えよう。';
+          return false;
+        },
+        done: '行の順番や < と <= のちがいで、結果が1つずれます。よくあるまちがいです。',
+      },
+      {
+        id: 'while-double',
+        title: '回数がわからないくり返し',
+        task: 'x を2倍にしていき、100 をこえたら止めよう。何回くり返すかは書かずに、条件だけで止めます。',
+        hints: [
+          { text: '「x が 100 以下の間、2倍にする」と書きます。' },
+          { text: 'while x <= 100:\n    x = x * 2', code: true },
+        ],
+        before: 'x = 1',
+        after: 'print(x)',
+        answer: 'while x <= 100:\n    x = x * 2',
+        wrong: ['x = 128', 'for i in range(7):\n    x = x * 2'],
+        check: (c) => {
+          if (!/\bwhile\b/.test(c.typed)) return '何回くり返すかを書かずに、while の条件で止めよう。';
+          return num(c, 'x') === 128 ? true : false;
+        },
+        done: '7回くり返して 128 になりました。回数がわからなくても、条件で止められます。',
+      },
+    ],
+  },
+  {
+    id: 'function',
+    title: '関数（命令を自分で作る）',
+    icon: '🧩',
+    lead: 'def で、何行かの処理にまとめて名前をつけます。print( ) や input( ) と同じように、自分で作った命令を呼び出せます。',
+    toSort: 'ソートの処理を関数にまとめておくと、どんなリストでも1行で並べ替えられるようになります。',
+    steps: [
+      {
+        id: 'func-def',
+        title: '関数を作って呼び出す',
+        task: 'Hi と表示する関数 hello を作ろう。下の灰色の行で2回呼び出しています。',
+        hints: [
+          { text: 'def 名前(): と書き、次の行から字下げして中身を書きます。' },
+          { text: 'def hello():\n    print("Hi")', code: true },
+        ],
+        before: '# Hi と表示する関数 hello を作る',
+        after: 'hello()\nhello()',
+        answer: 'def hello():\n    print("Hi")',
+        wrong: ['print("Hi")\nprint("Hi")'],
+        check: (c) => {
+          if (!/\bdef\s+hello\s*\(/.test(c.typed)) return 'def hello(): で関数を作ろう。';
+          return c.lines.join(',') === 'Hi,Hi' ? true : false;
+        },
+        done: '作った関数は、呼び出した回数だけ実行されます。',
+      },
+      {
+        id: 'func-arg',
+        title: '値を渡す（引数）',
+        task: '渡された数 n の2倍を表示する関数 double を作ろう。',
+        hints: [
+          { text: '( ) の中に書いた n に、呼び出したときの値（3 や 10）が入ります。' },
+          { text: 'def double(n):\n    print(n * 2)', code: true },
+        ],
+        before: '# 渡された数の2倍を表示する',
+        after: 'double(3)\ndouble(10)',
+        answer: 'def double(n):\n    print(n * 2)',
+        wrong: ['def double(n):\n    print(6)', 'def double(n):\n    print(n + 2)'],
+        check: (c) => {
+          if (!/\bdef\s+double\s*\(\s*\w+\s*\)/.test(c.typed)) return 'def double(n): で関数を作ろう。';
+          return c.lines.join(',') === '6,20' ? true : false;
+        },
+        done: '同じ関数でも、渡す値によって結果が変わります。',
+      },
+      {
+        id: 'func-return',
+        title: '答えを返す（return）',
+        task: '2つの数のうち大きいほうを返す関数 bigger の中身を書こう。',
+        hints: [
+          { text: 'return 値 で、関数を呼び出したところに値を返します。return したら、関数はそこで終わります。' },
+          { text: 'if の単元と同じように a と b を比べます。行の頭の空白（字下げ）に気をつけよう。' },
+          { text: '    if a > b:\n        return a\n    return b', code: true },
+        ],
+        before: 'def bigger(a, b):',
+        start: '    ',
+        after: 'print(bigger(3, 7))\nprint(bigger(9, 4))',
+        answer: '    if a > b:\n        return a\n    return b',
+        wrong: ['    return a', '    if a > b:\n        print(a)\n    print(b)'],
+        check: (c) => {
+          if (!/\breturn\b/.test(c.typed)) return 'print ではなく return で返そう。';
+          const s = c.lines.join(',');
+          if (s === '7,9') return true;
+          if (s.includes('None')) return 'return していない場合があります（None は「何も返さなかった」という意味）。';
+          return false;
+        },
+        done: 'return で返した値は、print したり、変数に入れたりして使えます。',
       },
     ],
   },

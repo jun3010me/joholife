@@ -69,6 +69,10 @@ test('書き方が少しちがっても正解にする', { skip: !hasPython }, (
   assert.equal(runStep('var-increment', 'x += 1').j.ok, true);
   assert.equal(runStep('print-hello', "print('Hello')").j.ok, true);
   assert.equal(runStep('input-int', 'age = int(input())\n').j.ok, true);
+  assert.equal(runStep('list-swap', 'nums[0], nums[1] = nums[1], nums[0]').j.ok, true);
+  assert.equal(runStep('for-max', 'for s in scores:\n    big = max(big, s)').j.ok, true);
+  assert.equal(runStep('while-count', 'while n != 3:\n    n += 1').j.ok, true);
+  assert.equal(runStep('func-return', '    return max(a, b)').j.ok, true);
 });
 
 test('入れ替えの失敗には、どこで消えたかの助言を出す', { skip: !hasPython }, () => {
@@ -113,6 +117,16 @@ test('終わらないくり返しは止める', { skip: !hasPython }, () => {
   const r = run('i = 0\nwhile True:\n    i = i + 1');
   assert.equal(r.ok, false);
   assert.equal(r.error!.kind, 'TooLong');
+});
+
+test('単元はソートにつながる順に並ぶ', () => {
+  assert.deepEqual(UNITS.map((u) => u.id), ['print', 'variables', 'input', 'if', 'list', 'for', 'while', 'function']);
+});
+
+test('となり同士の入れ替えは、字下げの空白から書き始められる', { skip: !hasPython }, () => {
+  const step = UNITS.flatMap((u) => u.steps).find((s) => s.id === 'for-bubble')!;
+  assert.equal(step.start, '    ');
+  assert.equal(runStep('for-bubble', '    if nums[i] > nums[i + 1]:\n        t = nums[i]\n        nums[i] = nums[i + 1]').j.ok, false);
 });
 
 test('何も打っていないときは判定しない', { skip: !hasPython }, () => {

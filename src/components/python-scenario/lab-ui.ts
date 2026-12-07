@@ -63,6 +63,8 @@ export function mountPythonScenario() {
 
   const state = () => (progress[unit.id] ??= { done: [], typed: {} });
   const isDone = (s: Step) => state().done.includes(s.id);
+  /** 前に打った行。まだ何も打っていなければ、最初から入れておく字下げなど */
+  const savedOrStart = (s: Step) => (state().typed[s.id]?.trim() ? state().typed[s.id] : s.start ?? '');
 
   function openUnit(u: Unit) {
     unit = u;
@@ -111,7 +113,7 @@ export function mountPythonScenario() {
     renderBoxes();
     renderTrace();
     renderSide();
-    loadDoc(state().typed[s.id] ?? '');
+    loadDoc(savedOrStart(s));
   }
 
   // ---- ヒント ----
@@ -172,6 +174,15 @@ export function mountPythonScenario() {
         'Ctrl-Enter': () => run(),
         'Cmd-Enter': () => run(),
         Tab: (c: any) => c.replaceSelection('    '),
+        // 行頭の空白の中では、字下げ1段（空白4つ）ずつ消す。1つずつ消えて字下げがずれるのを防ぐ
+        Backspace: (c: any) => {
+          if (c.somethingSelected()) return window.CodeMirror.Pass;
+          const cur = c.getCursor();
+          const head = c.getLine(cur.line).slice(0, cur.ch);
+          if (cur.ch === 0 || /[^ ]/.test(head)) return window.CodeMirror.Pass;
+          const to = (Math.ceil(cur.ch / 4) - 1) * 4;
+          c.replaceRange('', { line: cur.line, ch: to }, cur, '+delete');
+        },
       },
     });
     // 自分で打つ練習なので、貼り付け・ドロップはしない
@@ -187,14 +198,14 @@ export function mountPythonScenario() {
     const wrap = cm.getWrapperElement();
     wrap.addEventListener('contextmenu', (e: Event) => e.preventDefault());
     wrap.addEventListener('drop', (e: Event) => e.preventDefault(), true);
-    loadDoc(state().typed[unit.steps[stepIndex].id] ?? '');
+    loadDoc(savedOrStart(unit.steps[stepIndex]));
   }
 
   $('ps-reset').addEventListener('click', () => {
     if (!cm) return;
     state().typed[unit.steps[stepIndex].id] = '';
     writeProgress(progress);
-    loadDoc('');
+    loadDoc(unit.steps[stepIndex].start ?? '');
   });
   $('ps-size').addEventListener('click', () => {
     const page = document.querySelector('.ps-page') as HTMLElement;
@@ -290,9 +301,11 @@ builtins.input = _ps_input
   });
 
   // ---- 変数の箱 ----
-  function valueHtml(v: PyValue): string {
+  function valueHtml(v: PyValue, old?: PyValue): string {
     if (v.items) {
-      return `<div class="ps-list">${v.items.map((it, k) => `<div class="ps-cell"><span>${esc(it.repr)}</span><small>${k}</small></div>`).join('') || '<span class="ps-sub">（空っぽ）</span>'}</div>`;
+      // 前と比べて中身が変わったマスだけ黄色にする（リストの中の入れ替えが見えるように）
+      const cellChanged = (k: number) => !!old?.items && old.items[k]?.repr !== v.items![k].repr;
+      return `<div class="ps-list">${v.items.map((it, k) => `<div class="ps-cell${cellChanged(k) ? ' ps-cell-changed' : ''}"><span>${esc(it.repr)}</span><small>${k}</small></div>`).join('') || '<span class="ps-sub">（空っぽ）</span>'}</div>`;
     }
     return `<div class="ps-val">${esc(v.repr)}</div>`;
   }
@@ -314,7 +327,7 @@ builtins.input = _ps_input
       const old = before?.[n];
       const changed = before !== null && (!old || old.repr !== v.repr || old.type !== v.type);
       const was = changed && old ? `<div class="ps-was">前：${esc(old.repr)}</div>` : changed && !old ? '<div class="ps-was">新しくできた</div>' : '';
-      return `<div class="ps-box${changed ? ' ps-changed' : ''}"><div class="ps-box-head"><b>${esc(n)}</b><span class="ps-type ps-t-${esc(v.type)}">${esc(TYPE_LABEL[v.type] ?? v.type)}</span></div>${valueHtml(v)}${was}</div>`;
+      return `<div class="ps-box${changed ? ' ps-changed' : ''}"><div class="ps-box-head"><b>${esc(n)}</b><span class="ps-type ps-t-${esc(v.type)}">${esc(TYPE_LABEL[v.type] ?? v.type)}</span></div>${valueHtml(v, old)}${was}</div>`;
     }).join('');
   }
 
