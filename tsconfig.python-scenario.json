@@ -7,5 +7,5 @@
     "skipLibCheck": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src/utils/python-scenario/**/*", "src/components/python-scenario/**/*"]
+  "include": ["src/utils/python-scenario/**/*", "src/components/python-scenario/**/*", "src/components/quiz/python-lesson-*.ts"]
 }

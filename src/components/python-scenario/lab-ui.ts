@@ -1,9 +1,11 @@
 // Pythonシナリオレッスンの画面。CodeMirror 5・Pyodide は既存のプログラミングレッスンと同じCDN・同じ版を使う。
 import { TRACER_PY, explainError, type PyValue, type RunResult } from '../../utils/python-scenario/tracer.ts';
 import { UNITS, UNIT_BY_ID, initialDoc, judge, type Step, type Unit } from '../../utils/python-scenario/scenarios.ts';
+import { buildSaveData } from '../../utils/python-scenario/submission.ts';
+import { submitPathFor } from '../../utils/python-scenario/tasks.ts';
 
 declare global {
-  interface Window { CodeMirror: any; loadPyodide: any }
+  interface Window { CodeMirror: any; loadPyodide: any; downloadFileShared?: (blob: Blob, fileName: string) => Promise<void> }
 }
 
 const STORE_KEY = 'pythonScenarioProgress:v1';
@@ -86,6 +88,7 @@ export function mountPythonScenario() {
     const n = unit.steps.filter(isDone).length;
     $('ps-count').textContent = `${n} / ${unit.steps.length} 完了`;
     const s = unit.steps[stepIndex];
+    $<HTMLAnchorElement>('ps-submit-link').href = submitPathFor(unit.id);
     $('ps-stepbar').innerHTML = `<span class="ps-num">${stepIndex + 1}</span><span><b>${esc(s.title)}</b><span>${n} / ${unit.steps.length} 完了（タップで手順一覧）</span></span>`;
   }
   $('ps-steps').addEventListener('click', (e) => {
@@ -351,6 +354,8 @@ builtins.input = _ps_input
       msg.innerHTML = `<b>${kind === 'ok' ? '✅ できた！' : '✅ この手順はクリア済みです'}</b><p>${esc(s.done)}</p>`
         + (next ? '<button type="button" class="ps-btn ps-btn-primary" data-go="next">次の手順へ →</button>'
           : allDone ? `<p class="ps-clear">🎉 「${esc(unit.title)}」の単元をクリアしました！</p>`
+            + `<p>修了証がほしいときは、「💾 修了証用に保存」で保存して、<a href="${submitPathFor(unit.id)}">提出ページ</a>に出してください。</p>`
+            + '<button type="button" class="ps-btn" data-go="save">💾 修了証用に保存</button>'
             + (nextUnit ? `<button type="button" class="ps-btn ps-btn-primary" data-go="unit">次の単元「${esc(nextUnit.title)}」へ →</button>` : '')
           : '<p>まだ終わっていない手順があります。左の一覧から選んでください。</p>');
     } else if (kind === 'error') {
@@ -365,7 +370,28 @@ builtins.input = _ps_input
     const go = ((e.target as HTMLElement).closest('[data-go]') as HTMLElement | null)?.dataset.go;
     if (go === 'next') openStep(stepIndex + 1);
     if (go === 'unit') openUnit(UNITS[UNITS.indexOf(unit) + 1]);
+    if (go === 'save') saveForCertificate();
   });
+
+  // ---- 修了証用に保存 ----
+  async function saveForCertificate() {
+    const left = unit.steps.filter((s) => !isDone(s)).length;
+    if (left && !confirm(`「${unit.title}」には、まだクリアしていない手順が${left}つあります。\nこのまま保存しても、修了証は出ません。保存しますか？`)) return;
+    const d = new Date(), pad = (n: number) => String(n).padStart(2, '0');
+    const no = UNITS.indexOf(unit) + 1;
+    const name = `Pythonレッスン${no}_${unit.id}_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.json`;
+    const data = buildSaveData(unit, state().done, state().typed, d);
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    if (window.downloadFileShared) await window.downloadFileShared(blob, name);
+    else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+    toast(`${name} を保存しました`);
+  }
+  $('ps-save').addEventListener('click', saveForCertificate);
 
   // ---- 変数の箱 ----
   function valueHtml(v: PyValue, old?: PyValue): string {

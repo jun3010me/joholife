@@ -67,6 +67,10 @@
 .ps-advice { background: var(--ps-orange-soft); border-color: var(--ps-orange); }
 .ps-err { background: var(--ps-red-soft); border-color: var(--ps-red); }
 .ps-clear { font-weight: 700; }
+.ps-save-area { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ps-line); }
+.ps-save-area .ps-btn { width: 100%; }
+.ps-save-area .ps-sub { margin: 6px 0 0; font-size: .78rem; }
+.ps-message .ps-btn + .ps-btn { margin-left: 8px; }
 
 /* 右：変数の箱 */
 .ps-vars { align-self: start; position: sticky; top: 84px; }
@@ -100,9 +104,9 @@
   .ps-page { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .ps-side { position: static; }
   .ps-vars { grid-column: auto; }
-  .ps-side .ps-steps, .ps-side .ps-desc, .ps-side .ps-count { display: none; }
+  .ps-side .ps-steps, .ps-side .ps-desc, .ps-side .ps-count, .ps-side .ps-save-area { display: none; }
   .ps-side.ps-open .ps-steps { display: grid; }
-  .ps-side.ps-open .ps-desc, .ps-side.ps-open .ps-count { display: block; }
+  .ps-side.ps-open .ps-desc, .ps-side.ps-open .ps-count, .ps-side.ps-open .ps-save-area { display: block; }
   .ps-stepbar { display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 20; background: #fff; border: 1px solid var(--ps-blue); border-radius: 12px; padding: 10px 12px; cursor: pointer; text-align: left; width: 100%; font: inherit; color: inherit; }
   .ps-stepbar .ps-num { flex: none; border-color: var(--ps-blue); color: var(--ps-blue); }
   .ps-stepbar b { display: block; font-size: .94rem; }
