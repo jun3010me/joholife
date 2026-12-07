@@ -142,6 +142,14 @@ test('字下げを戻し忘れると、if の中に入ったと教える', { ski
   assert.match(runStep('if-indent-tab', '  print(a)').j.advice ?? '', /空白4つ/);
 });
 
+test('入力した文字は出力に入れず、どこで入力したかだけ記録する', { skip: !hasPython }, () => {
+  const r = run('print("名前")\nname = input()\nprint(name)', ['Jun']);
+  assert.deepEqual(outputLines(r.output), ['名前', 'Jun']);
+  assert.deepEqual(r.inputs, [{ at: '名前\n'.length, text: 'Jun' }]);
+  // print しなければ、入力した文字は出力に出ない
+  assert.equal(runStep('input-echo', 'print("x")').j.ok, false);
+});
+
 test('何も打っていないときは判定しない', { skip: !hasPython }, () => {
   assert.equal(runStep('var-overwrite', '').j.advice, 'まだ何も打っていません。');
 });

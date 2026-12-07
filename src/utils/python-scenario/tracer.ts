@@ -52,13 +52,16 @@ def _ps_run(code, inputs=None):
     queue = list(inputs) if inputs is not None else None
     real_input = builtins.input
 
+    inputs = []
+
     def fake_input(prompt=''):
         out.write(str(prompt))
         if queue is not None:
             v = queue.pop(0) if queue else ''
         else:
             v = real_input(str(prompt))
-        out.write(str(v) + '\n')
+        # 入力した文字は出力に書き出さない（print の結果と2重に見えるため）。どこで入力したかだけ記録し、画面で区別して見せる
+        inputs.append({'at': len(out.text()), 'text': str(v)})
         return v
 
     def local(frame, event, arg):
@@ -114,7 +117,7 @@ def _ps_run(code, inputs=None):
         steps.append({'line': ev['line'], 'vars': after['vars'], 'out': after['out']})
     if error is not None and steps:
         steps[-1]['vars'] = final['vars']
-    return json.dumps({'ok': error is None, 'error': error, 'output': out.text(), 'vars': final['vars'], 'steps': steps}, ensure_ascii=False)
+    return json.dumps({'ok': error is None, 'error': error, 'output': out.text(), 'vars': final['vars'], 'steps': steps, 'inputs': inputs}, ensure_ascii=False)
 `;
 
 export interface PyValue {
@@ -139,6 +142,8 @@ export interface RunResult {
   output: string;
   vars: Record<string, PyValue>;
   steps: TraceStep[];
+  /** input() で入力されたもの（at＝そのときの出力の長さ）。出力には含まない */
+  inputs?: { at: number; text: string }[];
 }
 
 /** よくあるエラーを、高校生向けのひとことにする */

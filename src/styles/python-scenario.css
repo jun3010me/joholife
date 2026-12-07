@@ -57,6 +57,8 @@
 .ps-editor .ps-run-line { background: rgba(255, 214, 10, .28) !important; }
 .ps-output { font-family: 'Monaco', 'Menlo', 'Courier New', monospace; font-size: .95rem; background: #0f172a; color: #e2e8f0; padding: 12px 14px; min-height: 64px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ps-out-empty { color: #94a3b8; }
+.ps-out-input { color: #7dd3fc; font-style: italic; }
+.ps-out-input small { color: #94a3b8; font-style: normal; }
 .ps-out-err { color: #fca5a5; }
 .ps-message { border-radius: 12px; padding: 12px 16px; border: 2px solid; }
 .ps-message p { margin: 4px 0 8px; }
