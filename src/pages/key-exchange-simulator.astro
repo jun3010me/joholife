@@ -2,6 +2,7 @@
 // key-exchange-simulator.astro：鍵交換シミュレータ（鍵交換・パスキー・デジタル署名・デジタル証明書を体験するシミュレータ）
 import Layout from '../layouts/Layout.astro';
 import '../styles/key-exchange-simulator.css';
+import '../styles/kiroku-transfer.css';
 
 // パレット・ボタンバー・案内ボックスは、ネットワークシミュレータの既存CSSをそのまま使う。
 // public配下はキャッシュ無効化の仕組みが無いため、既存CSSを更新したらこの値も上げること。
@@ -55,6 +56,7 @@ const ASSET_VERSION = '20260801-1';
       </div>
       <button class="control-button" type="button" id="kx-btn-save">💾 保存</button>
       <button class="control-button" type="button" id="kx-btn-load">📁 読込</button>
+      <button class="control-button" type="button" id="kx-btn-kiroku" title="この端末の学習記録を書き出す・読み込む">🗂️ 学習記録</button>
     </div>
     <input type="file" id="kx-file" accept=".json,application/json" style="display: none;">
   </div>

@@ -131,7 +131,23 @@
 
 ### 単元の地図（`src/components/quiz/unit-map.ts`）
 - 問題演習の一覧の並び・どの単元に入るかは、ここ（`UNIT_MAP`）にだけ書く
-- `SCENARIO_OF` に「問題演習のID → { tool, scenario }」を書くと、そのシナリオの記録が done のとき一覧に ✅ が出る（シミュレータが §4 の形で記録するようになったら足す）
+- `SCENARIO_OF` に「問題演習のID → { tool, scenario }」を書くと、そのシナリオの記録が done のとき一覧に ✅ が出る。鍵交換（課題①〜⑤）・データ分析・Pythonシナリオレッスン・パリティは入れてある（2026-12-08）
+- `TOOL_PATH`（ツールID → ページ）、`scenarioLinkOf(問題演習のID)`（提出ページの「シナリオを開く」リンク。`?scenario=…&from=quiz`）、`quizIdOf(ツール, シナリオ)`（シミュレータの「問題演習にもどる」）。1つのシナリオは1つの問題演習にだけつなぐ（テストで確かめる）
+
+### シミュレータの開き方（§2、`src/utils/joholife-storage/scenario-url.ts`）
+- `readScenarioParams(location.search, 古い名前?)`：`/ツール` はフリー状態、`?scenario=ID` はそのシナリオ、`&from=quiz` で問題演習から。Python の `?unit=`、DB の `?mode=free` も読む
+- `withScenario(href, ID か null)`：シナリオを切り替えたら `history.replaceState` でURLに書いておく（再読み込みしても同じシナリオ）
+- シナリオが終わったら、`?from=quiz` のときだけ `src/components/quiz/quiz-back.ts` の `quizBackHtml()` で「📝 問題演習にもどって提出する」を出す（見た目は `kiroku-transfer.css` の `.kk-back`）
+- 開いただけでは記録しない（ほかの端末の記録より「新しい」ことにならないように）。中身が変わったときだけ `touchScenario`／`finishScenario` する
+
+### 新しい作りの4つ（2026-12-08 に共通ルールへそろえた）
+| ツール | 何もつけずに開くと | シナリオの記録（§4） | フリー状態（:free） |
+|---|---|---|---|
+| 鍵交換 `key-exchange` | 自由モード（前の状態を戻す。「クリア」で消す） | `state` は `KeyLab.toJSON()`（続きから再開） | `{ savedAt, state }` |
+| データ分析 `data-analysis` | 自由に分析する（前に使ったほう） | `state` は `{ session, draft }`（`utils/data-analysis/autosave.ts`。古い `…:state:<ID>` は `upgradeOldAutosave` が写す） | `{ kind, savedAt, describe, correlation }` |
+| Pythonシナリオ `python-scenario` | 最後に取り組んだ単元（レッスンなのでフリー状態はない） | `state` は `{ done, typed, at }` | なし |
+| パリティ `parity-check` | 今までどおり（`?scenario=even-odd／two-dim` でそのステージへ） | 課題①=`even-odd`、課題②=`two-dim`。終わったかだけ（`utils/parity-check/progress.ts`） | 操作の記録は `joholife:parity-check:v1` のまま |
+- どれもメニューに「🗂️ 学習記録」ボタン（`src/components/quiz/kiroku-menu.ts` の `mountKirokuMenu`）。読み込んだら自動保存を止めて `location.reload()` する
 - テスト（`src/utils/joholife-storage/__tests__/unit-map.test.ts`）が、IDの重なりと、問題データがあるかを確かめる
 
 ### 削除したページ（2026-12-08）
@@ -1091,7 +1107,7 @@ Pythonのコードトレース問題を記述式で解答するシステムで�
 - 貼り付け・ドロップ・右クリックはできない（記号の位置を覚えるため）
 - 判定は変数の中身と出力で行う（`a, b = b, a` や `x += 1` も正解）。まちがいには `check` が助言の文字列を返す
 - 右の「変数の箱」は、前の実行から変わった箱を黄色にする。「1行ずつ」で、各行を実行したあとの箱と出力を見られる
-- 進み具合と打った行は localStorage（`pythonScenarioProgress:v1`）に覚える
+- 進み具合と打った行は、共通ルール §4 の記録（`joholife:python-scenario:v1:progress`、単元＝シナリオ、`state` に `{ done, typed, at }`）に覚える。読み書きは `src/utils/python-scenario/progress.ts`。全手順クリアで `done`。古い `pythonScenarioProgress:v1` は `upgradeOldPython` が写す（レッスン・提出ページ・問題演習の一覧を開いたとき）
 - 手順を足すときは `UNITS` に追加する。最後のヒントは `answer` と同じ文字列にする（テストで確かめている）
 - 単元は print → 変数 → input → if → リスト → for → while → 関数。for の最後の手順が、となり同士を比べて入れ替える1周（バブルソートの1回ぶん）
 - くり返しの中に書く手順は `start: '    '` で、打つ行に字下げの空白を最初から入れておく
@@ -1102,12 +1118,14 @@ Pythonのコードトレース問題を記述式で解答するシステムで�
 - input() で入力した文字は出力に書き出さない（print と2重に見えるため）。`TRACER_PY` が `inputs`（出力のどこで入力したか）を返し、結果欄に「⌨️ Jun（入力したもの）」と色を変えて見せる
 - 「▶ 実行」ボタンはエディタのすぐ下（結果の上）。上から「打つ → 実行 → 結果」の順に並べる
 - PC（861px〜）では、エディタにカーソルを置くときにページをスクロールさせない（`focus({ preventScroll: true })`）。手順を切り替えたら「やること」が見える位置まで戻す。スマホは `cm.focus()` のまま（エディタが見える位置までスクロールする）
-- 修了証：レッスンの「💾 修了証用に保存」で単元ごとのJSON（`simulator: 'python-scenario'`）を出し、問題演習の `/quiz/python-lesson-<番号>`（カテゴリ `python-lesson`）に提出する。この端末に自動保存された記録（`pythonScenarioProgress:v1`）でも判定できる。判定（`src/utils/python-scenario/submission.ts`）は完了の印を信じず、打った行で全手順を Pyodide で実行し直して `judge` を通るか確かめる。課題の一覧は `src/utils/python-scenario/tasks.ts`、提出画面は `src/components/quiz/python-lesson-submit.ts`
+- 修了証：レッスンの「💾 修了証用に保存」で単元ごとのJSON（`simulator: 'python-scenario'`）を出し、問題演習の `/quiz/python-lesson-<番号>`（カテゴリ `python-lesson`）に提出する。この端末に自動保存された記録（`joholife:python-scenario:v1:progress`）でも判定できる。判定（`src/utils/python-scenario/submission.ts`）は完了の印を信じず、打った行で全手順を Pyodide で実行し直して `judge` を通るか確かめる。課題の一覧は `src/utils/python-scenario/tasks.ts`、提出画面は `src/components/quiz/python-lesson-submit.ts`
 - 単元を足したら、`pages/quiz/python-lesson-<番号>.astro`・`public/questions/index.yaml`・`components/quiz/unit-map.ts` の `python-lesson` の `order` にも追加する
 
 ## 提出ページの「この端末の記録」
 
-シナリオを自動保存しているものは、提出ページで JSON ファイルのほかに「この端末の記録で判定」もできる（同じドメインなので localStorage をそのまま読む）。
-- Pythonシナリオレッスン：`pythonScenarioProgress:v1` の単元の記録を `buildSaveData` で保存JSONと同じ形にして判定
-- データ分析：`Autosave`（`joholife:data-analysis:v1:state:<シナリオID>`）の `session` を、保存JSONと同じものとして判定
-- 鍵交換シミュレータ・DB正規化シミュレータのシナリオは自動保存がないので、ファイル提出のみ
+シナリオを自動保存しているものは、提出ページで JSON ファイルのほかに「この端末の記録で判定」もできる（同じドメインなので localStorage をそのまま読む。共通ルール §6）。
+- Pythonシナリオレッスン：`joholife:python-scenario:v1:progress` の単元の記録を `buildSaveData` で保存JSONと同じ形にして判定
+- データ分析：`Autosave`（`joholife:data-analysis:v1:progress` の `state.session`）を、保存JSONと同じものとして判定
+- 鍵交換シミュレータ：シナリオの課題は `joholife:key-exchange:v1:progress` の `state`、自由モードの課題は `joholife:key-exchange:v1:free` の `state`（どちらも `KeyLab.toJSON()` と同じ形。`src/utils/key-exchange-simulator/local-record.ts`）
+- パリティ：操作の記録（`joholife:parity-check:v1`）を `buildSave` で保存JSONの形にして判定
+- DB正規化シミュレータのシナリオは自動保存がないので、ファイル提出のみ

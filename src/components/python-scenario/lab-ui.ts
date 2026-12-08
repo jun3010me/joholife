@@ -3,16 +3,21 @@ import { TRACER_PY, explainError, type PyValue, type RunResult } from '../../uti
 import { UNITS, UNIT_BY_ID, initialDoc, judge, type Step, type Unit } from '../../utils/python-scenario/scenarios.ts';
 import { buildSaveData } from '../../utils/python-scenario/submission.ts';
 import { submitPathFor } from '../../utils/python-scenario/tasks.ts';
+import { readUnitStates, upgradeOldPython, writeUnitState, type UnitState } from '../../utils/python-scenario/progress.ts';
+import { browserStorage } from '../../utils/joholife-storage/keys.ts';
+import { readProgress as readScenarioProgress } from '../../utils/joholife-storage/progress.ts';
+import { readScenarioParams, withScenario } from '../../utils/joholife-storage/scenario-url.ts';
+import { mountKirokuMenu } from '../quiz/kiroku-menu.ts';
+import { quizBackHtml } from '../quiz/quiz-back.ts';
 
 declare global {
   interface Window { CodeMirror: any; loadPyodide: any; downloadFileShared?: (blob: Blob, fileName: string) => Promise<void> }
 }
 
-const STORE_KEY = 'pythonScenarioProgress:v1';
 const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v0.24.1/full/';
 const CM = 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.2/';
 
-type Progress = Record<string, { done: string[]; typed: Record<string, string>; at?: string }>;
+type Progress = Record<string, UnitState>;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -27,21 +32,34 @@ function loadScript(src: string): Promise<void> {
   });
 }
 
-function readProgress(): Progress {
-  try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') ?? {}; } catch { return {}; }
-}
-function writeProgress(p: Progress) {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(p)); } catch { /* 保存できなくても続ける */ }
-}
+// 進み具合は、共通ルール §4 の記録（joholife:python-scenario:v1:progress）に単元ごとにしまう（utils/python-scenario/progress.ts）
+const store = browserStorage();
 
 const TYPE_LABEL: Record<string, string> = {
   int: '数値（整数）', float: '数値（小数）', str: '文字列', bool: '真偽', list: 'リスト', tuple: 'タプル', NoneType: 'なし', function: '関数',
 };
 
 export function mountPythonScenario() {
-  let progress = readProgress();
-  const params = new URLSearchParams(location.search);
-  let unit: Unit = UNIT_BY_ID[params.get('unit') ?? ''] ?? UNITS[0];
+  // それまでの場所（pythonScenarioProgress:v1）の記録を写してから読む
+  upgradeOldPython(store);
+  const progress: Progress = readUnitStates(store);
+  /** 学習記録を読み込んだあと、開き直すまで保存を止める（読み込んだ記録を上書きしないように） */
+  let savePaused = false;
+  /** いまの単元をしまう。まだ何もしていない単元は記録しない（開いただけで「取り組んだ」にならないように） */
+  const saveUnit = () => {
+    if (savePaused) return;
+    const st = state();
+    if (!st.done.length && !Object.values(st.typed).some((t) => t.trim()) && !(unit.id in readScenarioProgress(store, 'python-scenario'))) return;
+    writeUnitState(store, unit.id, st);
+  };
+  // 共通ルール §2：?scenario=単元ID（今までの ?unit= も読む）。何もつけないときは、最後に取り組んだ単元（なければ最初の単元）
+  const params = readScenarioParams(location.search, 'unit');
+  const lastTouched = () => {
+    const p = readScenarioProgress(store, 'python-scenario');
+    const ids = Object.keys(p).filter((id) => UNIT_BY_ID[id]).sort((a, b) => String(p[b].updatedAt ?? '').localeCompare(String(p[a].updatedAt ?? '')));
+    return ids[0] ? UNIT_BY_ID[ids[0]] : undefined;
+  };
+  let unit: Unit = UNIT_BY_ID[params.scenario ?? ''] ?? lastTouched() ?? UNITS[0];
   let stepIndex = 0;
   let cm: any = null;
   let fixedTop: any = null;
@@ -71,9 +89,7 @@ export function mountPythonScenario() {
   function openUnit(u: Unit) {
     unit = u;
     unitSel.value = u.id;
-    const url = new URL(location.href);
-    url.searchParams.set('unit', u.id);
-    history.replaceState(null, '', url);
+    try { history.replaceState(null, '', withScenario(location.href, u.id, 'unit')); } catch { /* 変えられなくても困らない */ }
     const at = u.steps.findIndex((s) => s.id === state().at);
     const firstOpen = u.steps.findIndex((s) => !isDone(s));
     openStep(at >= 0 ? at : firstOpen >= 0 ? firstOpen : 0);
@@ -104,7 +120,7 @@ export function mountPythonScenario() {
     stepIndex = i;
     const s = unit.steps[i];
     state().at = s.id;
-    writeProgress(progress);
+    saveUnit();
     hintsOpen = 0;
     last = null;
     viewAt = -1;
@@ -232,7 +248,7 @@ export function mountPythonScenario() {
       if (!cm || loading) return;
       paintTypedLines();
       state().typed[unit.steps[stepIndex].id] = typedText();
-      writeProgress(progress);
+      saveUnit();
       if (marked !== null) { cm.removeLineClass(marked, 'background', 'ps-run-line'); marked = null; }
     });
     // 行の頭の空白に、字下げ1段（空白4つ）ごとの縦線を出す
@@ -265,7 +281,7 @@ export function mountPythonScenario() {
   $('ps-reset').addEventListener('click', () => {
     if (!cm) return;
     state().typed[unit.steps[stepIndex].id] = '';
-    writeProgress(progress);
+    saveUnit();
     loadDoc(unit.steps[stepIndex].start ?? '');
   });
   $('ps-size').addEventListener('click', () => {
@@ -311,7 +327,7 @@ builtins.input = _ps_input
     const s = unit.steps[stepIndex];
     const typed = typedText();
     const j = judge(s, r, typed);
-    if (j.ok && !isDone(s)) { state().done.push(s.id); writeProgress(progress); }
+    if (j.ok && !isDone(s)) { state().done.push(s.id); saveUnit(); }
     renderOutput();
     renderBoxes(prev);
     renderTrace();
@@ -354,7 +370,8 @@ builtins.input = _ps_input
       msg.innerHTML = `<b>${kind === 'ok' ? '✅ できた！' : '✅ この手順はクリア済みです'}</b><p>${esc(s.done)}</p>`
         + (next ? '<button type="button" class="ps-btn ps-btn-primary" data-go="next">次の手順へ →</button>'
           : allDone ? `<p class="ps-clear">🎉 「${esc(unit.title)}」の単元をクリアしました！</p>`
-            + `<p>修了証がほしいときは、「💾 修了証用に保存」で保存して、<a href="${submitPathFor(unit.id)}">提出ページ</a>に出してください。</p>`
+            + `<p>修了証がほしいときは、<a href="${submitPathFor(unit.id)}">提出ページ</a>で「この端末の記録で判定」を押してください（ほかの端末で出すときは「💾 修了証用に保存」で保存したファイルを出します）。</p>`
+            + quizBackHtml(params.fromQuiz, 'python-scenario', unit.id)
             + '<button type="button" class="ps-btn" data-go="save">💾 修了証用に保存</button>'
             + (nextUnit ? `<button type="button" class="ps-btn ps-btn-primary" data-go="unit">次の単元「${esc(nextUnit.title)}」へ →</button>` : '')
           : '<p>まだ終わっていない手順があります。左の一覧から選んでください。</p>');
@@ -463,6 +480,10 @@ builtins.input = _ps_input
     toastTimer = window.setTimeout(() => { t.hidden = true; }, 2500);
   }
   document.querySelectorAll('.ps-noselect-area').forEach((el) => el.addEventListener('copy', (e) => e.preventDefault()));
+
+  // 学習記録の書き出し・読み込み（共通ルール §5）。読み込んだら、保存を止めて開き直す
+  const kirokuBtn = document.getElementById('ps-kiroku');
+  if (kirokuBtn) mountKirokuMenu(kirokuBtn, { onImported: () => { savePaused = true; location.reload(); } });
 
   openUnit(unit);
   initEditor().then(() => openStep(stepIndex));

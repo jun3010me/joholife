@@ -3,6 +3,7 @@
 // 読み込んだデータは端末の中だけで処理し、外部には送らない（成績やアンケートも扱えるようにするため）。
 import Layout from '../layouts/Layout.astro';
 import '../styles/data-analysis.css';
+import '../styles/kiroku-transfer.css';
 ---
 
 <Layout title="データ分析" description="統計センターの教育用標準データセット（SSDSE）などを使って、ヒストグラム・箱ひげ図（グループ別も）・散布図・相関係数でデータを調べられます。架空のテストの点数データもあります。データは端末の中だけで処理されます。">
@@ -104,11 +105,12 @@ import '../styles/data-analysis.css';
       <section class="da-card">
         <h3>保存・読込</h3>
         <p class="da-note">シナリオの進み具合・予想・書いた一文・調べた記録をJSONファイルに保存します。読み込んだデータそのものは保存しません。</p>
-        <p class="da-note">進み具合は、この端末のブラウザにも自動で保存されます。シナリオを選び直したり、ページを開き直したりしても、続きから表示されます。提出には「💾 保存」で作ったJSONファイルを使います。</p>
+        <p class="da-note">進み具合は、この端末のブラウザにも自動で保存されます。シナリオを選び直したり、ページを開き直したりしても、続きから表示されます。同じ端末なら、そのまま問題演習で提出できます。ほかの端末で提出するときは「💾 保存」で作ったJSONファイルを使います。端末を変えるときは「🗂️ 学習記録」で記録をまとめて引き継げます。</p>
         <div class="da-row" style="margin-top:10px">
           <button class="da-btn da-btn-primary" type="button" id="da-save">💾 保存</button>
           <button class="da-btn" type="button" id="da-open">📁 読込</button>
           <button class="da-btn" type="button" id="da-reset">↺ このシナリオを最初から</button>
+          <button class="da-btn" type="button" id="da-kiroku" title="この端末の学習記録を書き出す・読み込む">🗂️ 学習記録</button>
         </div>
         <p class="da-toast" id="da-toast" role="status" aria-live="polite"></p>
         <input type="file" id="da-json" accept=".json,application/json" hidden>

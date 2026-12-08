@@ -6,6 +6,7 @@ import { validateSubmission } from '../../utils/data-analysis/submission.ts';
 import { fetchIpAddress, trackingInfo } from './device-fingerprint.ts';
 import { taskById, type DataAnalysisTask } from './data-analysis-tasks.ts';
 import { Autosave, getStorage } from '../../utils/data-analysis/autosave.ts';
+import { scenarioLinkOf } from './unit-map.ts';
 
 /** この端末に自動で保存されている、そのシナリオの記録（保存JSONと同じ形）。無ければ null */
 function localRecord(scenarioId: string): { data: Record<string, unknown>; completed: boolean } | null {
@@ -58,7 +59,7 @@ class Session {
         <div style="font-size:3rem;margin-bottom:1rem;">${t.icon}</div>
         <h2 style="font-size:clamp(1.25rem,4vw,1.75rem);font-weight:700;color:var(--text-primary);margin-bottom:.5rem;">${esc(t.title)}</h2>
         <p style="color:var(--text-secondary);margin-bottom:1.5rem;">${esc(t.description)}</p>
-        <p style="color:var(--text-muted);font-size:.875rem;margin-bottom:1.5rem;">約${t.estimatedTime}分 ・ ${DIFF[t.difficulty]} ・ JSONファイルを提出</p>
+        <p style="color:var(--text-muted);font-size:.875rem;margin-bottom:1.5rem;">約${t.estimatedTime}分 ・ ${DIFF[t.difficulty]} ・ この端末の記録かJSONファイルで提出</p>
         ${saved
           ? `<p style="margin-bottom:1rem;color:var(--text-primary);">${esc(saved)}さん、この課題を開始しますか？</p>
              <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
@@ -94,7 +95,7 @@ class Session {
       <h2 style="font-size:1.25rem;font-weight:700;margin-bottom:1rem;">${esc(t.title)}</h2>
       <div style="color:var(--text-secondary);line-height:1.7;margin-bottom:1.5rem;">${md(t.body)}</div>
       <div style="text-align:center;margin-bottom:1.5rem;">
-        <a href="/data-analysis" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="display:inline-block;text-decoration:none;color:#fff !important;">📊 データ分析を開く</a>
+        <a href="${esc(scenarioLinkOf(t.id) ?? '/data-analysis')}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="display:inline-block;text-decoration:none;color:#fff !important;">📊 このシナリオを開く</a>
       </div>
       ${message ? `<div role="alert" style="background:#fef2f2;border:1px solid #ef4444;border-radius:var(--radius-md);padding:1rem 1.25rem;color:#991b1b;margin-bottom:1.5rem;line-height:1.6;"><strong>不合格です</strong><br>${esc(message)}</div>` : ''}
       <div style="border:1px solid var(--border);border-radius:var(--radius-md);padding:1.25rem;margin-bottom:1rem;text-align:center;">

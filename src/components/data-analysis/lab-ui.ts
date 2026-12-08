@@ -7,7 +7,11 @@ import {
 } from '../../utils/data-analysis/stats.ts';
 import { BLANK, SAMPLES, SCENARIO_LIST, canFinishSentence, describeTemplate, groupTemplate, sentenceTemplate, type Kind, type LessonPart, type QuizQuestion, type Sample } from '../../utils/data-analysis/scenarios.ts';
 import { AnalysisSession, BUILD_LABEL, type BuildPart, type GroupStat, type Prediction } from '../../utils/data-analysis/session.ts';
-import { Autosave, getStorage } from '../../utils/data-analysis/autosave.ts';
+import { Autosave, FREE_KEYS, getStorage, upgradeOldAutosave } from '../../utils/data-analysis/autosave.ts';
+import { browserStorage } from '../../utils/joholife-storage/keys.ts';
+import { readScenarioParams, withScenario } from '../../utils/joholife-storage/scenario-url.ts';
+import { mountKirokuMenu } from '../quiz/kiroku-menu.ts';
+import { quizBackHtml } from '../quiz/quiz-back.ts';
 import { drawLesson, lessonTable } from './lesson-view.ts';
 import { scalesTable } from './scale-view.ts';
 import { groupValues, shuffleDiffs } from '../../utils/data-analysis/ttest-data.ts';
@@ -18,7 +22,7 @@ const esc = (s: unknown) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 /** 数値の表示（整数は3桁区切り、小数は2桁まで） */
 const num = (v: number) => (Number.isInteger(v) ? v.toLocaleString('ja-JP') : v.toLocaleString('ja-JP', { maximumFractionDigits: 2 }));
-const FREE: Record<Kind, string> = { describe: '__free_describe__', correlation: '__free_correlation__' };
+const FREE: Record<Kind, string> = FREE_KEYS;
 
 const DOTS = (pts: number[][]) => '<g fill="currentColor">' + pts.map(([a, b]) => `<circle cx="${a}" cy="${b}" r="1.8"/>`).join('') + '</g>';
 const LINE = (d: string) => `<path d="${d}" stroke="currentColor" stroke-width="2" stroke-dasharray="1 5" stroke-linecap="round" fill="none"/>`;
@@ -40,9 +44,9 @@ const CENTER_TEXT: Record<CenterComparison, string> = { mean: '平均値のほ�
  * シナリオ完了時の案内。次のシナリオへ進むボタンは置かない（保存する前に進んでしまう生徒が多かったため）。
  * 保存してから、生徒が自分でシナリオを選び直す
  */
-const nextHint = (nextTitle?: string) =>
-  `<p class="da-note" style="margin:8px 0 0">💾 まず、下の「保存・読込」の「保存」でJSONファイルを保存しよう。` +
-  (nextTitle ? `保存できたら、「シナリオ」の一覧から「${esc(nextTitle)}」を選んで進もう。` : '') + '</p>';
+const nextHint = (nextTitle?: string, back = '') =>
+  `<p class="da-note" style="margin:8px 0 0">💾 この記録は、この端末に自動で保存されています。この端末のまま、問題演習で提出できます（ほかの端末で提出するときは、下の「保存・読込」の「保存」でJSONファイルを作ろう）。` +
+  (nextTitle ? `次は、「シナリオ」の一覧から「${esc(nextTitle)}」を選んで進もう。` : '') + '</p>' + back;
 
 /** 共通のダウンロード処理（public/scripts/certificate-download.js をページで読み込む） */
 const shared = () => window as unknown as { downloadFileShared?: (blob: Blob, fileName: string) => Promise<void> };
@@ -51,7 +55,13 @@ export function mountDataAnalysis(): void {
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   const sel = (id: string) => $<HTMLSelectElement>(id);
   const session = new AnalysisSession();
+  // 共通ルール §3・§4：古い場所の記録を新しい場所へ写してから使う
+  upgradeOldAutosave(browserStorage());
   const autosave = new Autosave(getStorage());
+  const params = readScenarioParams(location.search);
+  /** 学習記録を読み込んだあと、開き直すまで自動保存を止める（読み込んだ記録を上書きしないように） */
+  let autosavePaused = false;
+  const quizBack = () => quizBackHtml(params.fromQuiz, 'data-analysis', session.scenario?.id);
   const ui = {
     tapped: null as { type: 'point' | 'outlier' | 'bin' | 'card'; i: number } | null,
     buildMsg: { text: '', ok: true },
@@ -227,6 +237,8 @@ export function mountDataAnalysis(): void {
   // ---- シナリオ・予想・答え合わせ・一文 ----
   $('da-scenario').addEventListener('change', async (e) => {
     const v = (e.target as HTMLSelectElement).value;
+    // 共通ルール §2：URLには、いまのシナリオを書いておく（自由に分析するときは何もつけない）
+    try { history.replaceState(null, '', withScenario(location.href, v === FREE.describe || v === FREE.correlation ? null : v)); } catch { /* 変えられなくても困らない */ }
     // この端末に途中までの記録があれば、続きから表示する
     const saved = autosave.load(v);
     if (saved) {
@@ -404,6 +416,7 @@ export function mountDataAnalysis(): void {
     return session.mode === 'free' ? FREE[session.kind] : session.scenario?.id ?? '';
   }
   function autoSave() {
+    if (autosavePaused) return;
     // データを読み込む前は、残すほどの進み具合がない
     const key = currentKey();
     if (!key || !session.dataName) return;
@@ -525,7 +538,7 @@ export function mountDataAnalysis(): void {
     const ex = s && s.kind !== 'lesson' ? s.extra : undefined;
     const exLabel = ex ? ('y' in ex ? `${ex.x} × ${ex.y}` : ex.x) : '';
     $('da-done').innerHTML = done && ex
-      ? `<div class="da-card da-clear"><b>シナリオ完了です。</b><p class="da-note" style="margin:4px 0 8px">${esc(ex.text)}</p><button class="da-btn" type="button" id="da-extra">${esc(exLabel)} を表示</button></div>`
+      ? `<div class="da-card da-clear"><b>シナリオ完了です。</b><p class="da-note" style="margin:4px 0 8px">${esc(ex.text)}</p><button class="da-btn" type="button" id="da-extra">${esc(exLabel)} を表示</button>${nextHint(undefined, quizBack())}</div>`
       : (ui.sentence.includes(BLANK) ? '<p class="da-note" style="margin-top:8px">（　　）の中を埋めてから「書けた」を押そう。</p>' : '');
 
     renderHistory();
@@ -569,7 +582,7 @@ export function mountDataAnalysis(): void {
     $('da-quiz-title').textContent = '箱ひげ図を読み取ろう';
     $('da-quiz').innerHTML = questionsHtml(qs) +
       (done && ex ? `<div class="da-card da-clear"><b>シナリオ完了です。</b><p class="da-note" style="margin:4px 0 8px">${esc(ex.text)}</p>` +
-        nextHint(ex.next ? SCENARIO_LIST.find((x) => x.id === ex.next)?.title : undefined) + '</div>' : '');
+        nextHint(ex.next ? SCENARIO_LIST.find((x) => x.id === ex.next)?.title : undefined, quizBack()) + '</div>' : '');
   }
 
   /** 選択式の問題（正解するまで答え直せる） */
@@ -677,7 +690,7 @@ export function mountDataAnalysis(): void {
     const next = l.extra.next ? SCENARIO_LIST.find((x) => x.id === l.extra.next) : undefined;
     $('da-done').innerHTML = done
       ? `<div class="da-card da-clear"><b>シナリオ完了です。</b><p class="da-note" style="margin:4px 0 8px">${esc(l.extra.text)}</p>` +
-        nextHint(next?.title) + '</div>'
+        nextHint(next?.title, quizBack()) + '</div>'
       : (ui.sentence.includes(BLANK) ? '<p class="da-note" style="margin-top:8px">（　　）の中を埋めてから「書けた」を押そう。</p>' : '');
     renderHistory();
   }
@@ -1003,8 +1016,14 @@ export function mountDataAnalysis(): void {
   const ro = new ResizeObserver(() => draw());
   ro.observe($('da-fig'));
   render();
-  // 前にこの端末で取り組んでいたシナリオがあれば、続きから再開する
-  const lastKey = autosave.lastKey(), last = lastKey ? autosave.load(lastKey) : null;
-  if (last) restore(last.session, '前回の続きから再開しました（この端末に自動で保存されていました）。', null, last.draft).catch(() => render());
+  // 学習記録の書き出し・読み込み（共通ルール §5）。読み込んだら、自動保存を止めて開き直す
+  const kirokuBtn = document.getElementById('da-kiroku');
+  if (kirokuBtn) mountKirokuMenu(kirokuBtn, { onImported: () => { autosavePaused = true; clearTimeout(saveTimer); location.reload(); } });
+
+  // 共通ルール §2：?scenario= があればそのシナリオ、なければ自由に分析する（前に使ったほう）で始める。
+  // どちらも、この端末に途中の記録があれば続きから表示する（シナリオの選択と同じ流れ）
+  const first = params.scenario && SCENARIO_LIST.some((x) => x.id === params.scenario) ? params.scenario : autosave.lastFreeKey() ?? FREE.describe;
+  sel('da-scenario').value = first;
+  sel('da-scenario').dispatchEvent(new Event('change'));
   if (!autosave.available) toast('このブラウザでは自動保存が使えません。こまめに「💾 保存」でJSONファイルを保存してください。');
 }

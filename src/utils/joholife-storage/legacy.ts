@@ -19,8 +19,10 @@ export const LEGACY_KEYS: readonly LegacyKey[] = [
   { legacy: 'quizStudentName', key: COMMON.studentName, label: '氏名' },
   { legacy: 'joholife_device_id', key: COMMON.deviceId, label: '端末識別コード' },
   { legacy: 'theme', key: COMMON.theme, label: '画面の色（2進数変換）' },
-  // Pythonシナリオレッスン：単元ごとの「終わった手順」と「打った行」。形は今のまま（§4 の形へは各ツールをそろえるときに直す）
-  { legacy: 'pythonScenarioProgress:v1', key: joholifeKey('python-scenario', 1, 'units'), label: 'Pythonシナリオレッスンの記録' },
+  // Pythonシナリオレッスン：2026-12 から §4 の記録（joholife:python-scenario:v1:progress）で読み書きする。
+  // 古い名前の記録は、レッスン・提出ページ・問題演習の一覧を開いたときに utils/python-scenario/progress.ts の upgradeOldPython が §4 の記録へ写す。
+  // まだレッスンを開いていない端末の古い記録も書き出しに入るよう、この行は残している（その端末で写し終えたら消してよい）
+  { legacy: 'pythonScenarioProgress:v1', key: joholifeKey('python-scenario', 1, 'units'), label: 'Pythonシナリオレッスンの記録（古い形）' },
   { legacy: 'dataCompressionProgress', key: joholifeKey('data-compression', 1, 'legacy'), label: 'データ圧縮の記録' },
   { legacy: 'pythonPlaygroundCode', key: joholifeKey('python-playground', 1, 'free'), label: 'Python遊び場のコード' },
 ];

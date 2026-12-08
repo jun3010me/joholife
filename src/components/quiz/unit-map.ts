@@ -5,6 +5,7 @@
 // - 表示名（タイトル）は各問題のYAMLや、ここの title で自由に変えてよい
 // - 新しい問題演習を足すときは、public/questions/index.yaml と、ここの order の両方に追加する
 //   （ここに書かないと、問題演習の一覧に出ない）
+import { scenarioHref } from '../../utils/joholife-storage/scenario-url.ts';
 
 export interface UnitGroup {
   /** 小見出し */
@@ -128,7 +129,61 @@ export const UNIT_MAP: UnitCategory[] = [
  * 問題演習のID → そのシナリオの記録（joholife:ツールID:v1:progress のシナリオID）。
  * シミュレータが §4 の形で記録するようになったら、ここに足す。足すと一覧に ✅ が出る。
  */
-export const SCENARIO_OF: Record<string, { tool: string; scenario: string }> = {};
+export const SCENARIO_OF: Record<string, { tool: string; scenario: string }> = {
+  // 鍵交換シミュレータ（自由モードの課題⑥〜⑩はシナリオではないので入れない）
+  'key-exchange-dh': { tool: 'key-exchange', scenario: 'dh' },
+  'key-exchange-passkey': { tool: 'key-exchange', scenario: 'passkey' },
+  'key-exchange-phish': { tool: 'key-exchange', scenario: 'phish' },
+  'key-exchange-sig': { tool: 'key-exchange', scenario: 'sig' },
+  'key-exchange-cert': { tool: 'key-exchange', scenario: 'cert' },
+  // データ分析
+  'data-analysis-1': { tool: 'data-analysis', scenario: 'data-types' },
+  'data-analysis-2': { tool: 'data-analysis', scenario: 'choose-graph' },
+  'data-analysis-3': { tool: 'data-analysis', scenario: 'box-basics' },
+  'data-analysis-4': { tool: 'data-analysis', scenario: 'spread-sd' },
+  'data-analysis-5': { tool: 'data-analysis', scenario: 'deviation-score' },
+  'data-analysis-6': { tool: 'data-analysis', scenario: 'describe-gyoza' },
+  'data-analysis-7': { tool: 'data-analysis', scenario: 'groups-test' },
+  'data-analysis-8': { tool: 'data-analysis', scenario: 'corr-spending' },
+  'data-analysis-9': { tool: 'data-analysis', scenario: 'third-variable' },
+  'data-analysis-10': { tool: 'data-analysis', scenario: 'regression' },
+  'data-analysis-11': { tool: 'data-analysis', scenario: 'scales' },
+  'data-analysis-12': { tool: 'data-analysis', scenario: 'ttest' },
+  'data-analysis-13': { tool: 'data-analysis', scenario: 'chisq' },
+  // Pythonシナリオレッスン（単元がそのままシナリオ）
+  'python-lesson-1': { tool: 'python-scenario', scenario: 'print' },
+  'python-lesson-2': { tool: 'python-scenario', scenario: 'variables' },
+  'python-lesson-3': { tool: 'python-scenario', scenario: 'input' },
+  'python-lesson-4': { tool: 'python-scenario', scenario: 'if' },
+  'python-lesson-5': { tool: 'python-scenario', scenario: 'list' },
+  'python-lesson-6': { tool: 'python-scenario', scenario: 'for' },
+  'python-lesson-7': { tool: 'python-scenario', scenario: 'while' },
+  'python-lesson-8': { tool: 'python-scenario', scenario: 'function' },
+  // パリティチェック（課題の条件を満たしたら「終わった」）
+  'parity-1': { tool: 'parity-check', scenario: 'even-odd' },
+  'parity-2': { tool: 'parity-check', scenario: 'two-dim' },
+};
+
+/** シミュレータの URL（ツールID → ページ）。問題演習からシナリオを開くリンクに使う */
+export const TOOL_PATH: Record<string, string> = {
+  'key-exchange': '/key-exchange-simulator',
+  'data-analysis': '/data-analysis',
+  'python-scenario': '/python-scenario',
+  'parity-check': '/parity-check',
+};
+
+/** シナリオから、それを提出する問題演習のID（なければ null）。「問題演習にもどる」ボタンに使う */
+export function quizIdOf(tool: string, scenario: string): string | null {
+  for (const [id, s] of Object.entries(SCENARIO_OF)) if (s.tool === tool && s.scenario === scenario) return id;
+  return null;
+}
+
+/** 問題演習から、そのシナリオを開くリンク（つながっていなければ null） */
+export function scenarioLinkOf(quizId: string): string | null {
+  const s = SCENARIO_OF[quizId];
+  const path = s && TOOL_PATH[s.tool];
+  return path ? scenarioHref(path, s.scenario) : null;
+}
 
 /** カテゴリの問題演習のID（groups があればそこから作る） */
 export const orderOf = (c: UnitCategory): string[] => (c.groups ? c.groups.flatMap((g) => g.order) : c.order ?? []);

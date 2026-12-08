@@ -38,6 +38,8 @@ import { UNIT_MAP, SCENARIO_OF, orderOf } from '../../components/quiz/unit-map.t
 import { mountKirokuTransfer } from '../../components/quiz/kiroku-transfer.ts';
 import { browserStorage } from '../../utils/joholife-storage/keys.ts';
 import { readProgress, isDone } from '../../utils/joholife-storage/progress.ts';
+import { upgradeOldAutosave } from '../../utils/data-analysis/autosave.ts';
+import { upgradeOldPython } from '../../utils/python-scenario/progress.ts';
 
 // YAML parsing function (simple implementation for basic YAML)
 function parseSimpleYAML(yamlText) {
@@ -412,6 +414,9 @@ class QuizApp {
 
     // シナリオの記録（joholife:ツールID:v1:progress）で終わっているものに印をつける
     const store = browserStorage();
+    // 古い場所にしかない記録（データ分析・Pythonシナリオレッスン）を、先に §4 の記録へ写す
+    upgradeOldAutosave(store);
+    upgradeOldPython(store);
     const progressCache = new Map();
     const scenarioDone = (id) => {
       const link = SCENARIO_OF[id];
