@@ -1,4 +1,4 @@
-// データベース正規化シミュレータ：SQLのシナリオ（④⑤）の判定
+// データベース正規化シミュレータ：SQLのシナリオ（④〜⑥）の判定
 // シミュレータ（scenario-mode.js）と、問題演習の提出ページ（修了証）の両方で使う。
 // ・advance(): 1回のEnterで実行したコマンドの結果から、今の手順を判定して進める
 // ・replay():  保存JSONに残した「打ったコマンドの記録」を、まっさらなSQLエンジンで打ち直して判定する
@@ -19,6 +19,22 @@
     //   exact: 列も行も同じ（並び順は問わない）
     //   rows:  ref の列を含み、その列で見た行が同じ（並び順は問わない）
     //   ordered: rows と同じで、並び順も同じ
+    //   values: 列の名前は問わず、列の数と、行の中身が同じ（並び順は問わない）。
+    //           集計（SUM(数量) AS 個数 など）で、列の名前を生徒が自由につけられるときに使う
+    //   （ordered: true を足すと、並び順も同じか確かめる）
+    // JOIN では列名が「テーブル名.列名」になることがある（SELECT 売上.売上ID …）。
+    // ref の列名がそのままないときは、「.列名」で終わる列を同じ列として扱う
+    const resolveCols = (want, got) => want.map((c) => {
+        if (got.includes(c)) return got.indexOf(c);
+        const hits = got.map((g, i) => (String(g).endsWith('.' + c) ? i : -1)).filter(i => i >= 0);
+        return hits.length ? hits[0] : -1;
+    });
+    const permutations = (n) => {
+        if (n <= 1) return [[0].slice(0, n)];
+        const out = [];
+        for (const p of permutations(n - 1)) for (let i = 0; i <= p.length; i++) out.push([...p.slice(0, i), n - 1, ...p.slice(i)]);
+        return out;
+    };
     const matchRef = (exec, step, result) => {
         if (!result || !result.success || !result.table) return false;
         let ref;
@@ -26,14 +42,23 @@
         if (!ref || !ref.success || !ref.table) return false;
         const want = ref.table.columns;
         const got = result.table.columns;
-        if (!want.every(c => got.includes(c))) return false;
+        const b = ref.table.rows.map(r => r.map(v => String(v ?? '')));
+        const g = result.table.rows.map(r => r.map(v => String(v ?? '')));
+        if (g.length !== b.length) return false;
+        const sameRows = (idx) => {
+            const a = g.map(r => idx.map(i => r[i]).join('\u0001'));
+            const bb = b.map(r => r.join('\u0001'));
+            if (step.cmp === 'ordered' || step.ordered) return a.every((k, i) => k === bb[i]);
+            return a.slice().sort().join('\n') === bb.slice().sort().join('\n');
+        };
+        if (step.cmp === 'values') {
+            if (got.length !== want.length || want.length > 6) return false;
+            return permutations(want.length).some(sameRows);
+        }
+        const idx = resolveCols(want, got);
+        if (idx.some(i => i < 0)) return false;
         if (step.cmp === 'exact' && got.length !== want.length) return false;
-        const key = (o) => want.map(c => o[c]).join('\u0001');
-        const a = rowsOf(result.table).map(key);
-        const b = rowsOf(ref.table).map(key);
-        if (a.length !== b.length) return false;
-        if (step.cmp === 'ordered') return a.every((k, i) => k === b[i]);
-        return a.slice().sort().join('\n') === b.slice().sort().join('\n');
+        return sameRows(idx);
     };
 
     const verbOf = (sql) => {

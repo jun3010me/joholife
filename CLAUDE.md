@@ -688,9 +688,10 @@ AtCoderのような、Pythonのコードを入力してその場で判定でき�
 | ③ 定期テストの成績（複合主キー） | normalization-3.csv | `/quiz/database-normalization-3` |
 | ④ SQLで図書館のデータを調べる（`sql-search`） | exercises/sql-select.json | `/quiz/sql-scenario-search` |
 | ⑤ SQLで部員名簿を作って書きかえる（`sql-edit`） | なし（空から始める） | `/quiz/sql-scenario-edit` |
+| ⑥ SQLで分けた表をつなぎ直す（`sql-join`、JOIN・GROUP BY・SUM） | exercises/sql-join.json（シナリオ②を正規化した4テーブル） | `/quiz/sql-scenario-join` |
 
-- **SQLのシナリオ（④⑤）**：`scripts/scenario/sql-scenarios.js`（`kind: 'sql'`）。SQLターミナルで実行したコマンドで判定する。`scenario-mode.js` が `sqlEngine.executeSingleCommand` と `sqlTerminal.executeCommand`／`open` を包む（本体・エンジンは変更なし）
-  - 手順は上から順番に進み、一度クリアした手順は戻らない。判定は `ref`（そのSQLと同じ結果が出たら。`cmp`：`exact` 列も行も同じ／`rows` refの列を含み行が同じ／`ordered` 並び順も同じ）か `state`（実行後の `sqlEngine.tables` を見る）
+- **SQLのシナリオ（④〜⑥）**：`scripts/scenario/sql-scenarios.js`（`kind: 'sql'`）。SQLターミナルで実行したコマンドで判定する。`scenario-mode.js` が `sqlEngine.executeSingleCommand` と `sqlTerminal.executeCommand`／`open` を包む（本体・エンジンは変更なし）
+  - 手順は上から順番に進み、一度クリアした手順は戻らない。判定は `ref`（そのSQLと同じ結果が出たら。`cmp`：`exact` 列も行も同じ／`rows` refの列を含み行が同じ／`ordered` 並び順も同じ／`values` 列名は問わず列の数と行の中身が同じ（集計の列名を自由につけられるように。`ordered: true` で並び順も）。JOIN で `売上.売上ID` のように書いた列は、ref の `売上ID` と同じ列として扱う）か `state`（実行後の `sqlEngine.tables` を見る）
   - 同じ種類のコマンド（`verb`）で結果がちがうと、`advise` のヒントをターミナルに出す。ターミナルの上に「今の手順」の帯を出す（ターミナルを開くと引き出しが隠れるため）
   - 前の「SQLコマンド課題①②」（`sql-select`・`sql-exercise-2`、答えのSQLを入力欄に打つ形）は、2026-12-08 に一覧から外した（ページと問題データは残しているが、どこからもリンクしていない）
   - シミュレータでの手順の判定は `scripts/scenario/sql-judge.js`（`DBSqlJudge.advance`。打ち直して判定する `replay` もあるが、今は使っていない）
@@ -718,7 +719,8 @@ AtCoderのような、Pythonのコードを入力してその場で判定でき�
 - **サポート構文**:
   - **WHERE句**: 条件フィルタリング（`=`, `!=`, `<>`, `>`, `<`, `>=`, `<=`演算子、`IN`句、`BETWEEN`句、`LIKE`句対応）
   - **ORDER BY句**: 並び替え（ASC/DESC）
-  - **GROUP BY句**: グループ化（COUNT(*) 集計関数対応）
+  - **GROUP BY句**: グループ化（COUNT(*)・SUM(列) 集計関数対応。JOIN のあとでも使える。列は SELECT に書いた順に並ぶ）
+  - **SUM(列)**: 数値の合計（2026-12-09〜。GROUP BYなしでも使用可能。`SUM(価格 * 数量)` のような式は未対応）
   - **COUNT(*)**: レコード数のカウント（GROUP BYなしでも使用可能）
   - **LIMIT句**: 結果の行数制限（`SELECT * FROM テーブル名 LIMIT 10`）
   - **IN句**: 複数の値のいずれかに一致（`列名 IN ('値1', '値2', '値3')`）

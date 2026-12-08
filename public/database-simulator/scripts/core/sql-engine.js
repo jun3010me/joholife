@@ -12,6 +12,28 @@ class SQLEngine {
         return str.replace(/^["']|["']$/g, '');
     }
 
+    // ===== 集計関数（COUNT(*)・SUM(列)） =====
+
+    // 集計関数なら { type, col } を返す。ふつうの列なら null
+    parseAggregate(expr) {
+        const e = String(expr).trim();
+        if (/^COUNT\s*\(\s*\*\s*\)$/i.test(e)) return { type: 'count' };
+        const m = e.match(/^SUM\s*\(\s*([^()]+?)\s*\)$/i);
+        if (m) return { type: 'sum', col: m[1].trim() };
+        return null;
+    }
+
+    // 集計した値（文字列）。valueOf(行, 列名) で行から値を取り出す
+    aggregateValue(agg, rows, valueOf) {
+        if (agg.type === 'count') return String(rows.length);
+        let total = 0;
+        for (const row of rows) {
+            const n = parseFloat(valueOf(row, agg.col));
+            if (!isNaN(n)) total += n;
+        }
+        return String(Math.round(total * 1e6) / 1e6);
+    }
+
     // ===== 文字列処理の共通ヘルパー =====
 
     // クォート（'…' / "…"）と括弧の外にある区切り文字だけで分割する
@@ -699,14 +721,16 @@ class SQLEngine {
                     displayName = colExpr;
                 }
 
-                // COUNT(*)を検出
-                if (/COUNT\s*\(\s*\*\s*\)/i.test(expr)) {
+                // 集計関数（COUNT(*)・SUM(列)）を検出
+                const agg = this.parseAggregate(expr);
+                if (agg) {
                     columns.push(displayName);
-                    aggregateFuncs.push({ type: 'count', displayName: displayName });
+                    aggregateFuncs.push({ ...agg, displayName: displayName });
+                    groupByCols.push({ agg: aggregateFuncs[aggregateFuncs.length - 1] });
                 } else {
                     // 通常の列（GROUP BY列）
                     columns.push(displayName);
-                    groupByCols.push({ displayName: displayName, key: expr });
+                    groupByCols.push({ displayName: displayName, key: this.removeQuotes(expr) });
                 }
             }
 
@@ -731,15 +755,12 @@ class SQLEngine {
                 const group = groups[groupKey];
                 const resultRow = [];
 
-                // 通常の列（GROUP BY列）の値を追加
+                // SELECT に書いた順に、列の値・集計した値を入れる
                 for (const col of groupByCols) {
-                    resultRow.push(group.rows[0][col.key] || '');
-                }
-
-                // 集計関数の結果を追加
-                for (const agg of aggregateFuncs) {
-                    if (agg.type === 'count') {
-                        resultRow.push(group.rows.length.toString());
+                    if (col.agg) {
+                        resultRow.push(this.aggregateValue(col.agg, group.rows, (r, c) => r[this.removeQuotes(c)]));
+                    } else {
+                        resultRow.push(group.rows[0][col.key] || '');
                     }
                 }
 
@@ -751,13 +772,13 @@ class SQLEngine {
             const selectedCols = columnsStr.split(',').map(col => col.trim());
 
             for (const colExpr of selectedCols) {
-                if (/COUNT\s*\(\s*\*\s*\)/i.test(colExpr)) {
+                if (this.parseAggregate(colExpr.replace(/\s+AS\s+.+$/i, '')) || /COUNT\s*\(\s*\*\s*\)/i.test(colExpr)) {
                     hasCount = true;
                     break;
                 }
             }
 
-            // COUNT(*)が含まれている場合は集計処理（GROUP BYなし）
+            // 集計関数（COUNT(*)・SUM(列)）が含まれている場合は集計処理（GROUP BYなし）
             if (hasCount) {
                 columns = [];
                 const columnResolvers = [];
@@ -772,9 +793,13 @@ class SQLEngine {
                         displayName = colExpr;
                     }
 
-                    if (/COUNT\s*\(\s*\*\s*\)/i.test(colExpr)) {
+                    const agg = this.parseAggregate(asMatch ? asMatch[1] : colExpr);
+                    if (agg) {
                         columns.push(displayName);
-                        columnResolvers.push({ type: 'count' });
+                        columnResolvers.push({ type: 'agg', agg: agg });
+                    } else if (/COUNT\s*\(\s*\*\s*\)/i.test(colExpr)) {
+                        columns.push(displayName);
+                        columnResolvers.push({ type: 'agg', agg: { type: 'count' } });
                     } else {
                         columns.push(displayName);
                         columnResolvers.push({ type: 'unsupported' });
@@ -783,8 +808,8 @@ class SQLEngine {
 
                 // 結果は1行のみ（集計結果）
                 const resultRow = columnResolvers.map(resolver => {
-                    if (resolver.type === 'count') {
-                        return rows.length.toString();
+                    if (resolver.type === 'agg') {
+                        return this.aggregateValue(resolver.agg, rows, (r, c) => r[this.removeQuotes(c)]);
                     } else {
                         return '(未対応)';
                     }
@@ -1029,6 +1054,17 @@ class SQLEngine {
             allTables.push({ name: join.tableName, alias: join.alias });
         }
 
+        // JOINしたあとの行（キーは「テーブル名.列名」）から、列の値を取り出す（SUM(列) などで使う）
+        const joinedValue = (row, colExpr) => {
+            const parts = String(colExpr).split('.');
+            if (parts.length > 1) {
+                const table = aliasMap[parts[0]] || this.removeQuotes(parts[0]);
+                return row[`${table}.${this.removeQuotes(parts[1])}`];
+            }
+            const name = this.removeQuotes(parts[0]);
+            return allTables.map(t => row[`${t.name}.${name}`]).find(v => v !== undefined && v !== '');
+        };
+
         // WHERE句の処理（改行対応）
         const whereMatch = sql.match(/WHERE\s+([\s\S]+?)(?:\s+(?:GROUP\s+BY|ORDER\s+BY|LIMIT)\b|$)/i);
         if (whereMatch) {
@@ -1045,7 +1081,7 @@ class SQLEngine {
         }
 
         // GROUP BY句の抽出（改行対応）
-        const groupByMatch = sql.match(/GROUP\s+BY\s+([\s\S]+?)(?:\s+(?:ORDER|HAVING|$))/i);
+        const groupByMatch = sql.match(/GROUP\s+BY\s+([\s\S]+?)(?:\s+(?:ORDER\s+BY|HAVING|LIMIT)\b|$)/i);
         const hasGroupBy = !!groupByMatch;
         let groupByColumns = [];
 
@@ -1104,10 +1140,12 @@ class SQLEngine {
                     displayName = colExpr;
                 }
 
-                // COUNT(*)を検出
-                if (/COUNT\s*\(\s*\*\s*\)/i.test(expr)) {
+                // 集計関数（COUNT(*)・SUM(列)）を検出
+                const agg = this.parseAggregate(expr);
+                if (agg) {
                     columns.push(displayName);
-                    aggregateFuncs.push({ type: 'count', displayName: displayName });
+                    aggregateFuncs.push({ ...agg, displayName: displayName });
+                    groupByCols.push({ agg: aggregateFuncs[aggregateFuncs.length - 1] });
                 } else {
                     // 通常の列
                     if (expr.includes('.')) {
@@ -1172,19 +1210,14 @@ class SQLEngine {
                 const group = groups[groupKey];
                 const resultRow = [];
 
-                // 通常の列（GROUP BY列）の値を追加
+                // SELECT に書いた順に、列の値・集計した値を入れる
                 for (const col of groupByCols) {
-                    if (col.key) {
+                    if (col.agg) {
+                        resultRow.push(this.aggregateValue(col.agg, group.rows, joinedValue));
+                    } else if (col.key) {
                         resultRow.push(group.rows[0][col.key] || '');
                     } else if (col.keys) {
                         resultRow.push(col.keys.map(k => group.rows[0][k]).find(v => v) || '');
-                    }
-                }
-
-                // 集計関数の結果を追加
-                for (const agg of aggregateFuncs) {
-                    if (agg.type === 'count') {
-                        resultRow.push(group.rows.length.toString());
                     }
                 }
 
@@ -1196,16 +1229,16 @@ class SQLEngine {
             columns = [];
             const columnResolvers = [];
 
-            // COUNT(*)が含まれているかチェック
+            // 集計関数（COUNT(*)・SUM(列)）が含まれているかチェック
             let hasCount = false;
             for (const colExpr of selectedCols) {
-                if (/COUNT\s*\(\s*\*\s*\)/i.test(colExpr)) {
+                if (this.parseAggregate(colExpr.replace(/\s+AS\s+.+$/i, '')) || /COUNT\s*\(\s*\*\s*\)/i.test(colExpr)) {
                     hasCount = true;
                     break;
                 }
             }
 
-            // COUNT(*)が含まれている場合は集計処理
+            // 集計関数が含まれている場合は集計処理
             if (hasCount) {
                 for (const colExpr of selectedCols) {
                     const asMatch = colExpr.match(/(.+?)\s+AS\s+(.+)/i);
@@ -1217,9 +1250,13 @@ class SQLEngine {
                         displayName = colExpr;
                     }
 
-                    if (/COUNT\s*\(\s*\*\s*\)/i.test(colExpr)) {
+                    const agg = this.parseAggregate(asMatch ? asMatch[1] : colExpr);
+                    if (agg) {
                         columns.push(displayName);
-                        columnResolvers.push({ type: 'count' });
+                        columnResolvers.push({ type: 'agg', agg: agg });
+                    } else if (/COUNT\s*\(\s*\*\s*\)/i.test(colExpr)) {
+                        columns.push(displayName);
+                        columnResolvers.push({ type: 'agg', agg: { type: 'count' } });
                     } else {
                         columns.push(displayName);
                         columnResolvers.push({ type: 'unsupported' });
@@ -1228,8 +1265,8 @@ class SQLEngine {
 
                 // 結果は1行のみ（集計結果）
                 const resultRow = columnResolvers.map(resolver => {
-                    if (resolver.type === 'count') {
-                        return resultRows.length.toString();
+                    if (resolver.type === 'agg') {
+                        return this.aggregateValue(resolver.agg, resultRows, joinedValue);
                     } else {
                         return '(未対応)';
                     }

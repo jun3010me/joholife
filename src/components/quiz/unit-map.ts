@@ -113,7 +113,7 @@ export const UNIT_MAP: UnitCategory[] = [
     section: 'unit',
     title: 'データベース',
     icon: '🗄️',
-    order: ['words-db-1', 'words-db-2', 'database-normalization', 'database-normalization-2', 'database-normalization-3', 'sql-scenario-search', 'sql-scenario-edit'],
+    order: ['words-db-1', 'words-db-2', 'database-normalization', 'database-normalization-2', 'database-normalization-3', 'sql-scenario-search', 'sql-scenario-edit', 'sql-scenario-join'],
   },
   {
     id: 'data-analysis',
@@ -162,12 +162,13 @@ export const SCENARIO_OF: Record<string, { tool: string; scenario: string }> = {
   // パリティチェック（課題の条件を満たしたら「終わった」）
   'parity-1': { tool: 'parity-check', scenario: 'even-odd' },
   'parity-2': { tool: 'parity-check', scenario: 'two-dim' },
-  // DB正規化シミュレータ（正規化①〜③・SQL④⑤）
+  // DB正規化シミュレータ（正規化①〜③・SQL④〜⑥）
   'database-normalization': { tool: 'database-simulator', scenario: 'library' },
   'database-normalization-2': { tool: 'database-simulator', scenario: 'festival' },
   'database-normalization-3': { tool: 'database-simulator', scenario: 'grades' },
   'sql-scenario-search': { tool: 'database-simulator', scenario: 'sql-search' },
   'sql-scenario-edit': { tool: 'database-simulator', scenario: 'sql-edit' },
+  'sql-scenario-join': { tool: 'database-simulator', scenario: 'sql-join' },
 };
 
 /** シミュレータの URL（ツールID → ページ）。問題演習からシナリオを開くリンクに使う */
