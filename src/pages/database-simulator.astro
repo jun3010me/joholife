@@ -8,7 +8,7 @@ import Layout from '../layouts/Layout.astro';
 
     <link rel="stylesheet" href="/database-simulator/styles/main.css?v=20261203d">
     <link rel="stylesheet" href="/database-simulator/styles/mobile.css?v=20261204a">
-    <link rel="stylesheet" href="/database-simulator/styles/terminal.css?v=20261203d">
+    <link rel="stylesheet" href="/database-simulator/styles/terminal.css?v=20261209a">
     <link rel="stylesheet" href="/database-simulator/styles/scenario.css?v=20261208a">
 
     <div class="app-container">
@@ -184,9 +184,13 @@ import Layout from '../layouts/Layout.astro';
     <!-- シナリオの記録（共通ルール §4）。scenario-mode.js が window.JoholifeProgress で読み書きする -->
     <script>
       import { exposeDbProgress } from '../utils/database-simulator/progress.ts';
+      import { exposeSqlHistory } from '../utils/database-simulator/sql-history.ts';
       exposeDbProgress();
+      exposeSqlHistory();
     </script>
     <script src="/database-simulator/scripts/scenario/scenario-mode.js?v=20261208d" is:inline></script>
+    <!-- SQLコマンドの履歴を端末に残す・「🧹 履歴を消す」 -->
+    <script src="/database-simulator/scripts/sql-history-ui.js?v=20261209a" is:inline></script>
 
     <style>
         /* ページ固有のスタイル */

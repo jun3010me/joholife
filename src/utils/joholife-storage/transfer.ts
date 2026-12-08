@@ -12,6 +12,7 @@
 import { isDevicePreferenceKey, isExcludedFromExport, isJoholifeKey, listJoholifeKeys, parseKey, type StorageLike } from './keys.ts';
 import { legacyOf, mirrorLegacyKeys } from './legacy.ts';
 import { countNewlyDone, isProgressRecord, mergeProgress } from './progress.ts';
+import { mergeSqlHistory, SQL_HISTORY_KEY } from '../database-simulator/sql-history.ts';
 
 export const APP = 'joholife';
 export const FORMAT = 1;
@@ -141,6 +142,8 @@ const mergeParity: Merger = (mine, theirs) => {
 const SPECIAL: Record<string, Merger> = {
   'joholife:python-scenario:v1:units': mergePythonUnits,
   'joholife:parity-check:v1': mergeParity,
+  // DB正規化シミュレータのSQLコマンド履歴：両方をまとめる（消した時刻より前は戻さない）
+  [SQL_HISTORY_KEY]: (mine, theirs) => mergeSqlHistory(mine, theirs) as unknown as ItemValue,
 };
 
 export type Action = 'add' | 'update' | 'same' | 'keep';

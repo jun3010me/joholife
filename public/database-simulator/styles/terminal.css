@@ -236,3 +236,25 @@
         font-size: 11px;
     }
 }
+
+/* SQLコマンドの履歴（sql-history-ui.js） */
+.sqlh-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.sqlh-clear-btn {
+    background: none;
+    border: 1px solid #00ff00;
+    color: #00ff00;
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-size: 13px;
+    cursor: pointer;
+}
+.sqlh-clear-btn:hover {
+    background: rgba(0, 255, 0, 0.12);
+}
+.terminal-result.sqlh-note {
+    color: #a3a3a3;
+}
