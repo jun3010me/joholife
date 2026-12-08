@@ -113,7 +113,7 @@ export const UNIT_MAP: UnitCategory[] = [
     section: 'unit',
     title: 'データベース',
     icon: '🗄️',
-    order: ['words-db-1', 'words-db-2', 'database-normalization', 'database-normalization-2', 'database-normalization-3', 'sql-scenario-search', 'sql-scenario-edit', 'sql-scenario-join'],
+    order: ['words-db-1', 'words-db-2', 'database-normalization', 'database-normalization-2', 'database-normalization-3', 'sql-scenario-search', 'sql-scenario-edit', 'sql-scenario-join', 'transaction-1', 'transaction-2', 'transaction-3', 'transaction-4', 'transaction-5'],
   },
   {
     id: 'data-analysis',
@@ -169,6 +169,12 @@ export const SCENARIO_OF: Record<string, { tool: string; scenario: string }> = {
   'sql-scenario-search': { tool: 'database-simulator', scenario: 'sql-search' },
   'sql-scenario-edit': { tool: 'database-simulator', scenario: 'sql-edit' },
   'sql-scenario-join': { tool: 'database-simulator', scenario: 'sql-join' },
+  // トランザクションシミュレーター（排他制御①〜③・障害回復④⑤）
+  'transaction-1': { tool: 'transaction-simulator', scenario: 'no-lock' },
+  'transaction-2': { tool: 'transaction-simulator', scenario: 'lock' },
+  'transaction-3': { tool: 'transaction-simulator', scenario: 'deadlock' },
+  'transaction-4': { tool: 'transaction-simulator', scenario: 'rollback' },
+  'transaction-5': { tool: 'transaction-simulator', scenario: 'rollforward' },
 };
 
 /** シミュレータの URL（ツールID → ページ）。問題演習からシナリオを開くリンクに使う */
@@ -178,6 +184,7 @@ export const TOOL_PATH: Record<string, string> = {
   'python-scenario': '/python-scenario',
   'parity-check': '/parity-check',
   'database-simulator': '/database-simulator',
+  'transaction-simulator': '/transaction-simulator',
 };
 
 /** シナリオから、それを提出する問題演習のID（なければ null）。「問題演習にもどる」ボタンに使う */

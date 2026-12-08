@@ -148,6 +148,7 @@
 | Pythonシナリオ `python-scenario` | 最後に取り組んだ単元（レッスンなのでフリー状態はない） | `state` は `{ done, typed, at }` | なし |
 | DB正規化 `database-simulator` | シナリオ①（`?mode=free` で自由モード。シナリオは前回の続きから） | `state` は保存JSONと同じ形（`buildSaveData()`） | なし |
 | パリティ `parity-check` | 今までどおり（`?scenario=even-odd／two-dim` でそのステージへ） | 課題①=`even-odd`、課題②=`two-dim`。終わったかだけ（`utils/parity-check/progress.ts`） | 操作の記録は `joholife:parity-check:v1` のまま |
+| トランザクション `transaction-simulator` | 自由に試す：排他制御（`?scenario=` でシナリオ） | `state` は「💾 保存」と同じ形（`buildSaveData()`、手順のクリアだけ） | なし |
 - どれもメニューに「🗂️ 学習記録」ボタン（`src/components/quiz/kiroku-menu.ts` の `mountKirokuMenu`）。読み込んだら自動保存を止めて `location.reload()` する
 - テスト（`src/utils/joholife-storage/__tests__/unit-map.test.ts`）が、IDの重なりと、問題データがあるかを確かめる
 
@@ -1143,6 +1144,20 @@ Pythonのコードトレース問題を記述式で解答するシステムで�
 - 修了証：レッスンの「💾 修了証用に保存」で単元ごとのJSON（`simulator: 'python-scenario'`）を出し、問題演習の `/quiz/python-lesson-<番号>`（カテゴリ `python-lesson`）に提出する。この端末に自動保存された記録（`joholife:python-scenario:v1:progress`）でも判定できる。判定（`src/utils/python-scenario/submission.ts`）は完了の印を信じず、打った行で全手順を Pyodide で実行し直して `judge` を通るか確かめる。課題の一覧は `src/utils/python-scenario/tasks.ts`、提出画面は `src/components/quiz/python-lesson-submit.ts`
 - 単元を足したら、`pages/quiz/python-lesson-<番号>.astro`・`public/questions/index.yaml`・`components/quiz/unit-map.ts` の `python-lesson` の `order` にも追加する
 
+## トランザクションシミュレーター（2026-12-09〜）
+
+`/transaction-simulator`。🛒 排他制御（ネットショップの同時購入）と 🏦 障害回復（銀行の振込）を操作して体験する。データベース単元の続き（正規化・SQLのあと）。
+
+- **動き（UI非依存・テストあり）**：`src/utils/transaction-simulator/`
+  - `shop.ts`：排他制御。Aさん・Bさんが「在庫を確かめる → 支払い処理（`payTicks` こま）→ 在庫を1減らす」。ロックありは確かめる前にロック、待ちは `waiting`。2人が相手のロックを待つとデッドロック（`cancel()` で片方をロールバック）。1こまの中は A → B の順に進む（毎回同じ結果）
+  - `bank.ts`：障害回復。こまごとに「ログ（更新前・更新後）→ データベース」。⚡システム障害はデータベースが残る → ロールバック、💥ディスク故障はデータベースが読めない → バックアップから戻す → ロールフォワード。`summary().consistent` は「COMMITした振込だけが反映されているか」
+  - `scenarios.ts`：シナリオ①〜⑤（`no-lock`・`lock`・`deadlock`・`rollback`・`rollforward`）。手順は `do`（`check(ctx)`／`advise(ctx)`）と `quiz`（選択肢・正解は1つ・まちがいには `why`）。上から順番に進む
+  - `record.ts`：シナリオの記録（共通ルール §4、`joholife:transaction-simulator:v1:progress`）・保存JSON（`simulator: 'transaction-simulator'`）・提出の判定。`tasks.ts`：問題演習の課題一覧
+- **画面**：`src/components/transaction-simulator/lab-ui.ts`、`src/styles/transaction-simulator.css`（`tx-` で始まるクラス、見せ方はデータ分析にそろえた）、ページ `src/pages/transaction-simulator.astro`
+  - 選ぶ問題は作業台の上に出し、選択肢は開くたびに並べかえる。正解したら説明と「次へ」。クリアした手順は押すと見直せる
+- **問題演習**：`/quiz/transaction-1`〜`5`（`src/pages/quiz/transaction-*.astro`、提出画面 `src/components/quiz/tx-submit.ts`、修了証はSQLシナリオ課題と同じ形で「問題でまちがえた回数」を印字）。この端末の記録かJSONファイルで判定
+- テスト：`src/utils/transaction-simulator/__tests__/`（エンジンの動き・全シナリオの通し・記録と提出）。lint は `tsconfig.transaction-simulator.json`
+
 ## 提出ページの「この端末の記録」
 
 シナリオを自動保存しているものは、提出ページで JSON ファイルのほかに「この端末の記録で判定」もできる（同じドメインなので localStorage をそのまま読む。共通ルール §6）。
@@ -1150,4 +1165,5 @@ Pythonのコードトレース問題を記述式で解答するシステムで�
 - データ分析：`Autosave`（`joholife:data-analysis:v1:progress` の `state.session`）を、保存JSONと同じものとして判定
 - 鍵交換シミュレータ：シナリオの課題は `joholife:key-exchange:v1:progress` の `state`、自由モードの課題は `joholife:key-exchange:v1:free` の `state`（どちらも `KeyLab.toJSON()` と同じ形。`src/utils/key-exchange-simulator/local-record.ts`）
 - パリティ：操作の記録（`joholife:parity-check:v1`）を `buildSave` で保存JSONの形にして判定
-- DB正規化シミュレータ：`joholife:database-simulator:v1:progress` のそのシナリオが `done` なら合格（`readDbRecord`）。途中なら止まっている手順を伝える。正規化①〜③の提出ページ（`database-normalization*.astro`）は、ファイルのときは今までどおりテーブルの形で判定し、この端末の記録のときはシナリオを終えたかで判定する。SQL④⑤は `sql-scenario-submit.ts` の `validateLocalRecord`
+- DB正規化シミュレータ：`joholife:database-simulator:v1:progress` のそのシナリオが `done` なら合格（`readDbRecord`）。途中なら止まっている手順を伝える。正規化①〜③の提出ページ（`database-normalization*.astro`）は、ファイルのときは今までどおりテーブルの形で判定し、この端末の記録のときはシナリオを終えたかで判定する。SQL④〜⑥は `sql-scenario-submit.ts` の `validateLocalRecord`
+- トランザクションシミュレーター：`joholife:transaction-simulator:v1:progress` のそのシナリオの `state`（保存JSONと同じ形）で判定（`validateTxLocal`）

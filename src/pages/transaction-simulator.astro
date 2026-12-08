@@ -1,0 +1,43 @@
+---
+// transaction-simulator.astro：トランザクションシミュレーター
+// 🛒 排他制御（ロック・デッドロック）と、🏦 障害回復（ロールバック・ロールフォワード）を操作して体験する。
+import Layout from '../layouts/Layout.astro';
+import '../styles/transaction-simulator.css';
+import '../styles/kiroku-transfer.css';
+---
+
+<Layout title="トランザクションシミュレーター" description="ネットショップの同時購入で排他制御（ロック・デッドロック）を、銀行の振込で障害回復（ロールバック・ロールフォワード）を、操作して体験できます。">
+  <div class="tx-page" id="tx-app">
+    <aside class="tx-side tx-card" id="tx-side">
+      <h2>シナリオ <span class="tx-progress" id="tx-progress"></span></h2>
+      <select class="tx-select" id="tx-scenario" aria-label="シナリオ"></select>
+      <p class="tx-desc" id="tx-desc"></p>
+      <ol class="tx-steps" id="tx-steps"></ol>
+      <div id="tx-done"></div>
+    </aside>
+
+    <div class="tx-bench">
+      <button class="tx-stepbar" type="button" id="tx-stepbar" aria-controls="tx-side"></button>
+      <div class="tx-head">
+        <div>
+          <h1>トランザクションシミュレーター</h1>
+          <p class="tx-lead">同時に動く処理と、障害が起きたときのデータベースを体験しよう。</p>
+        </div>
+        <div class="tx-menu">
+          <button type="button" class="tx-btn tx-btn-sm" id="tx-btn-save">💾 保存</button>
+          <button type="button" class="tx-btn tx-btn-sm" id="tx-btn-load">📁 読込</button>
+          <button type="button" class="tx-btn tx-btn-sm" id="tx-btn-kiroku" title="この端末の学習記録を書き出す・読み込む">🗂️ 学習記録</button>
+          <input type="file" id="tx-file" accept=".json,application/json" hidden>
+        </div>
+      </div>
+      <div id="tx-quiz"></div>
+      <div class="tx-stage" id="tx-stage"></div>
+    </div>
+    <div class="tx-toast" id="tx-toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+    import { mountTransactionLab } from '../components/transaction-simulator/lab-ui.ts';
+    mountTransactionLab();
+  </script>
+</Layout>
