@@ -1,0 +1,22 @@
+---
+// SQLシナリオ課題（DB正規化シミュレータのシナリオ「sql-join」）：保存したJSONを提出して、修了証を発行する
+import Layout from '../../layouts/Layout.astro';
+import { sqlScenarioTaskById } from '../../components/quiz/sql-scenario-tasks.ts';
+
+const task = sqlScenarioTaskById('sql-scenario-join')!;
+---
+
+<Layout title={`${task.title} - じょうほうらいふ`}>
+  <div class="container mx-auto px-4 py-8">
+    <div id="sqs-submit-app" data-task={task.id}></div>
+  </div>
+</Layout>
+
+<script is:inline src="/scripts/certificate-download.js"></script>
+<!-- 手順の名前と数は、シミュレータのシナリオの定義から読む -->
+<script is:inline>window.DB_SCENARIOS = window.DB_SCENARIOS || [];</script>
+<script is:inline src="/database-simulator/scripts/scenario/sql-scenarios.js?v=20261209a"></script>
+<script>
+  import { mountSqlScenarioSubmit } from '../../components/quiz/sql-scenario-submit.ts';
+  mountSqlScenarioSubmit();
+</script>

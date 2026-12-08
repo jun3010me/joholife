@@ -1,4 +1,4 @@
-// データベース正規化シミュレータ：SQLコマンドのシナリオ（④⑤）
+// データベース正規化シミュレータ：SQLコマンドのシナリオ（④〜⑥）
 // 正規化のシナリオ（scenarios.js）と違い、SQLターミナルで実行したコマンドで判定する。
 // ・手順は上から順番に進む（今の手順だけを判定し、一度クリアした手順は戻らない）
 // ・手順の判定は3種類（どれか1つを書く）
@@ -175,5 +175,92 @@
         doneText: '🎉 シナリオ完了！CREATE TABLE で作り、INSERT で入れ、SELECT で見て、UPDATE で直し、DELETE・DROP TABLE で消す――データベースの基本操作をひととおり体験しました。'
     };
 
-    window.DB_SCENARIOS.push(sqlSearch, sqlEdit);
+    // ---------- ⑥ JOIN で分けた表をつなぎ直す ----------
+    const ON_ITEM = '売上.商品ID = 商品.商品ID';
+    const ON_CLASS = '商品.クラスID = クラス.クラスID';
+    const ON_TEACHER = 'クラス.担任ID = 担任.担任ID';
+    const J_ITEM = `FROM 売上 JOIN 商品 ON ${ON_ITEM}`;
+    const J_CLASS = `${J_ITEM} JOIN クラス ON ${ON_CLASS}`;
+    const J_TEACHER = `${J_CLASS} JOIN 担任 ON ${ON_TEACHER}`;
+    // JOIN の手順で、足りないものを教える（tables: つなぐテーブル、ons: そのときの ON の例）
+    const joinAdvise = (tables, ons, extra) => (e) => {
+        const sql = e.sql;
+        if (!/\bJOIN\b/i.test(sql)) return `テーブルをつなぐには JOIN を使います。FROM 売上 JOIN 商品 ON ${ON_ITEM} のように、ON で「どの列とどの列が同じか」を書きます。`;
+        const lack = tables.filter(t => !new RegExp(`JOIN\\s+${t}(\\s|$)`, 'i').test(sql) && !new RegExp(`FROM\\s+${t}(\\s|$)`, 'i').test(sql));
+        if (lack.length) return `「${lack.join('」「')}」テーブルもつなぎましょう。JOIN ${lack[0]} ON ${ons[tables.indexOf(lack[0])]}`;
+        const joins = (sql.match(/\bJOIN\b/gi) || []).length;
+        const onCount = (sql.match(/\bON\b/gi) || []).length;
+        if (onCount < joins) return 'JOIN のあとには、ON 〇〇.列名 = △△.列名 で「つなぐ列」を書きます。';
+        return extra ? extra(e) : null;
+    };
+
+    const sqlJoin = {
+        id: 'sql-join',
+        kind: 'sql',
+        title: '⑥ SQLで分けた表をつなぎ直す（JOIN）',
+        desc: 'シナリオ②で正規化した、文化祭の模擬店の「売上」「商品」「クラス」「担任」の4つのテーブルが入っています。正規化で分けた表は、JOIN でつなぎ直せば、いつでも元の情報を取り出せます。',
+        json: '/database-simulator/exercises/sql-join.json',
+        quiz: { href: '/quiz/sql-scenario-join', label: 'SQLシナリオ課題⑥' },
+        steps: [
+            {
+                text: 'どんなテーブルがあるか一覧を見る',
+                hint: 'SHOW TABLES と打って Enter。シナリオ②で分けた4つのテーブルが並びます。',
+                verb: 'SHOW',
+                ref: 'SHOW TABLES', cmp: 'exact'
+            },
+            {
+                text: '売上テーブルを全部見る（何が売れたかわかる？）',
+                hint: 'SELECT * FROM 売上　商品IDはありますが、商品名や価格がありません。正規化で「商品」テーブルに分けたからです。',
+                verb: 'SELECT',
+                ref: 'SELECT * FROM 売上', cmp: 'exact'
+            },
+            {
+                text: '売上と商品をつないで、売上ID・商品名・数量を出す（結合）',
+                hint: `売上の「商品ID」と、商品の「商品ID」が同じ行どうしをつなぎます。SELECT 売上ID, 商品名, 数量 ${J_ITEM}　ON のあとの「テーブル名.列名」で、どちらのテーブルの列かを指定します。`,
+                verb: 'SELECT',
+                ref: `SELECT 売上ID, 商品名, 数量 ${J_ITEM}`, cmp: 'rows',
+                advise: joinAdvise(['商品'], [ON_ITEM], () => '出す列は 売上ID・商品名・数量 です。ON の左右（売上.商品ID と 商品.商品ID）も確かめましょう。')
+            },
+            {
+                text: 'さらにクラスもつないで、売上ID・商品名・クラス名を出す',
+                hint: `JOIN は続けて書けます。商品の「クラスID」とクラスの「クラスID」でつなぎます。SELECT 売上ID, 商品名, クラス名 ${J_CLASS}`,
+                verb: 'SELECT',
+                ref: `SELECT 売上ID, 商品名, クラス名 ${J_CLASS}`, cmp: 'rows',
+                advise: joinAdvise(['商品', 'クラス'], [ON_ITEM, ON_CLASS], () => '出す列は 売上ID・商品名・クラス名 です。')
+            },
+            {
+                text: '3年1組の売上だけを取り出す（結合して選択）',
+                hint: `JOIN のあとに WHERE を書きます。SELECT 売上ID, 商品名, 数量 ${J_CLASS} WHERE クラス名 = '3年1組'`,
+                verb: 'SELECT',
+                ref: `SELECT 売上ID ${J_CLASS} WHERE クラス名 = '3年1組'`, cmp: 'rows',
+                advise: joinAdvise(['商品', 'クラス'], [ON_ITEM, ON_CLASS], (e) => /WHERE/i.test(e.sql)
+                    ? '条件は クラス名 = \'3年1組\' です（数字も全角・半角に気をつけて）。'
+                    : 'WHERE クラス名 = \'3年1組\' で、行をしぼりましょう。')
+            },
+            {
+                text: 'クラスごとに、売れた個数の合計を出す（GROUP BY・SUM）',
+                hint: `GROUP BY クラス名 でクラスごとにまとめ、SUM(数量) で数量を合計します。SELECT クラス名, SUM(数量) AS 個数 ${J_CLASS} GROUP BY クラス名　AS は列に名前をつけます。`,
+                verb: 'SELECT',
+                ref: `SELECT クラス名, SUM(数量) AS 個数 ${J_CLASS} GROUP BY クラス名`, cmp: 'values',
+                advise: joinAdvise(['商品', 'クラス'], [ON_ITEM, ON_CLASS], (e) => !/GROUP\s+BY/i.test(e.sql)
+                    ? 'クラスごとにまとめるには、最後に GROUP BY クラス名 をつけます。'
+                    : !/SUM\s*\(/i.test(e.sql) ? '個数の合計は SUM(数量) です。COUNT(*) だと「売上の記録が何件あるか」になります。'
+                        : '出す列は、クラス名 と SUM(数量) の2つです。')
+            },
+            {
+                text: '担任の先生ごとに個数を合計し、多い順に並べる（4つのテーブル）',
+                hint: `担任テーブルまでつなぎます（クラス.担任ID = 担任.担任ID）。SELECT 担任名, SUM(数量) AS 個数 ${J_TEACHER} GROUP BY 担任名 ORDER BY 個数 DESC`,
+                verb: 'SELECT',
+                ref: `SELECT 担任名, SUM(数量) AS 個数 ${J_TEACHER} GROUP BY 担任名 ORDER BY 個数 DESC`, cmp: 'values', ordered: true,
+                advise: joinAdvise(['商品', 'クラス', '担任'], [ON_ITEM, ON_CLASS, ON_TEACHER], (e) => !/GROUP\s+BY/i.test(e.sql)
+                    ? '担任の先生ごとにまとめるには GROUP BY 担任名 をつけます。'
+                    : !/ORDER\s+BY/i.test(e.sql) ? '多い順に並べるには、最後に ORDER BY 個数 DESC をつけます。'
+                        : !/DESC/i.test(e.sql) ? 'ORDER BY だけだと少ない順です。多い順は DESC をつけます。'
+                            : '出す列は、担任名 と SUM(数量) の2つです。')
+            }
+        ],
+        doneText: '🎉 シナリオ完了！正規化で分けた表も、JOIN で「同じ値の列」どうしをつなげば元の情報を取り出せます。分けておけば、商品名や担任の先生が変わっても1か所直すだけですみます。'
+    };
+
+    window.DB_SCENARIOS.push(sqlSearch, sqlEdit, sqlJoin);
 })();

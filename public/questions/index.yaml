@@ -196,6 +196,13 @@ questionSets:
   difficulty: easy
   estimatedTime: 25
   category: データベース
+- id: sql-scenario-join
+  title: SQLシナリオ課題⑥分けた表をつなぎ直す
+  description: シミュレータのシナリオ⑥で、正規化した表をJOINでつなぎ、クラスごと・担任ごとに集計する
+  icon: 🔗
+  difficulty: medium
+  estimatedTime: 25
+  category: データベース
 - id: winter-break-01
   title: 冬休み課題①順次構造
   description: Pythonのコードを読んで、変数の値の変化を追跡し、出力結果を予測する問題です。
