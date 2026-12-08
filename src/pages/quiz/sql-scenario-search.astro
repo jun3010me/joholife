@@ -13,11 +13,9 @@ const task = sqlScenarioTaskById('sql-scenario-search')!;
 </Layout>
 
 <script is:inline src="/scripts/certificate-download.js"></script>
-<!-- 判定はシミュレータと同じもの（SQLエンジン → シナリオの定義 → 判定）を使う -->
-<script is:inline src="/database-simulator/scripts/core/sql-engine.js?v=20261203d"></script>
+<!-- 手順の名前と数は、シミュレータのシナリオの定義から読む -->
 <script is:inline>window.DB_SCENARIOS = window.DB_SCENARIOS || [];</script>
-<script is:inline src="/database-simulator/scripts/scenario/sql-scenarios.js?v=20261208b"></script>
-<script is:inline src="/database-simulator/scripts/scenario/sql-judge.js?v=20261208b"></script>
+<script is:inline src="/database-simulator/scripts/scenario/sql-scenarios.js?v=20261208c"></script>
 <script>
   import { mountSqlScenarioSubmit } from '../../components/quiz/sql-scenario-submit.ts';
   mountSqlScenarioSubmit();

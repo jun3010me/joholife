@@ -1,16 +1,13 @@
 // 問題演習「SQLシナリオ課題④⑤」：DB正規化シミュレータの保存JSONを提出して判定し、合格したら修了証を発行する。
 // 画面の流れ・見た目はパリティ・鍵交換の提出ページと同じ（氏名 → 提出 → 判定結果 → 修了証）。
-// 判定は public/database-simulator/scripts/scenario/sql-judge.js の replay()（シミュレータと同じ判定）。
-// ページで sql-engine.js・sql-scenarios.js・sql-judge.js を先に読み込んでおくこと。
+// 判定は、ほかのシナリオ課題（鍵交換など）と同じく、保存JSONのシナリオの記録で行う：
+// シナリオが同じで、すべての手順が「できた」、完了の印がついていれば合格。
+// ページで sql-scenarios.js を先に読み込んでおくこと（手順の名前と数を使う）。
 import { fetchIpAddress, trackingInfo } from './device-fingerprint.ts';
 import { sqlScenarioTaskById, type SqlScenarioTask } from './sql-scenario-tasks.ts';
 
 interface SqlStep { text: string }
-interface SqlScenario { id: string; json: string | null; steps: SqlStep[] }
-interface SqlGlobals {
-  DB_SCENARIOS?: SqlScenario[];
-  DBSqlJudge?: { replay: (sc: SqlScenario, tables: unknown[], lines: string[]) => { steps: boolean[]; completed: boolean } };
-}
+interface SqlScenario { id: string; steps: SqlStep[] }
 export interface SubmissionResult {
   valid: boolean;
   message: string;
@@ -20,42 +17,28 @@ export interface SubmissionResult {
   commands?: number;
 }
 const bad = (message: string): SubmissionResult => ({ valid: false, message });
-const MAX_LINES = 1000;
 
-/** 保存JSONを判定する（打ったコマンドを、まっさらなSQLエンジンで打ち直す） */
-export async function validateSqlScenario(task: SqlScenarioTask, data: unknown): Promise<SubmissionResult> {
-  const g = window as unknown as SqlGlobals;
-  const sc = g.DB_SCENARIOS?.find((s) => s.id === task.scenario);
-  if (!sc || !g.DBSqlJudge) return bad('判定の準備ができませんでした。ページを読み込み直してください。');
-  const d = data as { tables?: unknown; scenario?: { id?: unknown; history?: unknown } } | null;
+/** 保存JSONのシナリオの記録で判定する */
+export function validateSqlScenario(task: SqlScenarioTask, data: unknown): SubmissionResult {
+  const sc = (window as unknown as { DB_SCENARIOS?: SqlScenario[] }).DB_SCENARIOS?.find((s) => s.id === task.scenario);
+  if (!sc) return bad('判定の準備ができませんでした。ページを読み込み直してください。');
+  const d = data as { tables?: unknown; scenario?: { id?: unknown; completed?: unknown; steps?: unknown; history?: unknown } } | null;
   if (!d || typeof d !== 'object' || !Array.isArray(d.tables)) {
     return bad('データベース正規化シミュレータの「💾 保存」で出したJSONファイルではないようです。');
   }
   if (!d.scenario || d.scenario.id !== task.scenario) {
     return bad(`このファイルは、シナリオ「${task.title.replace(/^SQLシナリオ課題/, '')}」を保存したものではありません。シミュレータでそのシナリオを選んでから保存してください。`);
   }
-  const lines = d.scenario.history;
-  if (!Array.isArray(lines) || !lines.every((l) => typeof l === 'string' && l.length <= 2000) || lines.length > MAX_LINES) {
-    return bad('打ったコマンドの記録が読めませんでした。シミュレータで保存し直してください。');
-  }
-  if (lines.length === 0) return bad('コマンドを1つも打っていないようです。「💻 SQLコマンド」でシナリオの手順を進めてから保存してください。');
-  let tables: unknown[] = [];
-  if (sc.json) {
-    try {
-      const r = await fetch(sc.json);
-      tables = ((await r.json()) as { tables: unknown[] }).tables;
-    } catch {
-      return bad('判定用のデータを読み込めませんでした。通信を確かめて、もう一度判定してください。');
-    }
-  }
-  let r: { steps: boolean[]; completed: boolean };
-  try { r = g.DBSqlJudge.replay(sc, tables, lines as string[]); } catch { return bad('打ったコマンドを打ち直す途中で問題が起きました。シミュレータで保存し直してください。'); }
-  const cleared = r.steps.filter(Boolean).length;
-  if (!r.completed) {
-    const i = r.steps.findIndex((x) => !x);
+  const steps = Array.isArray(d.scenario.steps) ? (d.scenario.steps as { done?: unknown }[]) : [];
+  if (steps.length !== sc.steps.length) return bad('シナリオの記録が読めませんでした。シミュレータで保存し直してください。');
+  const i = steps.findIndex((s) => !s || s.done !== true);
+  const cleared = steps.filter((s) => s && s.done === true).length;
+  if (i >= 0) {
     return bad(`手順${i + 1}「${sc.steps[i].text}」がまだクリアできていません（${cleared}/${sc.steps.length}手順クリア）。シミュレータでシナリオを最後まで進めてから、もう一度保存してください。`);
   }
-  return { valid: true, message: `シナリオの${sc.steps.length}手順をすべてクリアしました。`, cleared, total: sc.steps.length, commands: lines.length };
+  if (d.scenario.completed !== true) return bad('シナリオが完了になっていません。最後の手順まで進めてから保存してください。');
+  const commands = Array.isArray(d.scenario.history) ? d.scenario.history.length : undefined;
+  return { valid: true, message: `シナリオの${sc.steps.length}手順をすべてクリアしました。`, cleared, total: sc.steps.length, commands };
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -167,14 +150,13 @@ class Session {
     drop.ondragleave = () => { drop.style.borderColor = 'var(--border)'; };
     drop.ondrop = (e) => { e.preventDefault(); drop.style.borderColor = 'var(--border)'; take(e.dataTransfer?.files[0]); };
     input.onchange = () => take(input.files?.[0]);
-    const judge = async (data: unknown) => {
-      submit.disabled = true; submit.textContent = '判定中…';
-      const r = await validateSqlScenario(this.task, data);
+    const judge = (data: unknown) => {
+      const r = validateSqlScenario(this.task, data);
       this.result = r;
       if (r.valid) this.renderCertificate(r.message);
       else this.renderSubmit(r.message);
     };
-    submit.onclick = () => { void judge(this.data); };
+    submit.onclick = () => judge(this.data);
   }
 
   renderCertificate(message: string) {
@@ -226,7 +208,8 @@ class Session {
     ctx.fillStyle = '#047857'; const title = `「${this.task.title}」`; this.fit(ctx, title, 'bold', 28, W - 120); ctx.fillText(title, W / 2, 370);
     // 課題名の下に、クリアした手順の数と打ったコマンドの回数を印字する
     ctx.font = '18px sans-serif'; ctx.fillStyle = '#374151';
-    ctx.fillText(`クリアした手順：${this.result?.cleared ?? 0}/${this.result?.total ?? 0}　打ったコマンド：${this.result?.commands ?? 0}回`, W / 2, 415);
+    const cmd = this.result?.commands !== undefined ? `　打ったコマンド：${this.result.commands}回` : '';
+    ctx.fillText(`クリアした手順：${this.result?.cleared ?? 0}/${this.result?.total ?? 0}${cmd}`, W / 2, 415);
     ctx.font = '18px sans-serif'; ctx.fillStyle = '#6b7280';
     ctx.fillText(`発行日: ${new Date().toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric' })}`, W / 2, 450);
     ctx.font = 'bold 20px sans-serif'; ctx.fillStyle = '#059669'; ctx.fillText('じょうほうらいふ', W / 2, 520);
