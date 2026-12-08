@@ -128,16 +128,16 @@ test('①③④：保存→読込で続きから。問題を書き換えたフ�
   assert.match(validateSubmission(forged2, 'deviation-score').message, /正解していない問題/);
 });
 
-test('問題演習の課題は①〜⑬の13個。番号・シナリオ・一覧（index.yaml と categoryConfig）がそろっている', () => {
+test('問題演習の課題は①〜⑬の13個。番号・シナリオ・一覧（index.yaml と単元の地図）がそろっている', () => {
   assert.deepEqual(DATA_ANALYSIS_TASKS.map((t) => t.id), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((i) => `data-analysis-${i}`));
   const yaml = readFileSync(root('public/questions/index.yaml'), 'utf-8');
-  const page = readFileSync(root('src/pages/quiz/index.astro'), 'utf-8');
+  const page = readFileSync(root('src/components/quiz/unit-map.ts'), 'utf-8');
   DATA_ANALYSIS_TASKS.forEach((t, i) => {
     const s = SCENARIOS[t.scenarioId];
     assert.equal(s, SCENARIO_LIST[i], `${t.id} はシナリオの${i + 1}番目`);
     assert.ok(t.title.includes(s.title), `${t.id}：課題名にシナリオ名「${s.title}」が入っている`);
     assert.ok(yaml.includes(`- id: ${t.id}\n  title: ${t.title}\n`), `${t.id} が index.yaml にある`);
-    assert.ok(page.includes(`'${t.id}'`), `${t.id} が categoryConfig にある`);
+    assert.ok(page.includes(`'${t.id}'`), `${t.id} が単元の地図（unit-map.ts）にある`);
     assert.ok(readFileSync(root(`src/pages/quiz/${t.id}.astro`), 'utf-8').includes(`taskById('${t.id}')`));
   });
 });

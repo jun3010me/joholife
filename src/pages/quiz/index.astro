@@ -3,6 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import fs from 'node:fs';
 import path from 'node:path';
 import yaml from 'js-yaml';
+import '../../styles/kiroku-transfer.css';
 
 // 一覧に必要な項目だけを、ビルドのときに読み込んでページに埋め込む。
 // （以前はページを開いてから index.yaml とプログラミング問題のYAMLを1つずつ順番に取りに行っていたため、表示が遅かった）
@@ -29,9 +30,15 @@ const listJson = JSON.stringify([...questionSets, ...programmingSets]).replace(/
     </div>
     <script type="application/json" id="quiz-list-data" set:html={listJson}></script>
   </div>
+  <script is:inline src="/scripts/certificate-download.js"></script>
 </Layout>
 
 <script>
+import { UNIT_MAP, SCENARIO_OF, orderOf } from '../../components/quiz/unit-map.ts';
+import { mountKirokuTransfer } from '../../components/quiz/kiroku-transfer.ts';
+import { browserStorage } from '../../utils/joholife-storage/keys.ts';
+import { readProgress, isDone } from '../../utils/joholife-storage/progress.ts';
+
 // YAML parsing function (simple implementation for basic YAML)
 function parseSimpleYAML(yamlText) {
   const lines = yamlText.split('\n');
@@ -400,102 +407,18 @@ class QuizApp {
       isLoading: false
     };
 
-    // カテゴリ定義と順序
-    // section … 一覧の見出し（'kadai' = いちばん上の課題、'unit' = 単元）
-    // groups  … カテゴリの中をさらに小見出しで分けるとき（order はそこから自動で作る）
-    const categoryConfig = [
-      {
-        id: 'kadai-joho1',
-        section: 'kadai',
-        title: '情報Ⅰ',
-        icon: '1️⃣',
-        note: '📢 2026年の情報Ⅰの冬休み課題は、このサイトにはありません。担当の先生の指示にしたがってください。',
-        groups: [
-          { title: '冬休み課題2025（Pythonのコードトレース）', order: ['winter-break-01', 'winter-break-02', 'winter-break-03', 'winter-break-04', 'winter-break-05', 'winter-break-06'] }
-        ]
-      },
-      {
-        id: 'kadai-joho2',
-        section: 'kadai',
-        title: '情報Ⅱ',
-        icon: '2️⃣',
-        groups: [
-          { title: '冬休み課題2026（データの分析）', order: ['winter-da-1', 'winter-da-2', 'winter-da-3', 'winter-da-4', 'winter-da-5', 'winter-da-6'] },
-          { title: '夏休み課題（提出できなかった人向け）', order: ['summer-lit-1', 'summer-lit-2', 'summer-lit-3', 'summer-lit-4', 'summer-lit-5', 'summer-lit-6'] }
-        ]
-      },
-      {
-        id: 'digital',
-        section: 'unit',
-        title: 'デジタル化',
-        icon: '💾',
-        order: ['binary_conversion', 'hex_conversion', 'image_digitization', 'logic-circuits']
-      },
-      {
-        id: 'ethics',
-        section: 'unit',
-        title: '情報モラル',
-        icon: '⚖️',
-        order: ['copyright', 'industrial', 'portrait', 'moraru', 'sports_festival_smartphone']
-      },
-      {
-        id: 'network',
-        section: 'unit',
-        title: 'ネットワーク',
-        icon: '🌐',
-        order: [
-          'network1', 'network2',
-          'network-construction', 'network-troubleshooting', 'network-construction-3',
-          'network-construction-4', 'network-construction-5',
-          'subnet_mask_conversion', 'subnet_calculation', 'subnet_address_calculation',
-          'network-construction-6', 'network-construction-7'
-        ]
-      },
-      {
-        id: 'error-detection',
-        section: 'unit',
-        title: '通信の誤り検出',
-        icon: '📡',
-        order: ['parity-1', 'parity-2']
-      },
-      {
-        id: 'cryptography',
-        section: 'unit',
-        title: '暗号・認証',
-        icon: '🔑',
-        order: ['key-exchange-dh', 'key-exchange-passkey', 'key-exchange-phish', 'key-exchange-sig', 'key-exchange-cert', 'key-exchange-three', 'key-exchange-mitm', 'key-exchange-three-min', 'key-exchange-replay', 'key-exchange-swap']
-      },
-      {
-        id: 'programming',
-        section: 'unit',
-        title: 'プログラミング',
-        icon: '🐍',
-        order: ['hello-world', 'multiplication', 'conditional', 'for-loop', 'list-loop', 'sum-calculation', 'linear-search', 'binary-search', 'bubble-sort', 'selection-sort', 'leap-year', 'gcd-euclidean', 'prime-number', 'decimal-to-binary-conversion', 'binary-to-decimal-conversion'],
-        isProgramming: true
-      },
-      {
-        id: 'python-lesson',
-        section: 'unit',
-        title: 'Pythonシナリオレッスン',
-        icon: '🐍',
-        order: ['python-lesson-1', 'python-lesson-2', 'python-lesson-3', 'python-lesson-4', 'python-lesson-5', 'python-lesson-6', 'python-lesson-7', 'python-lesson-8']
-      },
-      {
-        id: 'database',
-        section: 'unit',
-        title: 'データベース',
-        icon: '🗄️',
-        order: ['words-db-1', 'words-db-2', 'database-normalization', 'database-normalization-2', 'database-normalization-3', 'sql-select', 'sql-exercise-2']
-      },
-      {
-        id: 'data-analysis',
-        section: 'unit',
-        title: 'データの分析',
-        icon: '📊',
-        order: ['words-da-1', 'words-da-2', 'words-da-3', 'data-analysis-1', 'data-analysis-2', 'data-analysis-3', 'data-analysis-4', 'data-analysis-5', 'data-analysis-6', 'data-analysis-7', 'data-analysis-8', 'data-analysis-9', 'data-analysis-10', 'data-analysis-11', 'data-analysis-12', 'data-analysis-13']
-      }
-    ];
-    categoryConfig.forEach(c => { if (c.groups) c.order = c.groups.flatMap(g => g.order); });
+    // カテゴリ定義と順序は「単元の地図」（src/components/quiz/unit-map.ts）にだけ書く
+    const categoryConfig = UNIT_MAP.map(c => ({ ...c, order: orderOf(c) }));
+
+    // シナリオの記録（joholife:ツールID:v1:progress）で終わっているものに印をつける
+    const store = browserStorage();
+    const progressCache = new Map();
+    const scenarioDone = (id) => {
+      const link = SCENARIO_OF[id];
+      if (!link || !store) return false;
+      if (!progressCache.has(link.tool)) progressCache.set(link.tool, readProgress(store, link.tool));
+      return isDone(progressCache.get(link.tool), link.scenario);
+    };
 
     const byId = new Map(this.questionSets.map(s => [s.id, s]));
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
@@ -509,7 +432,7 @@ class QuizApp {
         <a href="${href}" class="qz-row">
           <span class="qz-row-icon" aria-hidden="true">${esc(set.icon)}</span>
           <span class="qz-row-main">
-            <span class="qz-row-title">${esc(set.title)}</span>
+            <span class="qz-row-title">${scenarioDone(set.id) ? '<span class="qz-done" title="シナリオが終わっています">✅</span>' : ''}${esc(set.title)}</span>
             <span class="qz-row-desc">${esc(set.description)}</span>
           </span>
           <span class="qz-row-meta">
@@ -560,10 +483,20 @@ class QuizApp {
           <div id="alert-container"></div>
           <p>カテゴリをタップすると、問題の一覧が開きます</p>
         </div>
+        <div id="kiroku-transfer"></div>
         ${section('kadai', '📝 冬休み課題', '')}
         ${section('unit', '📚 単元ごとの問題演習', '')}
       </div>
     `;
+
+    // 学習記録の書き出し・読み込み。読み込んだあとに一覧を描き直しても、ボタンと結果の表示はそのまま残す
+    const kkSlot = document.getElementById('kiroku-transfer');
+    if (kkSlot && this.kirokuPanel) {
+      kkSlot.replaceWith(this.kirokuPanel);
+    } else if (kkSlot) {
+      this.kirokuPanel = kkSlot;
+      mountKirokuTransfer(kkSlot, { onImported: () => this.render() });
+    }
 
     container.querySelectorAll('details.qz-cat').forEach((d) => {
       d.addEventListener('toggle', () => {
@@ -744,6 +677,7 @@ document.addEventListener('DOMContentLoaded', () => {
 .qz-row:hover, .qz-row:focus-visible { background: #eff6ff; }
 .qz-row-icon { font-size: 1.15rem; min-width: 1.5rem; text-align: center; flex-shrink: 0; white-space: nowrap; letter-spacing: -.1em; }
 .qz-row-main { flex: 1; min-width: 0; }
+.qz-done { margin-right: .3rem; }
 .qz-row-title { display: block; font-size: .92rem; font-weight: 600; line-height: 1.4; }
 .qz-row-desc { display: none; font-size: .8rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .qz-row-meta { display: flex; flex-direction: column; align-items: flex-end; gap: .15rem; font-size: .7rem; color: var(--text-muted); flex-shrink: 0; white-space: nowrap; }

@@ -16,7 +16,7 @@
 1. **解説ページ**: 単元別の学習内容解説
 2. **シミュレータ**: インタラクティブな学習体験
 3. **問題演習**: YAML形式の問題データによる演習システム
-4. **プログラミングレッスン**: ステップバイステップのPython学習
+4. **Pythonシナリオレッスン**: `/python-scenario`（ステップバイステップのPython学習）
 5. **プログラミング問題演習**: AtCoder風のコード判定システム
 
 ### 技術構成
@@ -110,169 +110,32 @@
 
 ---
 
-## プログラミングレッスンシステム
+## 共通ルールと共通の土台（2026-12-08〜）
 
-- **レッスン一覧ページ**: `src/pages/programming-lessons/index.astro`
-- **個別レッスンページ**: `src/pages/programming-lessons/[lesson_id].astro`
-- **Python実行環境**: Pyodideを使用したブラウザ内Python実行
+これから作るもの・作り直すものは、Obsidian の「じょうほうらいふ共通ルール（v1.0）」に合わせる。その土台になるコードは次のとおり。
 
-### プログラミングレッスンの特徴
+### 端末に保存する名前（`src/utils/joholife-storage/`、UI非依存・テストあり）
+- 名前の形は `joholife:ツールID:v版:中身`（`keys.ts` の `joholifeKey()` で作る）。シナリオの記録は `…:v1:progress`、画面の好みは `…:v1:prefs`、フリー状態で作ったものは `…:v1:free`
+- サイト共通：`joholife:common:v1:student-name`／`device-id`／`theme`（`COMMON`）
+- 新しいツールはこの形で保存するだけで、学習記録の書き出し・読み込みに自動で入る（書き出しの仕組みは直さなくてよい）
+- 古い名前（`quizStudentName`・`pythonScenarioProgress:v1` など）は `legacy.ts` の `LEGACY_KEYS` に並べてある。`Layout.astro` が毎回、古い名前の中身を新しい名前へ写す（古い名前は消さない）。読み込みのときは新旧両方に書く。ツールが新しい名前で読み書きするようになったら、その行を消す
+- シナリオの記録（§4）：`progress.ts`。`touchScenario()`（始めた・続けた）、`finishScenario()`（最後の手順まで終えた）、`readProgress()`。シナリオIDは英小文字・数字・ハイフン。番号（①や -3）ではなく名前のIDにする
+- 一度公開したIDは変えない。消したIDは使い回さない（永久欠番）
 
-1. **ステップバイステップ学習**
-   - 各レッスンは複数のステップに分かれており、段階的に学習できる
-   - 各ステップにはコード例、説明、解説が含まれる
+### 学習記録の書き出し・読み込み（§5）
+- しくみ：`src/utils/joholife-storage/transfer.ts`（`buildExport` → `parseKirokuFile` → `planImport` → `applyImport`）
+- ボタン：`src/components/quiz/kiroku-transfer.ts` の `mountKirokuTransfer(要素, { compact })`、見た目は `src/styles/kiroku-transfer.css`（`kk-`）。今は問題演習の一覧のいちばん上にある。シミュレータのメニューにも同じものを置ける（`compact: true`）
+- ファイル名 `joholife-kiroku-YYYYMMDD.json`、中身 `{ app: "joholife", format: 1, exportedAt, items }`。端末識別コードは入れない（なりすまし防止のため）
+- 読み込みは合わせる：`…:progress` は §4 のルール、`common:` と `prefs` は今の端末を優先、それ以外は保存日時（updatedAt・savedAt・at）が新しいほう、比べられなければ今の端末。Pythonシナリオ（今の形）とパリティは専用の合わせ方（`SPECIAL`）
+- 記録の形を変えるときは版を上げ（v1→v2）、読み込むときに古い形を読み替える
 
-2. **実行可能なコードエディタ**
-   - CodeMirrorを使用したシンタックスハイライト付きエディタ
-   - Pyodideによるブラウザ内でのPython実行
-   - リアルタイムでの実行結果表示
+### 単元の地図（`src/components/quiz/unit-map.ts`）
+- 問題演習の一覧の並び・どの単元に入るかは、ここ（`UNIT_MAP`）にだけ書く
+- `SCENARIO_OF` に「問題演習のID → { tool, scenario }」を書くと、そのシナリオの記録が done のとき一覧に ✅ が出る（シミュレータが §4 の形で記録するようになったら足す）
+- テスト（`src/utils/joholife-storage/__tests__/unit-map.test.ts`）が、IDの重なりと、問題データがあるかを確かめる
 
-3. **コピー&ペースト機能**
-   - 各ステップのコード例をワンクリックでエディタにコピー可能
-   - 学習者が手軽にコードを試せる
-
-### 新しいレッスンを追加する手順
-
-1. **レッスン一覧に追加**
-   `src/pages/programming-lessons/index.astro`の`lessons`配列に新しいレッスンを追加：
-   ```javascript
-   {
-       id: 'lesson-id',           // URLに使用されるID
-       title: 'レッスンタイトル',
-       description: 'レッスンの説明',
-       icon: '📝',                // 絵文字アイコン
-       difficulty: 'easy|medium|hard',
-       estimatedTime: 10,         // 推定学習時間（分）
-       color: 'from-blue-500 to-indigo-600'  // Tailwindのグラデーション
-   }
-   ```
-
-2. **レッスンページの作成**
-   `src/pages/programming-lessons/[lesson-id].astro`を作成：
-   ```javascript
-   const steps = [
-       {
-           id: 1,
-           title: 'ステップタイトル',
-           description: 'ステップの説明',
-           code: 'print("Hello")',  // コード例（\nで改行）
-           explanation: '詳しい解説'
-       },
-       // 追加のステップ...
-   ];
-   ```
-
-3. **既存のレッスンをテンプレートとして使用**
-   - `src/pages/programming-lessons/print.astro`をコピーして編集
-   - `steps`配列の内容を変更するだけで新しいレッスンが作成できる
-
-### レッスンページの構造
-
-- **左側**: ステップカード（スクロール可能）
-  - 各ステップの説明
-  - コード例
-  - 解説
-  - コピーボタン
-
-- **右側**: Pythonエディタ（固定表示）
-  - CodeMirrorエディタ
-  - 実行ボタン・クリアボタン
-  - 実行結果表示エリア
-
-### レッスン作成のベストプラクティス
-
-1. **適切なステップ数**: 5-10ステップが理想的
-2. **段階的な難易度**: 簡単なものから徐々に複雑に
-3. **実践的なコード例**: 実際に動くコードを提供
-4. **丁寧な解説**: 初心者にもわかりやすい説明
-5. **コメント付きコード**: 複雑なコードにはコメントを追加
-
-### プログラミングレッスン作成依頼のプロンプト例
-
-**基本的な依頼の例：**
-
-```
-「じょうほうらいふ」のプログラミングレッスンに「変数」についてのレッスンを追加してください。
-
-以下の内容を段階的に学習できるようにしてください：
-- 変数とは何か
-- 変数の作り方（代入）
-- 変数の使い方
-- 変数名のルール
-- 複数の変数を使った計算
-
-各ステップには、コード例と解説を含めてください。
-```
-
-**詳細な依頼の例：**
-
-```
-「じょうほうらいふ」のプログラミングレッスンに「if文（条件分岐）」のレッスンを追加してください。
-
-【基本情報】
-- レッスンID: if-statement
-- レッスンタイトル: if文（条件分岐）
-- 難易度: easy
-- 推定学習時間: 15分
-- アイコン: 🔀
-- カラー: from-green-500 to-teal-600
-
-【学習ステップ（7ステップ）】
-1. if文とは何か（基本的な説明）
-2. 単純なif文（条件が真の場合のみ実行）
-3. if-else文（条件が偽の場合の処理）
-4. 比較演算子の使い方（==, !=, >, <, >=, <=）
-5. elif文（複数の条件分岐）
-6. 論理演算子の使い方（and, or, not）
-7. 実践例：年齢判定プログラム
-
-【要望】
-- 初心者にもわかりやすい説明を心がける
-- 各ステップで実際に動くコードを提供
-- コメントを適切に入れる
-- 日本語の変数名や値を使って親しみやすくする
-```
-
-**複数レッスンの一括依頼の例：**
-
-```
-「じょうほうらいふ」のプログラミングレッスンに以下の3つのレッスンを追加してください：
-
-1. **リスト（配列）の基礎**
-   - リストの作成
-   - 要素の追加・削除
-   - インデックスを使った要素へのアクセス
-   - リストの操作メソッド（append, remove, pop等）
-
-2. **for文（繰り返し）**
-   - for文の基本
-   - rangeを使った繰り返し
-   - リストの要素を順番に処理
-   - ネストしたfor文
-
-3. **関数の定義**
-   - 関数とは何か
-   - defを使った関数定義
-   - 引数と戻り値
-   - 関数の呼び出し方
-   - 実践例：複数の関数を組み合わせる
-
-各レッスンは5-8ステップで構成し、初心者向けの丁寧な解説とコード例を含めてください。
-```
-
-### よくある依頼パターン
-
-1. **特定のトピックのレッスン作成**
-   - 「○○についてのレッスンを作成してください」
-   - 学習内容を箇条書きで指定
-
-2. **既存レッスンの改善**
-   - 「print関数のレッスンにf文字列のステップを追加してください」
-   - 特定のステップの修正や追加
-
-3. **演習問題の追加**
-   - 「変数のレッスンに練習問題を追加してください」
-   - 学習後の確認問題の作成
+### 削除したページ（2026-12-08）
+- どこからもリンクされていなかった `/database-normalization`（旧正規化）・`/algorithms`・`/programming-lessons`（旧Pythonレッスン）は削除した。`public/database-normalization/*.csv` はDB正規化シミュレータが使うので残している
 
 ---
 
@@ -381,14 +244,13 @@ questions:
    - `questionSets`配列に新しい問題セットのIDを追加
    - この手順を忘れると、問題データは存在しても読み込まれない
 
-2. **`src/pages/quiz/index.astro`の`categoryConfig`への追加（最重要！）**
+2. **`src/components/quiz/unit-map.ts`（単元の地図）の`UNIT_MAP`への追加（最重要！）**
    - 該当するカテゴリの`order`配列に新しい問題セットのIDを追加
    - 例：データベースの問題なら、`database`カテゴリの`order`配列に追加
    - カテゴリに `note` を書くと、開いたときにいちばん上にお知らせとして表示する（例：情報Ⅰの「2026年の冬休み課題はこのサイトにはない」）
    - 冬休み課題などの課題は、いちばん上の `section: 'kadai'` のカテゴリ（`kadai-joho1`＝情報Ⅰ、`kadai-joho2`＝情報Ⅱ）の `groups` に追加する（`groups` は小見出しごとの `{ title, order }`。`order` は自動で作られる）
-   - **この手順を忘れると、問題一覧ページに表示されません！**
-   - 場所：`render()` の中の`categoryConfig`配列
-   - 一覧は、カテゴリごとの折りたたみ（`<details>`）＋1行表示（`.qz-row`）。開いたカテゴリは localStorage（`quizOpenCategories`）に覚える。`/quiz#database` のようにカテゴリIDを付けると、そのカテゴリを開いて表示する
+   - **この手順を忘れると、問題一覧ページに表示されません！**（`npm test` の単元の地図のテストが、IDの重なりと問題データの有無を確かめる）
+   - 一覧の表示は `src/pages/quiz/index.astro`。カテゴリごとの折りたたみ（`<details>`）＋1行表示（`.qz-row`）。開いたカテゴリは localStorage（`quizOpenCategories`）に覚える。`/quiz#database` のようにカテゴリIDを付けると、そのカテゴリを開いて表示する
 
 **この2つのファイルへの追加を忘れると、問題が表示されないトラブルが必ず発生します。毎回確認してください。**
 
@@ -527,7 +389,7 @@ AtCoderのような、Pythonのコードを入力してその場で判定でき�
    ```
 
 4. **問題一覧ページへの追加（重要！）**
-   - `src/pages/quiz/index.astro`の`categoryConfig`配列内のプログラミングカテゴリ（404-409行目付近）にある`order`配列に新しい問題IDを追加
+   - `src/components/quiz/unit-map.ts`の`UNIT_MAP`のプログラミングカテゴリにある`order`配列に新しい問題IDを追加
    ```javascript
    {
      id: 'programming',
@@ -599,7 +461,7 @@ AtCoderのような、Pythonのコードを入力してその場で判定でき�
 ### 問題作成時の注意点
 
 1. **問題一覧ページへの追加を忘れずに！（最重要）**
-   - プログラミング問題を追加する際は、必ず`src/pages/quiz/index.astro`の`order`配列にも問題IDを追加すること
+   - プログラミング問題を追加する際は、必ず`src/components/quiz/unit-map.ts`の`order`配列にも問題IDを追加すること
    - この手順を忘れると、問題ファイルは作成されても`/quiz`ページの一覧に表示されない
    - よく忘れがちな手順なので特に注意
 
@@ -1199,7 +1061,7 @@ Pythonのコードトレース問題を記述式で解答するシステムで�
 - **ページ**: `src/pages/quiz/words-<分野>-<番号>.astro`（中身は `data-deck` を変えるだけ）
 - **確認問題**: `public/questions/words-<分野>-<番号>-check/questions.yaml`
 - `?slide=3` で3枚目から開ける。←→キー・左右スワイプでめくれる
-- 追加するときは、スライドと確認問題の両方を `public/questions/index.yaml` に追加し、**スライドのIDだけ** `src/pages/quiz/index.astro` の `categoryConfig` に入れる（確認問題は一覧に出さず、スライドのまとめから進む）
+- 追加するときは、スライドと確認問題の両方を `public/questions/index.yaml` に追加し、**スライドのIDだけ** `src/components/quiz/unit-map.ts` の `UNIT_MAP` に入れる（確認問題は一覧に出さず、スライドのまとめから進む）
 - 選択肢・ヒント・タイトルでは、半角の `:` と引用符（`'` `"`）を使わない（`[unit].astro` の読み込みで切れたり消えたりする）
 
 | スライド | 内容 |
@@ -1214,9 +1076,9 @@ Pythonのコードトレース問題を記述式で解答するシステムで�
 
 ## Pythonシナリオレッスン（試作）
 
-今のプログラミングレッスン（`programming-lessons/`）は打つ量が多く生徒がうんざりしていたため、シミュレーターのシナリオ機能のPython版として新しく作ったもの。
+前のプログラミングレッスン（`programming-lessons/`、2026-12-08 削除）は打つ量が多く生徒がうんざりしていたため、シミュレーターのシナリオ機能のPython版として新しく作ったもの。
 
-- トップページの「プログラミングレッスン」のカードは `/python-scenario` を指す（2026-12-07 に付け替え）。前のレッスン（`/programming-lessons`）はURLを直接開けばこれまでどおり使え、一覧のいちばん上に新しいレッスンへの案内を出している
+- トップページの「プログラミングレッスン」のカードは `/python-scenario` を指す（2026-12-07 に付け替え）。前のレッスン（`/programming-lessons`）は 2026-12-08 に削除した
 
 - **ページ**: `/python-scenario`（`?unit=print|variables|input|if|list|for|while|function` で単元を指定）
 - **単元・手順・判定**: `src/utils/python-scenario/scenarios.ts`（UI非依存）
@@ -1241,7 +1103,7 @@ Pythonのコードトレース問題を記述式で解答するシステムで�
 - 「▶ 実行」ボタンはエディタのすぐ下（結果の上）。上から「打つ → 実行 → 結果」の順に並べる
 - PC（861px〜）では、エディタにカーソルを置くときにページをスクロールさせない（`focus({ preventScroll: true })`）。手順を切り替えたら「やること」が見える位置まで戻す。スマホは `cm.focus()` のまま（エディタが見える位置までスクロールする）
 - 修了証：レッスンの「💾 修了証用に保存」で単元ごとのJSON（`simulator: 'python-scenario'`）を出し、問題演習の `/quiz/python-lesson-<番号>`（カテゴリ `python-lesson`）に提出する。この端末に自動保存された記録（`pythonScenarioProgress:v1`）でも判定できる。判定（`src/utils/python-scenario/submission.ts`）は完了の印を信じず、打った行で全手順を Pyodide で実行し直して `judge` を通るか確かめる。課題の一覧は `src/utils/python-scenario/tasks.ts`、提出画面は `src/components/quiz/python-lesson-submit.ts`
-- 単元を足したら、`pages/quiz/python-lesson-<番号>.astro`・`public/questions/index.yaml`・`pages/quiz/index.astro` の `python-lesson` の `order` にも追加する
+- 単元を足したら、`pages/quiz/python-lesson-<番号>.astro`・`public/questions/index.yaml`・`components/quiz/unit-map.ts` の `python-lesson` の `order` にも追加する
 
 ## 提出ページの「この端末の記録」
 

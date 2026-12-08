@@ -173,6 +173,14 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
     </footer>
 
     <script>
+        // 端末に保存する名前をそろえる（共通ルール §3）。古い名前の中身を新しい名前へ写す（古い名前は残す）
+        import { browserStorage } from '../utils/joholife-storage/keys.ts';
+        import { mirrorLegacyKeys } from '../utils/joholife-storage/legacy.ts';
+        const joholifeStore = browserStorage();
+        if (joholifeStore) mirrorLegacyKeys(joholifeStore);
+    </script>
+
+    <script>
         // ハンバーガーメニューの制御
         document.addEventListener('DOMContentLoaded', function() {
             const navToggle = document.querySelector('.nav-toggle');
