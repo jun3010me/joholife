@@ -146,6 +146,7 @@
 | 鍵交換 `key-exchange` | 自由モード（前の状態を戻す。「クリア」で消す） | `state` は `KeyLab.toJSON()`（続きから再開） | `{ savedAt, state }` |
 | データ分析 `data-analysis` | 自由に分析する（前に使ったほう） | `state` は `{ session, draft }`（`utils/data-analysis/autosave.ts`。古い `…:state:<ID>` は `upgradeOldAutosave` が写す） | `{ kind, savedAt, describe, correlation }` |
 | Pythonシナリオ `python-scenario` | 最後に取り組んだ単元（レッスンなのでフリー状態はない） | `state` は `{ done, typed, at }` | なし |
+| DB正規化 `database-simulator` | シナリオ①（`?mode=free` で自由モード。シナリオは前回の続きから） | `state` は保存JSONと同じ形（`buildSaveData()`） | なし |
 | パリティ `parity-check` | 今までどおり（`?scenario=even-odd／two-dim` でそのステージへ） | 課題①=`even-odd`、課題②=`two-dim`。終わったかだけ（`utils/parity-check/progress.ts`） | 操作の記録は `joholife:parity-check:v1` のまま |
 - どれもメニューに「🗂️ 学習記録」ボタン（`src/components/quiz/kiroku-menu.ts` の `mountKirokuMenu`）。読み込んだら自動保存を止めて `location.reload()` する
 - テスト（`src/utils/joholife-storage/__tests__/unit-map.test.ts`）が、IDの重なりと、問題データがあるかを確かめる
@@ -673,6 +674,10 @@ AtCoderのような、Pythonのコードを入力してその場で判定でき�
 - シナリオを選ぶと、`public/database-normalization/normalization-N.csv` を自動で読み込む
 - 左の引き出しに手順・今の手順のヒント・遠回りしたときの助言（`advice`）を表示。完了すると、問題演習（課題①〜③）へのリンクを表示
 - 保存するJSONに `scenario`（id・完了したか・各手順の状態）を追加する（判定ページは無視するので、提出には影響しない）
+- **シナリオの記録（共通ルール §4、2026-12-08〜）**：ツールIDは `database-simulator`（`joholife:database-simulator:v1:progress`）。`state` は「💾 保存」と同じ形のJSON（`buildSaveData()`）。読み書きは `src/utils/database-simulator/progress.ts`（`exposeDbProgress()` がページの module script で `window.JoholifeProgress` を用意し、素のJSの `scenario-mode.js` が使う。`readDbRecord()` は提出ページ用）
+  - 開いただけでは記録しない（読み込み直後は `quietSave()`）。操作で中身が変わったとき `touch`、完了していれば `finish`。SQLターミナルを開いている間は、SQLエンジンの中身からテーブルを作って記録する（`currentTables()`）
+  - シナリオを開くと、記録があれば前回の続きから始まる（`resume()`）。「🔄 リセット」で最初から（最初の状態を記録し直す）。シナリオの作業は記録に残るので、シナリオの切り替え・自由モードへの切り替えでは確認を出さない（自由モード → シナリオのときだけ確認）
+  - 問題演習の一覧の ✅（`unit-map.ts` の `SCENARIO_OF`：正規化①〜③＝`library`／`festival`／`grades`、SQL④⑤＝`sql-search`／`sql-edit`）
 - 各手順の `check(sim)` は、その時点の状態だけで判定する（順番には依存しない）。テーブル名ではなく列と主キーで判定する
 - シナリオを足すときは、`scenarios.js` の `DB_SCENARIOS` に追加し、CSVを `public/database-normalization/` に置く
 
@@ -1140,4 +1145,4 @@ Pythonのコードトレース問題を記述式で解答するシステムで�
 - データ分析：`Autosave`（`joholife:data-analysis:v1:progress` の `state.session`）を、保存JSONと同じものとして判定
 - 鍵交換シミュレータ：シナリオの課題は `joholife:key-exchange:v1:progress` の `state`、自由モードの課題は `joholife:key-exchange:v1:free` の `state`（どちらも `KeyLab.toJSON()` と同じ形。`src/utils/key-exchange-simulator/local-record.ts`）
 - パリティ：操作の記録（`joholife:parity-check:v1`）を `buildSave` で保存JSONの形にして判定
-- DB正規化シミュレータのシナリオは自動保存がないので、ファイル提出のみ
+- DB正規化シミュレータ：`joholife:database-simulator:v1:progress` のそのシナリオが `done` なら合格（`readDbRecord`）。途中なら止まっている手順を伝える。正規化①〜③の提出ページ（`database-normalization*.astro`）は、ファイルのときは今までどおりテーブルの形で判定し、この端末の記録のときはシナリオを終えたかで判定する。SQL④⑤は `sql-scenario-submit.ts` の `validateLocalRecord`

@@ -181,7 +181,12 @@ import Layout from '../layouts/Layout.astro';
     <script src="/database-simulator/scripts/scenario/scenarios.js?v=20261204a" is:inline></script>
     <script src="/database-simulator/scripts/scenario/sql-scenarios.js?v=20261208c" is:inline></script>
     <script src="/database-simulator/scripts/scenario/sql-judge.js?v=20261208b" is:inline></script>
-    <script src="/database-simulator/scripts/scenario/scenario-mode.js?v=20261208b" is:inline></script>
+    <!-- シナリオの記録（共通ルール §4）。scenario-mode.js が window.JoholifeProgress で読み書きする -->
+    <script>
+      import { exposeDbProgress } from '../utils/database-simulator/progress.ts';
+      exposeDbProgress();
+    </script>
+    <script src="/database-simulator/scripts/scenario/scenario-mode.js?v=20261208d" is:inline></script>
 
     <style>
         /* ページ固有のスタイル */

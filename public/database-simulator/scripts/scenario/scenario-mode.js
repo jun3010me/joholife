@@ -3,6 +3,9 @@
 // ・saveState / restoreState のあとに進み具合を判定する（操作・戻る・進む・読込のすべてが通る）
 // ・reset はシナリオモードでは「シナリオを最初から」にする
 // ・saveDatabase は、保存するJSONにシナリオの進み具合を足す
+// ・シナリオの記録（共通ルール §4、joholife:database-simulator:v1:progress）に、保存JSONと同じ形の state を残す
+//   （ページの module script が window.JoholifeProgress を用意する。開いただけでは記録しない）
+//   次にそのシナリオを開くと、前回の続きから始まる。「🔄 リセット」で最初から
 (function () {
     const DRAWER_WIDTH = 300;
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -48,7 +51,7 @@
             const origReset = sim.reset.bind(sim);
             sim.reset = () => {
                 if (this.mode === 'scenario' && this.scenario) {
-                    if (confirm('シナリオを最初からやり直しますか？')) this.startScenario(this.scenario.id, false);
+                    if (confirm('シナリオを最初からやり直しますか？')) this.startScenario(this.scenario.id, false, true);
                 } else {
                     origReset();
                 }
@@ -121,6 +124,7 @@
                 }
                 out.scrollTop = out.scrollHeight;
             }
+            this.record();
             this.renderAll();
         }
 
@@ -194,7 +198,8 @@
 
         // ---------- モードの開始 ----------
         startFree(ask) {
-            if (ask && this.hasWork() && !confirm('自由モードに切り替えると、今の作業は消えます。よろしいですか？')) return false;
+            // シナリオの作業は端末に記録してあるので、確認しない（次に開けば続きから）
+            if (ask && this.mode !== 'scenario' && this.hasWork() && !confirm('自由モードに切り替えると、今の作業は消えます。よろしいですか？')) return false;
             this.mode = 'free';
             this.scenario = null;
             this.state = null;
@@ -206,10 +211,12 @@
             return true;
         }
 
-        startScenario(id, ask) {
+        // fresh: true なら記録を使わず最初から（リセット）
+        startScenario(id, ask, fresh) {
             const sc = window.DB_SCENARIOS.find(s => s.id === id);
             if (!sc || this.loading) return false;
-            if (ask && this.hasWork() && !confirm('シナリオを始めると、今の作業は消えます。よろしいですか？')) return false;
+            // 自由モードの作業は残らないので確認する（シナリオの作業は端末に記録してある）
+            if (ask && this.mode === 'free' && this.hasWork() && !confirm('シナリオを始めると、自由モードの作業は消えます。よろしいですか？')) return false;
 
             this.mode = 'scenario';
             this.scenario = sc;
@@ -219,6 +226,9 @@
             this.clearSimulator();
             this.sim.render();
             this.renderAll();
+
+            // 前回の続き（この端末の記録）があれば、そこから始める
+            if (!fresh && this.resume(sc)) return true;
 
             // 正規化のシナリオはCSV、SQLのシナリオは保存JSON（なければ空のまま）を読み込む
             const src = sc.csv || sc.json;
@@ -236,13 +246,69 @@
                     this.sim.historyIndex = -1;
                     this.loading = false;
                     this.sim.render();
-                    this.sim.saveState();
+                    this.quietSave();
+                    // リセットしたときは、最初の状態を記録しておく（次に開いたときに前の作業に戻らないように）
+                    if (fresh) this.record();
                     this.sim.showToast(`📖 ${sc.title}：「📖 シナリオ」の手順どおりに進めましょう。`, 'info');
                 })
                 .catch(err => {
                     this.loading = false;
                     alert('シナリオのデータを読み込めませんでした: ' + err.message);
                 });
+            return true;
+        }
+
+        // 記録を残さずに履歴だけ積む（読み込んだ直後など）
+        quietSave() {
+            this.quiet = true;
+            try { this.sim.saveState(); } finally { this.quiet = false; }
+        }
+
+        // ---------- 端末の記録（共通ルール §4） ----------
+        progress() {
+            const p = window.JoholifeProgress;
+            return p && typeof p.read === 'function' ? p : null;
+        }
+
+        // 今の状態を記録する（シナリオの中身が変わったときだけ呼ぶ）
+        record() {
+            const p = this.progress();
+            if (!p || this.quiet || this.loading || this.mode !== 'scenario' || !this.scenario || !this.state) return;
+            const data = this.buildSaveData();
+            try {
+                if (this.state.completed) p.finish(this.scenario.id, data);
+                else p.touch(this.scenario.id, data);
+            } catch (e) { console.error(e); }
+        }
+
+        // 記録に途中の状態があれば、そこから始める。始めたら true
+        resume(sc) {
+            const p = this.progress();
+            let rec = null;
+            try { rec = p ? p.read()[sc.id] : null; } catch (e) { rec = null; }
+            const data = rec && rec.state;
+            if (!data || !Array.isArray(data.tables) || !data.scenario || data.scenario.id !== sc.id) return false;
+            try {
+                this.loadTablesFromJSON(data);
+            } catch (e) {
+                console.error(e);
+                this.clearSimulator();
+                return false;
+            }
+            const st = this.state;
+            const steps = Array.isArray(data.scenario.steps) ? data.scenario.steps : [];
+            st.steps = sc.steps.map((_, i) => !!(steps[i] && steps[i].done));
+            st.sql = sc.steps.map((_, i) => (steps[i] && typeof steps[i].sql === 'string') ? steps[i].sql : null);
+            st.history = Array.isArray(data.scenario.history) ? data.scenario.history.filter(l => typeof l === 'string') : [];
+            st.completed = data.scenario.completed === true || rec.status === 'done';
+            st.completedAt = data.scenario.completedAt || rec.finishedAt || null;
+            if (this.drawerOpen && isWide()) this.sim.panX = DRAWER_WIDTH;
+            this.sim.history = [];
+            this.sim.historyIndex = -1;
+            this.loading = false;
+            this.sim.render();
+            this.quietSave();
+            this.sim.showToast(`📖 ${sc.title}：前回の続きから始めます（最初からやり直すときは「🔄 リセット」）。`, 'info');
             return true;
         }
 
@@ -298,6 +364,8 @@
                     this.sim.showToast(sc.doneText, 'success');
                 }
             }
+            // SQLのシナリオも、ターミナルを閉じてテーブルが変わったときなどに記録する
+            this.record();
             this.renderAll();
         }
 
@@ -360,10 +428,11 @@
         }
 
         // ---------- 保存 ----------
-        saveDatabase() {
+        // 保存JSONの中身（「💾 保存」とこの端末の記録で同じものを使う）
+        buildSaveData() {
             const sim = this.sim;
             const data = {
-                tables: Array.from(sim.tables.values()),
+                tables: this.currentTables(),
                 relations: sim.relations,
                 nextTableId: sim.nextTableId,
                 nextColumnId: sim.nextColumnId,
@@ -384,6 +453,41 @@
                 // SQLのシナリオは、打ったコマンドをすべて残す（提出ページはこれを打ち直して判定する）
                 if (this.scenario.kind === 'sql') data.scenario.history = this.state.history.slice();
             }
+            return JSON.parse(JSON.stringify(data));
+        }
+
+        // 今のテーブル。SQLターミナルを開いている間は、まだシミュレータに写っていないので、SQLエンジンの中身から作る
+        currentTables() {
+            const sim = this.sim, engine = window.sqlEngine;
+            const modal = document.getElementById('sql-terminal-modal');
+            const simTables = Array.from(sim.tables.values());
+            if (!engine || !engine.tables || !modal || !modal.classList.contains('active')) return simTables;
+            let n = 0;
+            const big = 100000;
+            return Object.entries(engine.tables).map(([name, t]) => {
+                const ex = simTables.find(x => x.name === name);
+                n++;
+                return {
+                    id: ex ? ex.id : big + n,
+                    name,
+                    x: ex ? ex.x : 150 + n * 80,
+                    y: ex ? ex.y : 150 + n * 80,
+                    width: ex ? ex.width : 300,
+                    height: ex ? ex.height : 200,
+                    zIndex: ex ? ex.zIndex : big + n,
+                    columns: t.columns.map((c, j) => {
+                        const old = ex ? ex.columns.find(o => o.name === c.name) : null;
+                        const col = { id: old ? old.id : big + n * 100 + j, name: c.name, isPrimaryKey: !!c.isPrimaryKey, dataType: c.dataType };
+                        if (c.foreignKey) col.foreignKey = c.foreignKey;
+                        return col;
+                    }),
+                    sampleData: t.rows
+                };
+            });
+        }
+
+        saveDatabase() {
+            const data = this.buildSaveData();
             const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
