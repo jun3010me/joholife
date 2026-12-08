@@ -3,6 +3,7 @@
 // 単元・手順のデータと判定は src/utils/python-scenario/、画面は src/components/python-scenario/lab-ui.ts
 import Layout from '../layouts/Layout.astro';
 import '../styles/python-scenario.css';
+import '../styles/kiroku-transfer.css';
 ---
 
 <Layout title="Pythonシナリオレッスン" description="打つのは新しい1〜3行だけ。変数の中身を箱で見ながら、print・変数・inputを順に学べるPythonのレッスンです。">
@@ -17,7 +18,8 @@ import '../styles/python-scenario.css';
       <ol class="ps-steps" id="ps-steps"></ol>
       <div class="ps-save-area">
         <button type="button" class="ps-btn ps-save-btn" id="ps-save">💾 修了証用に保存</button>
-        <p class="ps-sub">単元を全部クリアしたら保存して、問題演習の<a id="ps-submit-link" href="/quiz#python-lesson">提出ページ</a>に出すと修了証がもらえます。</p>
+        <p class="ps-sub">単元を全部クリアしたら、問題演習の<a id="ps-submit-link" href="/quiz#python-lesson">提出ページ</a>で修了証がもらえます（同じ端末なら、保存しなくても「この端末の記録で判定」で出せます）。</p>
+        <button type="button" class="ps-btn" id="ps-kiroku" title="この端末の学習記録を書き出す・読み込む">🗂️ 学習記録</button>
       </div>
     </aside>
 

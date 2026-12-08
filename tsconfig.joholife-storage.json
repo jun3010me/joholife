@@ -7,5 +7,5 @@
     "skipLibCheck": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src/utils/joholife-storage/**/*", "src/components/quiz/unit-map.ts", "src/components/quiz/kiroku-transfer.ts"]
+  "include": ["src/utils/joholife-storage/**/*", "src/components/quiz/unit-map.ts", "src/components/quiz/kiroku-transfer.ts", "src/components/quiz/kiroku-menu.ts", "src/components/quiz/quiz-back.ts"]
 }

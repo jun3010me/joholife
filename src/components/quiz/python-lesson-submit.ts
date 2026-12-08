@@ -7,10 +7,11 @@ import { UNIT_BY_ID } from '../../utils/python-scenario/scenarios.ts';
 import { buildSaveData, checkShape, validateSubmission } from '../../utils/python-scenario/submission.ts';
 import { pythonLessonTask, type PythonLessonTask } from '../../utils/python-scenario/tasks.ts';
 import { fetchIpAddress, trackingInfo } from './device-fingerprint.ts';
+import { readUnitStates, upgradeOldPython } from '../../utils/python-scenario/progress.ts';
+import { browserStorage } from '../../utils/joholife-storage/keys.ts';
+import { scenarioLinkOf } from './unit-map.ts';
 
 const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v0.24.1/full/';
-/** レッスン画面（lab-ui.ts）が進み具合をしまっている場所 */
-const STORE_KEY = 'pythonScenarioProgress:v1';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 const shared = () => window as unknown as {
@@ -22,10 +23,12 @@ const shared = () => window as unknown as {
 function localRecord(unitId: string): { data: unknown; done: number; total: number } | null {
   const unit = UNIT_BY_ID[unitId];
   try {
-    const p = JSON.parse(localStorage.getItem(STORE_KEY) || '{}')?.[unitId];
-    if (!unit || !p || typeof p !== 'object') return null;
-    const done: string[] = Array.isArray(p.done) ? p.done : [];
-    const typed: Record<string, string> = p.typed && typeof p.typed === 'object' ? p.typed : {};
+    // レッスン画面（lab-ui.ts）が §4 の記録（joholife:python-scenario:v1:progress）にしまっている。古い場所の記録は先に写す
+    const store = browserStorage();
+    upgradeOldPython(store);
+    const p = readUnitStates(store)[unitId];
+    if (!unit || !p) return null;
+    const { done, typed } = p;
     if (!done.length && !Object.values(typed).some((t) => String(t).trim())) return null;
     return { data: buildSaveData(unit, done, typed), done: unit.steps.filter((s) => done.includes(s.id)).length, total: unit.steps.length };
   } catch {
@@ -122,7 +125,7 @@ class Session {
         ・別の端末で勉強したときは、レッスンの「💾 修了証用に保存」で出したJSONファイル
       </div>
       <div style="text-align:center;margin-bottom:1.5rem;">
-        <a href="/python-scenario?unit=${u.id}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="display:inline-block;text-decoration:none;color:#fff !important;">🐍 レッスンを開く</a>
+        <a href="${esc(scenarioLinkOf(this.task.id) ?? `/python-scenario?scenario=${u.id}`)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="display:inline-block;text-decoration:none;color:#fff !important;">🐍 レッスンを開く</a>
       </div>
       ${message ? `<div role="alert" style="background:#fef2f2;border:1px solid #ef4444;border-radius:var(--radius-md);padding:1rem 1.25rem;color:#991b1b;margin-bottom:1.5rem;line-height:1.6;"><strong>不合格です</strong><br>${esc(message)}</div>` : ''}
       <div style="border:1px solid var(--border);border-radius:var(--radius-md);padding:1.25rem;margin-bottom:1rem;text-align:center;">

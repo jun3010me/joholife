@@ -6,6 +6,12 @@ import { SCENARIOS, SCENARIO_LIST } from '../../utils/key-exchange-simulator/sce
 import { DOC_TEXT } from '../../utils/key-exchange-simulator/scenarios/sig.ts';
 import type { Device, DeviceType, MachineId, Result, Tone } from '../../utils/key-exchange-simulator/engine/types.ts';
 import { ICON, PCOL, esc, itemHTML } from './visuals.ts';
+import { browserStorage } from '../../utils/joholife-storage/keys.ts';
+import { finishScenario, readProgress, touchScenario } from '../../utils/joholife-storage/progress.ts';
+import { readScenarioParams, withScenario } from '../../utils/joholife-storage/scenario-url.ts';
+import { KX_FREE_KEY as FREE_KEY, KX_TOOL } from '../../utils/key-exchange-simulator/local-record.ts';
+import { mountKirokuMenu } from '../quiz/kiroku-menu.ts';
+import { quizBackHtml } from '../quiz/quiz-back.ts';
 
 type Src =
   | { kind: 'pdev'; type: DeviceType }
@@ -19,6 +25,11 @@ export function mountKeyExchangeLab(): void {
   const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector(s) as T;
   const stage = $('#kx-stage'), canvas = $('#kx-canvas'), nodesEl = $('#kx-nodes'), wiresEl = $('#kx-wires') as unknown as SVGElement;
   const lab = new KeyLab();
+  // ---- この端末への保存（共通ルール §3・§4）。読み込んだ学習記録を上書きしないよう、止められるようにしておく ----
+  const store = browserStorage();
+  const params = readScenarioParams(location.search);
+  let persistPaused = false;
+  let lastSnapshot = '';
   const ui = {
     open: [] as string[],
     slots: {} as Record<string, Record<string, (number | null)[]>>,
@@ -130,27 +141,82 @@ export function mountKeyExchangeLab(): void {
   };
 
   // ---------- 開始 ----------
-  function start(mode: 'scenario' | 'free', sid = 'sym') {
+  /** 保存データ（端末の記録・JSONファイル）を読み込んで、画面に合わせる。読めなければ false */
+  function loadData(data: unknown, expect?: { mode: 'scenario' | 'free'; sid?: string }): boolean {
+    try {
+      const d = data as { mode?: string; scenario?: { id?: string } | null };
+      if (expect && (d?.mode ?? 'free') !== expect.mode) return false;
+      if (expect?.sid && d?.scenario?.id !== expect.sid) return false;
+      lab.load(data);
+    } catch {
+      return false;
+    }
+    clampAll(); separateOverlaps(); ui.slots = {}; ui.pick = null; ui.open = [];
+    return true;
+  }
+  /**
+   * resume：この端末に途中の記録があれば、続きから始める（「クリア」のときは false で最初から）
+   * 共通ルール §2：URLには、いまのシナリオを書いておく（フリー状態なら何もつけない）
+   */
+  function start(mode: 'scenario' | 'free', sid = 'sym', resume = true) {
     zoom = 1; panX = 0; panY = 0;
     syncSize();
     ui.slots = {}; ui.pick = null; ui.open = [];
     stage.classList.toggle('kx-dopen', mode === 'scenario' && ui.drawer);
     syncSize();
-    if (mode === 'scenario') {
+    const saved = !resume ? undefined : mode === 'scenario' ? readProgress(store, KX_TOOL)[sid]?.state : readFree();
+    if (saved !== undefined && loadData(saved, { mode, sid: mode === 'scenario' ? sid : undefined })) {
+      say('前回の続きから表示しています（この端末に自動で保存されていました）。「クリア」で最初からやり直せます。', 'info');
+    } else if (mode === 'scenario') {
       const r = lab.startScenario(sid);
       ui.open = r.open;
       say(r.message.text, r.message.tone);
     } else say(lab.startFree().text, 'info');
     ui.justOpened = ui.open[0] ?? null;
     fresh.clear();
+    try { history.replaceState(null, '', withScenario(location.href, mode === 'scenario' ? sid : null)); } catch { /* 変えられなくても困らない */ }
+    // 開いただけでは記録しない（ほかの端末の記録より新しいことにならないように）。クリアしたときは、まっさらな状態を記録する
+    lastSnapshot = resume ? snapshot() : '';
     render();
   }
+
+  // ---------- この端末への保存 ----------
+  /** 保存データのうち、時刻（timestamp）を除いたもの。変わったときだけ保存する */
+  function snapshot(): string {
+    return JSON.stringify({ ...lab.toJSON(), timestamp: null });
+  }
+  function readFree(): unknown {
+    try {
+      const raw = store?.getItem(FREE_KEY);
+      return raw ? (JSON.parse(raw) as { state?: unknown }).state : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+  function persistNow() {
+    clearTimeout(persistTimer);
+    if (persistPaused || !store) return;
+    const snap = snapshot();
+    if (snap === lastSnapshot) return;
+    lastSnapshot = snap;
+    const state = lab.toJSON();
+    if (lab.mode === 'scenario' && lab.scenario) {
+      if (lab.scenario.completed) finishScenario(store, KX_TOOL, lab.scenario.id, state);
+      else touchScenario(store, KX_TOOL, lab.scenario.id, state);
+    } else {
+      try { store.setItem(FREE_KEY, JSON.stringify({ savedAt: new Date().toISOString(), state })); } catch { /* 容量いっぱいなど */ }
+    }
+  }
+  let persistTimer: ReturnType<typeof setTimeout> | undefined;
+  const persistSoon = () => { clearTimeout(persistTimer); persistTimer = setTimeout(persistNow, 400); };
+  window.addEventListener('pagehide', persistNow);
 
   // ---------- 描画 ----------
   function render() {
     renderPalette(); renderDrawer(); renderInfo(); renderNodes(); drawWires();
     document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.mode === lab.mode)));
     fresh.clear(); ui.justOpened = null;
+    persistSoon();
   }
   function tool(attrs: string, color: string, icon: string, label: string, cls = '') {
     return `<div class="device-item ${cls}" ${attrs} tabindex="0"><div class="device-icon"><span class="kx-ti" style="background:${color}">${icon}</span></div><div class="device-name">${label}</div></div>`;
@@ -181,7 +247,7 @@ export function mountKeyExchangeLab(): void {
     pn.innerHTML = `<h2>シナリオ</h2><select id="kx-scsel" aria-label="シナリオを選ぶ">${SCENARIO_LIST.map((v) => `<option value="${v.id}" ${v.id === st.id ? 'selected' : ''}>${esc(v.title)}</option>`).join('')}</select>
       <p>${esc(sc.desc)}</p>
       <ol class="kx-steps">${sc.steps.map((s, i) => `<li class="${st.steps[i].done ? 'kx-done' : i === now ? 'kx-now' : ''}"><span>${esc(s.text)}</span>${i === now && !st.failed ? `<span class="kx-hint">${esc(s.hint)}</span>` : ''}</li>`).join('')}</ol>
-      ${st.completed ? '<div class="kx-result kx-ok">完了しました。「保存」でJSONを出して提出できます。</div>' : ''}${st.failed ? '<div class="kx-result kx-bad">失敗：「クリア」で最初から挑戦できます。</div>' : ''}`;
+      ${st.completed ? `<div class="kx-result kx-ok">完了しました。この端末の記録のまま提出できます（「💾 保存」で出したJSONでも提出できます）。${quizBackHtml(params.fromQuiz, KX_TOOL, st.id)}</div>` : ''}${st.failed ? '<div class="kx-result kx-bad">失敗：「クリア」で最初から挑戦できます。</div>' : ''}`;
   }
   function renderInfo() {
     let h: string;
@@ -607,7 +673,11 @@ export function mountKeyExchangeLab(): void {
   window.addEventListener('resize', () => { syncSize(); clampAll(); renderNodes(); drawWires(); });
 
   // ---------- ボタンバー ----------
-  $('#kx-btn-reset').addEventListener('click', () => start(lab.mode, lab.scenario?.id || 'sym'));
+  // クリア：最初からやり直す（自由モードは、この端末に残した状態も消える）
+  $('#kx-btn-reset').addEventListener('click', () => {
+    if (lab.mode === 'free') { try { store?.removeItem(FREE_KEY); } catch { /* 消せなくても続ける */ } }
+    start(lab.mode, lab.scenario?.id || 'sym', false);
+  });
   $('#kx-btn-save').addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(lab.toJSON(), null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob), a = document.createElement('a');
@@ -627,6 +697,8 @@ export function mountKeyExchangeLab(): void {
         lab.load(JSON.parse(String(rd.result)));
         clampAll(); separateOverlaps(); ui.slots = {}; ui.pick = null; ui.open = [];
         stage.classList.toggle('kx-dopen', lab.mode === 'scenario' && ui.drawer);
+        try { history.replaceState(null, '', withScenario(location.href, lab.mode === 'scenario' ? lab.scenario?.id ?? null : null)); } catch { /* 変えられなくても困らない */ }
+        lastSnapshot = '';   // 読み込んだ状態を、この端末にも残す
         syncSize(); clampAll(); fresh.clear(); render();
         say('JSONを読み込みました。続きから操作できます。', 'ok');
       } catch (err) {
@@ -637,5 +709,11 @@ export function mountKeyExchangeLab(): void {
     rd.readAsText(f);
   });
 
-  requestAnimationFrame(() => start('scenario', 'sym'));
+  // 学習記録の書き出し・読み込み（共通ルール §5）。読み込んだら、自動保存を止めて開き直す
+  const kirokuBtn = document.getElementById('kx-btn-kiroku');
+  if (kirokuBtn) mountKirokuMenu(kirokuBtn, { onImported: () => { persistPaused = true; clearTimeout(persistTimer); location.reload(); } });
+
+  // 共通ルール §2：何もつけずに開くとフリー状態（自由モード）、?scenario= でそのシナリオ
+  const first = params.scenario && SCENARIOS[params.scenario] ? params.scenario : null;
+  requestAnimationFrame(() => (first ? start('scenario', first) : start('free')));
 }

@@ -5,6 +5,22 @@ import { validateFreeSubmission } from '../../utils/key-exchange-simulator/submi
 import { FREE_TEMPLATES } from '../../utils/key-exchange-simulator/templates.ts';
 import { fetchIpAddress, trackingInfo } from './device-fingerprint.ts';
 import { taskById, type KeyExchangeTask } from './key-exchange-tasks.ts';
+import { browserStorage } from '../../utils/joholife-storage/keys.ts';
+import { readLocalFree, readLocalScenario } from '../../utils/key-exchange-simulator/local-record.ts';
+import { scenarioLinkOf } from './unit-map.ts';
+
+/** この端末の記録（シナリオの課題はそのシナリオの記録、自由モードの課題は自由モードの状態）。無ければ null */
+function localRecord(task: KeyExchangeTask): { data: Record<string, unknown>; note: string } | null {
+  const store = browserStorage();
+  if (task.mode === 'free') {
+    const f = readLocalFree(store);
+    if (!f) return null;
+    const when = f.savedAt ? `（${new Date(f.savedAt).toLocaleString('ja-JP')} に自動保存）` : '';
+    return { data: f.data, note: `この端末には、自由モードで作った状態があります${when}` };
+  }
+  const r = readLocalScenario(store, task.scenarioId ?? '');
+  return r ? { data: r.data, note: `この端末には、このシナリオの記録があります（${r.completed ? '完了' : 'まだ途中'}）` } : null;
+}
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 const md = (t: string) =>
@@ -47,7 +63,7 @@ class Session {
         <div style="font-size:3rem;margin-bottom:1rem;">${t.icon}</div>
         <h2 style="font-size:clamp(1.25rem,4vw,1.75rem);font-weight:700;color:var(--text-primary);margin-bottom:.5rem;">${esc(t.title)}</h2>
         <p style="color:var(--text-secondary);margin-bottom:1.5rem;">${esc(t.description)}</p>
-        <p style="color:var(--text-muted);font-size:.875rem;margin-bottom:1.5rem;">約${t.estimatedTime}分 ・ ${DIFF[t.difficulty]} ・ JSONファイルを提出</p>
+        <p style="color:var(--text-muted);font-size:.875rem;margin-bottom:1.5rem;">約${t.estimatedTime}分 ・ ${DIFF[t.difficulty]} ・ この端末の記録かJSONファイルで提出</p>
         ${saved
           ? `<p style="margin-bottom:1rem;color:var(--text-primary);">${esc(saved)}さん、この課題を開始しますか？</p>
              <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
@@ -78,21 +94,29 @@ class Session {
   renderSubmit(message?: string) {
     this.startTime = this.startTime ?? new Date();
     const t = this.task;
+    const local = localRecord(t);
     this.card(`
       <h2 style="font-size:1.25rem;font-weight:700;margin-bottom:1rem;">${esc(t.title)}</h2>
       <div style="color:var(--text-secondary);line-height:1.7;margin-bottom:1.5rem;">${md(t.body)}</div>
       ${this.freeGuide()}
       <div style="text-align:center;margin-bottom:1.5rem;">
-        <a href="/key-exchange-simulator" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="display:inline-block;text-decoration:none;color:#fff !important;">🔑 鍵交換シミュレータを開く</a>
+        <a href="${esc(scenarioLinkOf(t.id) ?? '/key-exchange-simulator')}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="display:inline-block;text-decoration:none;color:#fff !important;">🔑 ${t.mode === 'scenario' ? 'このシナリオを開く' : '鍵交換シミュレータを開く'}</a>
       </div>
       ${message ? `<div role="alert" style="background:#fef2f2;border:1px solid #ef4444;border-radius:var(--radius-md);padding:1rem 1.25rem;color:#991b1b;margin-bottom:1.5rem;line-height:1.6;"><strong>不合格です</strong><br>${esc(message)}</div>` : ''}
+      <div style="border:1px solid var(--border);border-radius:var(--radius-md);padding:1.25rem;margin-bottom:1rem;text-align:center;">
+        <p style="font-weight:600;margin-bottom:.25rem;">💻 この端末の記録</p>
+        <p style="color:var(--text-muted);font-size:.875rem;margin-bottom:.75rem;">${local
+          ? esc(local.note)
+          : t.mode === 'scenario' ? 'この端末（このブラウザ）には、まだこのシナリオの記録がありません' : 'この端末（このブラウザ）には、まだ自由モードの記録がありません'}</p>
+        <button id="ke-local" class="btn btn-primary" ${local ? '' : 'disabled'} style="opacity:${local ? 1 : 0.5};">この端末の記録で判定</button>
+      </div>
       <div id="ke-drop" tabindex="0" role="button" aria-label="JSONファイルを選ぶ" style="border:2px dashed var(--border);border-radius:var(--radius-md);padding:2rem;text-align:center;background:var(--surface);cursor:pointer;">
-        <p style="font-weight:500;margin-bottom:.5rem;">保存したJSONファイルをドラッグ＆ドロップ、またはクリックして選ぶ</p>
+        <p style="font-weight:500;margin-bottom:.5rem;">📂 保存したJSONファイルをドラッグ＆ドロップ、またはクリックして選ぶ</p>
         <p id="ke-file" style="color:var(--text-muted);font-size:.875rem;">${this.fileName ? '選択中：' + esc(this.fileName) : 'シミュレータの「💾 保存」で出力したファイル'}</p>
         <input id="ke-input" type="file" accept=".json,application/json" style="display:none;">
       </div>
       <div style="text-align:center;margin-top:1.5rem;">
-        <button id="ke-submit" class="btn btn-primary" ${this.data ? '' : 'disabled'} style="opacity:${this.data ? 1 : 0.5};">判定を実行</button>
+        <button id="ke-submit" class="btn btn-primary" ${this.data ? '' : 'disabled'} style="opacity:${this.data ? 1 : 0.5};">ファイルで判定</button>
       </div>`);
     const tplBtn = document.getElementById('ke-template');
     if (tplBtn) tplBtn.onclick = () => this.downloadTemplate();
@@ -117,12 +141,17 @@ class Session {
     drop.ondragleave = () => { drop.style.borderColor = 'var(--border)'; };
     drop.ondrop = (e) => { e.preventDefault(); drop.style.borderColor = 'var(--border)'; take(e.dataTransfer?.files[0]); };
     input.onchange = () => take(input.files?.[0]);
-    submit.onclick = () => {
+    const judge = (data: unknown) => {
       const r = this.task.mode === 'free'
-        ? validateFreeSubmission(this.data, this.task.id)
-        : validateSubmission(this.data, this.task.scenarioId ?? '');
+        ? validateFreeSubmission(data, this.task.id)
+        : validateSubmission(data, this.task.scenarioId ?? '');
       if (r.valid) this.renderCertificate(r.message);
       else this.renderSubmit(r.message);
+    };
+    submit.onclick = () => judge(this.data);
+    (document.getElementById('ke-local') as HTMLButtonElement).onclick = () => {
+      const rec = localRecord(this.task);
+      if (rec) judge(rec.data);
     };
   }
 
@@ -135,8 +164,8 @@ class Session {
         <ol style="margin:0 0 1rem 1.25rem;padding:0;line-height:1.8;color:var(--text-secondary);">
           <li>下のボタンで、テンプレートJSONをダウンロードする</li>
           <li>鍵交換シミュレータを開き、「📁 読込」でそのファイルを開く</li>
-          <li>自由モードのまま作業して、完了したら「💾 保存」</li>
-          <li>保存したJSONを、このページに提出する</li>
+          <li>自由モードのまま作業する（作業の状態は、この端末に自動で保存されます）</li>
+          <li>完了したら、このページの「この端末の記録で判定」で提出する（「💾 保存」で出したJSONファイルでも提出できます）</li>
         </ol>
         <div style="text-align:center;"><button type="button" id="ke-template" class="btn btn-secondary" style="color:var(--text-primary);">📥 テンプレートJSONをダウンロード</button></div>
       </div>`;

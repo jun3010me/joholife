@@ -19,3 +19,14 @@
 .kk-note { font-size: .78rem; color: var(--text-secondary, #475569); }
 .kk-compact { padding: .6rem .75rem; margin-bottom: 0; }
 .kk-compact .kk-desc { font-size: .75rem; }
+
+/* シミュレータのメニューから開く小さな窓（src/components/quiz/kiroku-menu.ts） */
+.kk-pop { position: fixed; inset: 0; z-index: 10000; background: rgba(15, 23, 42, .35); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.kk-pop[hidden] { display: none; }
+.kk-pop-box { position: relative; width: min(30rem, 100%); max-height: calc(100vh - 2rem); overflow: auto; background: var(--background, #fff); border-radius: 12px; box-shadow: 0 12px 40px rgba(15, 23, 42, .25); padding: 2.2rem .75rem .75rem; }
+.kk-pop-x { position: absolute; top: .35rem; right: .45rem; width: 36px; height: 36px; border: none; background: none; font-size: 1.4rem; line-height: 1; cursor: pointer; color: var(--text-secondary, #475569); border-radius: 8px; }
+.kk-pop-x:hover { background: var(--surface, #f1f5f9); }
+.kk-pop .kk-panel { border: none; background: none; padding: 0; }
+/* 「問題演習にもどる」ボタン（シナリオを ?from=quiz で開いたとき） */
+.kk-back { display: inline-block; margin-top: .5rem; padding: .45rem .9rem; border-radius: 8px; background: #2563eb; color: #fff !important; font-weight: 600; font-size: .9rem; text-decoration: none; }
+.kk-back:hover { background: #1d4ed8; }

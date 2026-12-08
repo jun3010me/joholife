@@ -1,6 +1,14 @@
 // 問題演習「パリティチェック」：保存したJSONを提出して判定し、合格したら修了証を発行する。（鍵交換の提出ページと同じ流れ・同じ見た目）
 // 画面の流れは既存のネットワーク構築課題と同じ（氏名 → 提出 → 判定結果 → 修了証）。
 import { validateParity1, validateParity2, type SubmissionResult } from '../../utils/parity-check/submission.ts';
+import { buildSave, loadProblems } from '../../utils/parity-check/log.ts';
+import { scenarioLinkOf } from './unit-map.ts';
+
+/** この端末に保存されている操作の記録（保存JSONと同じ形）。無ければ null */
+function localRecord(): { data: unknown; count: number } | null {
+  const problems = loadProblems();
+  return problems.length ? { data: JSON.parse(JSON.stringify(buildSave(problems))), count: problems.length } : null;
+}
 import { fetchIpAddress, trackingInfo } from './device-fingerprint.ts';
 import { parityTaskById, type ParityTask } from './parity-tasks.ts';
 
@@ -46,7 +54,7 @@ class Session {
         <div style="font-size:3rem;margin-bottom:1rem;">${t.icon}</div>
         <h2 style="font-size:clamp(1.25rem,4vw,1.75rem);font-weight:700;color:var(--text-primary);margin-bottom:.5rem;">${esc(t.title)}</h2>
         <p style="color:var(--text-secondary);margin-bottom:1.5rem;">${esc(t.description)}</p>
-        <p style="color:var(--text-muted);font-size:.875rem;margin-bottom:1.5rem;">約${t.estimatedTime}分 ・ ${DIFF[t.difficulty]} ・ JSONファイルを提出</p>
+        <p style="color:var(--text-muted);font-size:.875rem;margin-bottom:1.5rem;">約${t.estimatedTime}分 ・ ${DIFF[t.difficulty]} ・ この端末の記録かJSONファイルで提出</p>
         ${saved
           ? `<p style="margin-bottom:1rem;color:var(--text-primary);">${esc(saved)}さん、この課題を開始しますか？</p>
              <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
@@ -77,20 +85,28 @@ class Session {
   renderSubmit(message?: string) {
     this.startTime = this.startTime ?? new Date();
     const t = this.task;
+    const local = localRecord();
     this.card(`
       <h2 style="font-size:1.25rem;font-weight:700;margin-bottom:1rem;">${esc(t.title)}</h2>
       <div style="color:var(--text-secondary);line-height:1.7;margin-bottom:1.5rem;">${md(t.body)}</div>
       <div style="text-align:center;margin-bottom:1.5rem;">
-        <a href="/parity-check/" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="display:inline-block;text-decoration:none;color:#fff !important;">🃏 パリティチェック体験を開く</a>
+        <a href="${esc(scenarioLinkOf(t.id) ?? '/parity-check')}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="display:inline-block;text-decoration:none;color:#fff !important;">🃏 パリティチェック体験を開く</a>
       </div>
       ${message ? `<div role="alert" style="background:#fef2f2;border:1px solid #ef4444;border-radius:var(--radius-md);padding:1rem 1.25rem;color:#991b1b;margin-bottom:1.5rem;line-height:1.6;"><strong>不合格です</strong><br>${esc(message)}</div>` : ''}
+      <div style="border:1px solid var(--border);border-radius:var(--radius-md);padding:1.25rem;margin-bottom:1rem;text-align:center;">
+        <p style="font-weight:600;margin-bottom:.25rem;">💻 この端末の記録</p>
+        <p style="color:var(--text-muted);font-size:.875rem;margin-bottom:.75rem;">${local
+          ? `この端末には、${local.count}問ぶんの操作の記録があります`
+          : 'この端末（このブラウザ）には、まだ操作の記録がありません'}</p>
+        <button id="pc-local" class="btn btn-primary" ${local ? '' : 'disabled'} style="opacity:${local ? 1 : 0.5};">この端末の記録で判定</button>
+      </div>
       <div id="pc-drop" tabindex="0" role="button" aria-label="JSONファイルを選ぶ" style="border:2px dashed var(--border);border-radius:var(--radius-md);padding:2rem;text-align:center;background:var(--surface);cursor:pointer;">
-        <p style="font-weight:500;margin-bottom:.5rem;">保存したJSONファイルをドラッグ＆ドロップ、またはクリックして選ぶ</p>
+        <p style="font-weight:500;margin-bottom:.5rem;">📂 保存したJSONファイルをドラッグ＆ドロップ、またはクリックして選ぶ</p>
         <p id="pc-file" style="color:var(--text-muted);font-size:.875rem;">${this.fileName ? '選択中：' + esc(this.fileName) : '「パリティチェック体験」の「💾 保存」で出力したファイル'}</p>
         <input id="pc-input" type="file" accept=".json,application/json" style="display:none;">
       </div>
       <div style="text-align:center;margin-top:1.5rem;">
-        <button id="pc-submit" class="btn btn-primary" ${this.data ? '' : 'disabled'} style="opacity:${this.data ? 1 : 0.5};">判定を実行</button>
+        <button id="pc-submit" class="btn btn-primary" ${this.data ? '' : 'disabled'} style="opacity:${this.data ? 1 : 0.5};">ファイルで判定</button>
       </div>`);
     const drop = document.getElementById('pc-drop') as HTMLElement;
     const input = document.getElementById('pc-input') as HTMLInputElement;
@@ -113,11 +129,16 @@ class Session {
     drop.ondragleave = () => { drop.style.borderColor = 'var(--border)'; };
     drop.ondrop = (e) => { e.preventDefault(); drop.style.borderColor = 'var(--border)'; take(e.dataTransfer?.files[0]); };
     input.onchange = () => take(input.files?.[0]);
-    submit.onclick = () => {
-      const r = this.task.id === 'parity-2' ? validateParity2(this.data) : validateParity1(this.data);
+    const judge = (data: unknown) => {
+      const r = this.task.id === 'parity-2' ? validateParity2(data) : validateParity1(data);
       this.result = r;
       if (r.valid) this.renderCertificate(r.message);
       else this.renderSubmit(r.message);
+    };
+    submit.onclick = () => judge(this.data);
+    (document.getElementById('pc-local') as HTMLButtonElement).onclick = () => {
+      const rec = localRecord();
+      if (rec) judge(rec.data);
     };
   }
 
