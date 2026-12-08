@@ -702,6 +702,9 @@ AtCoderのような、Pythonのコードを入力してその場で判定でき�
 #### 9. SQLコマンド機能
 
 - **SQLターミナル**: ツールバーの「💻 SQLコマンド」ボタンでターミナルを開く
+- **コマンドの履歴（2026-12-09〜）**：Enter したコマンドを `joholife:database-simulator:v1:sql-history`（`{ updatedAt, clearedAt, commands: [{ at, sql, where }] }`、`where` はシナリオIDか `free`、最大2000件）に残す。学習記録の書き出し・読み込みに入り、読み込みでは両方をまとめる（`clearedAt` より前は戻さない。`transfer.ts` の `SPECIAL`）
+  - しくみ：`src/utils/database-simulator/sql-history.ts`（UI非依存・テストあり）。画面：`public/database-simulator/scripts/sql-history-ui.js`（`sqlTerminal.executeCommand` を包む。開き直しても ↑↓ で前のコマンドを呼び出せる）
+  - ターミナルの上の「🧹 履歴を消す」で履歴だけを消す（テーブル・シナリオの進み具合・シナリオの `history` はそのまま）
 - **対応コマンド**:
   - **SELECT**: データの取得（`SELECT * FROM テーブル名`）
   - **INSERT**: データの挿入（`INSERT INTO テーブル名 (列1, 列2) VALUES (値1, 値2)`）
