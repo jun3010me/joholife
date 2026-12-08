@@ -1,0 +1,24 @@
+---
+// SQLシナリオ課題（DB正規化シミュレータのシナリオ「sql-search」）：保存したJSONを提出して、修了証を発行する
+import Layout from '../../layouts/Layout.astro';
+import { sqlScenarioTaskById } from '../../components/quiz/sql-scenario-tasks.ts';
+
+const task = sqlScenarioTaskById('sql-scenario-search')!;
+---
+
+<Layout title={`${task.title} - じょうほうらいふ`}>
+  <div class="container mx-auto px-4 py-8">
+    <div id="sqs-submit-app" data-task={task.id}></div>
+  </div>
+</Layout>
+
+<script is:inline src="/scripts/certificate-download.js"></script>
+<!-- 判定はシミュレータと同じもの（SQLエンジン → シナリオの定義 → 判定）を使う -->
+<script is:inline src="/database-simulator/scripts/core/sql-engine.js?v=20261203d"></script>
+<script is:inline>window.DB_SCENARIOS = window.DB_SCENARIOS || [];</script>
+<script is:inline src="/database-simulator/scripts/scenario/sql-scenarios.js?v=20261208b"></script>
+<script is:inline src="/database-simulator/scripts/scenario/sql-judge.js?v=20261208b"></script>
+<script>
+  import { mountSqlScenarioSubmit } from '../../components/quiz/sql-scenario-submit.ts';
+  mountSqlScenarioSubmit();
+</script>

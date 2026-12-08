@@ -98,81 +98,17 @@
             return this.mode === 'scenario' && this.scenario && this.scenario.kind === 'sql' && this.state && !this.loading;
         }
 
-        // 結果の表を {列名: 値} の行に直す
-        static rowsOf(table) {
-            if (!table) return [];
-            return table.rows.map(r => {
-                const o = {};
-                table.columns.forEach((c, i) => { o[c] = String(r[i] ?? ''); });
-                return o;
-            });
-        }
-
-        // ref と同じ結果が出たか
-        //   exact: 列も行も同じ（並び順は問わない）
-        //   rows:  ref の列を含み、その列で見た行が同じ（並び順は問わない）
-        //   ordered: rows と同じで、並び順も同じ
-        matchRef(step, result) {
-            if (!result || !result.success || !result.table) return false;
-            let ref;
-            try { ref = this.origExec(step.ref); } catch (e) { return false; }
-            if (!ref || !ref.success || !ref.table) return false;
-            const want = ref.table.columns;
-            const got = result.table.columns;
-            if (!want.every(c => got.includes(c))) return false;
-            if (step.cmp === 'exact' && got.length !== want.length) return false;
-            const key = (o) => want.map(c => o[c]).join('\u0001');
-            const a = ScenarioMode.rowsOf(result.table).map(key);
-            const b = ScenarioMode.rowsOf(ref.table).map(key);
-            if (a.length !== b.length) return false;
-            if (step.cmp === 'ordered') return a.every((k, i) => k === b[i]);
-            return a.slice().sort().join('\n') === b.slice().sort().join('\n');
-        }
-
-        stepPasses(step, entry) {
-            if (step.ref) return this.matchRef(step, entry.result);
-            if (step.state) return !!step.state(window.sqlEngine.tables);
-            return false;
-        }
-
-        verbOf(sql) {
-            const m = String(sql).trim().toUpperCase().match(/^(SHOW|DESCRIBE|DESC|SELECT|INSERT|UPDATE|DELETE|CREATE|DROP)/);
-            return m ? (m[1] === 'DESCRIBE' ? 'DESC' : m[1]) : '';
-        }
-
+        // 判定は sql-judge.js（提出ページの判定と同じもの）
         judgeSql(entries) {
             const sc = this.scenario, st = this.state;
-            const msgs = [];
-            for (const entry of entries) {
-                if (!entry.result || !entry.result.success) continue;
-                let i = st.steps.findIndex(d => !d);
-                if (i < 0) break;
-                let passed = false;
-                // 1つのコマンドで、続けて次の手順（テーブルの状態で決まる手順）も満たすことがある
-                while (i >= 0) {
-                    const step = sc.steps[i];
-                    let ok = false;
-                    try { ok = passed && step.ref ? false : this.stepPasses(step, entry); } catch (e) { console.error(e); }
-                    if (!ok) break;
-                    passed = true;
-                    st.steps[i] = true;
-                    st.sql[i] = entry.line || entry.sql;
-                    msgs.push({ cls: 'ok', text: `✅ 手順${i + 1}「${step.text}」クリア！` });
-                    i = st.steps.findIndex(d => !d);
-                }
-                if (!passed) {
-                    const step = sc.steps[i];
-                    if (step.verb && step.verb === this.verbOf(entry.sql)) {
-                        let tip = null;
-                        try { tip = step.advise ? step.advise(entry, window.sqlEngine.tables) : null; } catch (e) { console.error(e); }
-                        msgs.push({ cls: 'tip', text: '💡 ' + (tip || `手順${i + 1}「${step.text}」とは結果がちがうようです。` ) });
-                    }
-                }
-            }
+            const lines = [...new Set(entries.map(e => e.line))];
+            st.history.push(...lines);
+            const msgs = window.DBSqlJudge.advance(sc, st, entries, this.origExec, () => window.sqlEngine.tables);
             if (!st.completed && st.steps.every(Boolean)) {
                 st.completed = true;
                 st.completedAt = new Date().toISOString();
                 msgs.push({ cls: 'ok', text: sc.doneText });
+                msgs.push({ cls: 'ok', text: '💾 ターミナルを閉じて「保存」でJSONを保存し、問題演習に提出すると修了証がもらえます。' });
                 this.sim.showToast(sc.doneText, 'success');
             }
             const out = document.getElementById('sql-terminal-output');
@@ -278,7 +214,7 @@
             this.mode = 'scenario';
             this.scenario = sc;
             this.lastScenarioId = sc.id;
-            this.state = { id: sc.id, steps: sc.steps.map(() => false), sql: sc.steps.map(() => null), completed: false, completedAt: null };
+            this.state = { id: sc.id, steps: sc.steps.map(() => false), sql: sc.steps.map(() => null), history: [], completed: false, completedAt: null };
             this.loading = true;
             this.clearSimulator();
             this.sim.render();
@@ -409,7 +345,7 @@
             try { advice = st.completed || !sc.advice ? null : sc.advice(this.sim); } catch (e) { console.error(e); }
             const isSql = sc.kind === 'sql';
             const doneMsg = isSql
-                ? `完了しました！${esc(sc.doneNote || '')} <a href="${esc(sc.quiz.href)}" target="_blank" rel="noopener">${esc(sc.quiz.label)}</a>`
+                ? `完了しました！「💾 保存」でJSONを保存して、<a href="${esc(sc.quiz.href)}" target="_blank" rel="noopener">${esc(sc.quiz.label)}</a>に提出すると修了証がもらえます。${sc.next ? `そのあと、同じ考え方で<a href="${esc(sc.next.href)}" target="_blank" rel="noopener">${esc(sc.next.label)}</a>に挑戦しましょう。` : ''}${esc(sc.doneNote || '')}`
                 : `完了しました！「💾 保存」でJSONを保存して、<a href="${esc(sc.quiz.href)}" target="_blank" rel="noopener">${esc(sc.quiz.label)}</a>に提出しましょう。`;
 
             this.panel.innerHTML = `
@@ -445,6 +381,8 @@
                         return o;
                     })
                 };
+                // SQLのシナリオは、打ったコマンドをすべて残す（提出ページはこれを打ち直して判定する）
+                if (this.scenario.kind === 'sql') data.scenario.history = this.state.history.slice();
             }
             const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);

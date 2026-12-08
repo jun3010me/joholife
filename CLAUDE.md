@@ -687,7 +687,12 @@ AtCoderのような、Pythonのコードを入力してその場で判定でき�
 - **SQLのシナリオ（④⑤）**：`scripts/scenario/sql-scenarios.js`（`kind: 'sql'`）。SQLターミナルで実行したコマンドで判定する。`scenario-mode.js` が `sqlEngine.executeSingleCommand` と `sqlTerminal.executeCommand`／`open` を包む（本体・エンジンは変更なし）
   - 手順は上から順番に進み、一度クリアした手順は戻らない。判定は `ref`（そのSQLと同じ結果が出たら。`cmp`：`exact` 列も行も同じ／`rows` refの列を含み行が同じ／`ordered` 並び順も同じ）か `state`（実行後の `sqlEngine.tables` を見る）
   - 同じ種類のコマンド（`verb`）で結果がちがうと、`advise` のヒントをターミナルに出す。ターミナルの上に「今の手順」の帯を出す（ターミナルを開くと引き出しが隠れるため）
-  - 問題演習（SQLコマンド課題①②）の答えそのものにならないよう、題材・条件は変えてある。提出は今までどおり問題演習の入力欄（シナリオは練習用）
+  - 問題演習（SQLコマンド課題①②）の答えそのものにならないよう、題材・条件は変えてある
+  - 判定のしくみは `scripts/scenario/sql-judge.js`（`DBSqlJudge.advance`／`replay`）。シミュレータと提出ページの両方で同じものを使う
+  - 保存JSONの `scenario.history` に、シナリオ中にSQLターミナルで打ったコマンドを全部（Enter 1回分ずつ）残す
+  - **修了証**：問題演習の `sql-scenario-search`（④）・`sql-scenario-edit`（⑤）に保存JSONを提出する。提出ページ（`src/pages/quiz/sql-scenario-*.astro`、`components/quiz/sql-scenario-submit.ts`、課題の一覧は `sql-scenario-tasks.ts`）は完了の印を信じず、`history` をまっさらなSQLエンジンで打ち直して全手順を通るか確かめる。修了証に「クリアした手順」と「打ったコマンドの回数」を印字。合格後に SQLコマンド課題①② をすすめる
+  - 提出ページは `sql-engine.js` → `window.DB_SCENARIOS = []` → `sql-scenarios.js` → `sql-judge.js` の順に読み込む
+  - 注意：打ち直しはSQLだけで行うので、シナリオの途中でテーブルを手（ドラッグなど）で変えると、判定とずれることがある
   - エンジンの注意：SELECT に入れていない列で ORDER BY すると並べかえが効かない（`SELECT 貸出ID FROM … ORDER BY 返却予定日` が並ばない）。ref は並べかえる列を SELECT に入れておく
 
 #### 9. SQLコマンド機能
