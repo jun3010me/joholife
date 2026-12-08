@@ -194,3 +194,52 @@
         padding: 0.4rem 0.6rem;
     }
 }
+
+/* SQLのシナリオ（④⑤）：引き出しの「SQLコマンドを開く」ボタン */
+.dbsc-open-sql {
+    border: 0;
+    border-radius: 0.5rem;
+    padding: 10px 12px;
+    background: #4338ca;
+    color: #fff;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+/* SQLターミナルの上に出す「今の手順」の帯 */
+.dbsc-termbar {
+    background: #1e1b4b;
+    color: #e0e7ff;
+    border-bottom: 1px solid #00ff00;
+    padding: 10px 14px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+.dbsc-termbar[hidden] {
+    display: none;
+}
+.dbsc-termbar-head {
+    font-size: 12px;
+    color: #a5b4fc;
+}
+.dbsc-termbar-text {
+    font-weight: 700;
+}
+.dbsc-termbar-hint {
+    margin-top: 4px;
+    color: #c7d2fe;
+}
+.dbsc-termbar-hint summary {
+    cursor: pointer;
+    color: #fde68a;
+}
+
+/* ターミナルに出す、手順クリア・ヒントのメッセージ */
+.terminal-result.dbsc-term-ok {
+    color: #fde047;
+    font-weight: 700;
+}
+.terminal-result.dbsc-term-tip {
+    color: #7dd3fc;
+}

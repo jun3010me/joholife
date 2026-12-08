@@ -681,6 +681,14 @@ AtCoderのような、Pythonのコードを入力してその場で判定でき�
 | ① 図書館の貸出 | normalization-1.csv | `/quiz/database-normalization` |
 | ② 文化祭の模擬店（推移的関数従属） | normalization-2.csv | `/quiz/database-normalization-2` |
 | ③ 定期テストの成績（複合主キー） | normalization-3.csv | `/quiz/database-normalization-3` |
+| ④ SQLで図書館のデータを調べる（`sql-search`） | exercises/sql-select.json | `/quiz/sql-select` |
+| ⑤ SQLで部員名簿を作って書きかえる（`sql-edit`） | なし（空から始める） | `/quiz/sql-exercise-2` |
+
+- **SQLのシナリオ（④⑤）**：`scripts/scenario/sql-scenarios.js`（`kind: 'sql'`）。SQLターミナルで実行したコマンドで判定する。`scenario-mode.js` が `sqlEngine.executeSingleCommand` と `sqlTerminal.executeCommand`／`open` を包む（本体・エンジンは変更なし）
+  - 手順は上から順番に進み、一度クリアした手順は戻らない。判定は `ref`（そのSQLと同じ結果が出たら。`cmp`：`exact` 列も行も同じ／`rows` refの列を含み行が同じ／`ordered` 並び順も同じ）か `state`（実行後の `sqlEngine.tables` を見る）
+  - 同じ種類のコマンド（`verb`）で結果がちがうと、`advise` のヒントをターミナルに出す。ターミナルの上に「今の手順」の帯を出す（ターミナルを開くと引き出しが隠れるため）
+  - 問題演習（SQLコマンド課題①②）の答えそのものにならないよう、題材・条件は変えてある。提出は今までどおり問題演習の入力欄（シナリオは練習用）
+  - エンジンの注意：SELECT に入れていない列で ORDER BY すると並べかえが効かない（`SELECT 貸出ID FROM … ORDER BY 返却予定日` が並ばない）。ref は並べかえる列を SELECT に入れておく
 
 #### 9. SQLコマンド機能
 
