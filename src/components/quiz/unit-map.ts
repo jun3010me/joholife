@@ -162,6 +162,12 @@ export const SCENARIO_OF: Record<string, { tool: string; scenario: string }> = {
   // パリティチェック（課題の条件を満たしたら「終わった」）
   'parity-1': { tool: 'parity-check', scenario: 'even-odd' },
   'parity-2': { tool: 'parity-check', scenario: 'two-dim' },
+  // DB正規化シミュレータ（正規化①〜③・SQL④⑤）
+  'database-normalization': { tool: 'database-simulator', scenario: 'library' },
+  'database-normalization-2': { tool: 'database-simulator', scenario: 'festival' },
+  'database-normalization-3': { tool: 'database-simulator', scenario: 'grades' },
+  'sql-scenario-search': { tool: 'database-simulator', scenario: 'sql-search' },
+  'sql-scenario-edit': { tool: 'database-simulator', scenario: 'sql-edit' },
 };
 
 /** シミュレータの URL（ツールID → ページ）。問題演習からシナリオを開くリンクに使う */
@@ -170,6 +176,7 @@ export const TOOL_PATH: Record<string, string> = {
   'data-analysis': '/data-analysis',
   'python-scenario': '/python-scenario',
   'parity-check': '/parity-check',
+  'database-simulator': '/database-simulator',
 };
 
 /** シナリオから、それを提出する問題演習のID（なければ null）。「問題演習にもどる」ボタンに使う */

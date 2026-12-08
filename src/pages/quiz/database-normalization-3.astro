@@ -17,6 +17,23 @@ import Layout from '../../layouts/Layout.astro';
 
 <script is:inline src="/scripts/certificate-download.js"></script>
 <script>
+import { readDbRecord } from '../../utils/database-simulator/progress.ts';
+
+// この課題のシミュレータのシナリオ（この端末の記録で判定するときに使う）
+const DB_SCENARIO_ID = 'grades';
+
+/** この端末の記録（シミュレータが自動で残す進み具合）で判定する。シナリオを最後まで終えていれば合格 */
+function judgeLocalRecord() {
+  const rec = readDbRecord(DB_SCENARIO_ID);
+  if (!rec) return { valid: false, message: 'この端末（このブラウザ）には、このシナリオの記録がありません。シミュレータでシナリオを進めてください。' };
+  if (rec.status === 'done') return { valid: true, message: 'シミュレータのシナリオを最後まで終えています。正規化が完了しました！' };
+  const steps = rec.state && rec.state.scenario && Array.isArray(rec.state.scenario.steps) ? rec.state.scenario.steps : [];
+  const i = steps.findIndex((s) => !s || !s.done);
+  const done = steps.filter((s) => s && s.done).length;
+  return { valid: false, message: i >= 0
+    ? `手順${i + 1}「${steps[i].text}」がまだクリアできていません（${done}/${steps.length}手順クリア）。シミュレータでシナリオを最後まで進めてください。`
+    : 'シナリオがまだ完了になっていません。シミュレータでシナリオを最後まで進めてください。' };
+}
 async function loadDatabaseQuestions() {
   return {
     id: 'database-normalization-3',
@@ -315,6 +332,19 @@ class DatabaseQuizSession {
                 />
               </div>
 
+              <!-- この端末の記録（シミュレータが自動で残す進み具合）で判定 -->
+              ${(() => {
+                const rec = readDbRecord(DB_SCENARIO_ID);
+                const note = rec
+                  ? (rec.status === 'done' ? 'この端末で、このシナリオを最後まで終えています' : 'この端末で、このシナリオに取り組んでいる途中です')
+                  : 'この端末（このブラウザ）には、まだこのシナリオの記録がありません';
+                return `<div style="border: 1px solid var(--border); border-radius: var(--radius-md); padding: 1.25rem; margin-top: 1rem; text-align: center;">
+                  <p style="font-weight: 600; margin-bottom: 0.25rem;">💻 この端末の記録</p>
+                  <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 0.75rem;">${note}<br>同じ端末でシナリオに取り組んだときは、ファイルを保存しなくてもこのボタンで提出できます</p>
+                  <button id="local-record-button" class="btn btn-primary" ${rec ? '' : 'disabled'} style="opacity: ${rec ? 1 : 0.5};">この端末の記録で判定</button>
+                </div>`;
+              })()}
+
               <!-- File Info Display -->
               <div id="file-info" style="display: none; margin-top: 1rem; padding: 1rem; background: #f0fdf4; border: 1px solid #22c55e; border-radius: var(--radius-md);">
                 <div style="display: flex; align-items: center; gap: 0.5rem; color: #065f46;">
@@ -355,6 +385,11 @@ class DatabaseQuizSession {
         dropZone.addEventListener('click', () => {
           fileInput.click();
         });
+      }
+
+      const localButton = document.getElementById('local-record-button');
+      if (localButton) {
+        localButton.addEventListener('click', () => this.evaluateLocalRecord());
       }
 
       if (submitButton && this.currentUploadedFile) {
@@ -589,6 +624,18 @@ class DatabaseQuizSession {
 
       this.showValidationResult(errorResult);
     }
+  }
+
+  evaluateLocalRecord() {
+    const currentQuestion = this.questions[this.currentQuestionIndex];
+    const result = judgeLocalRecord();
+    const rec = readDbRecord(DB_SCENARIO_ID);
+    this.results[currentQuestion.id] = {
+      isCorrect: result.valid,
+      message: result.message,
+      uploadedFile: rec ? rec.state : null
+    };
+    this.showValidationResult(result);
   }
 
   showValidationResult(result) {
