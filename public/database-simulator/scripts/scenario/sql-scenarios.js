@@ -26,7 +26,8 @@
         title: '④ SQLで図書館のデータを調べる（SELECT）',
         desc: '図書館の「貸出」「会員」「書籍」の3つのテーブルが入っています。「💻 SQLコマンド」を開いて、SQLで質問しながらデータを取り出してみましょう。',
         json: '/database-simulator/exercises/sql-select.json',
-        quiz: { href: '/quiz/sql-select', label: 'SQLコマンド課題①' },
+        quiz: { href: '/quiz/sql-scenario-search', label: 'SQLシナリオ課題④' },
+        next: { href: '/quiz/sql-select', label: 'SQLコマンド課題①' },
         steps: [
             {
                 text: 'どんなテーブルがあるか一覧を見る',
@@ -79,7 +80,7 @@
             }
         ],
         doneText: '🎉 シナリオ完了！SHOW TABLES・DESC で中身を確かめ、SELECT の列（射影）と WHERE の条件（選択）でほしいデータだけを取り出せました。',
-        doneNote: '同じ考え方で「SQLコマンド課題①」に挑戦しましょう。課題では、別のテーブル・別の条件で考えます。'
+        doneNote: '課題では、別のテーブル・別の条件で考えます。'
     };
 
     // ---------- ⑤ テーブルを作って書きかえる ----------
@@ -89,7 +90,8 @@
         title: '⑤ SQLで部員名簿を作って書きかえる（CREATE・INSERT・UPDATE・DELETE）',
         desc: '何もないところから、部活の部員名簿テーブルをSQLだけで作ります。作る → 入れる → 見る → 直す → 消す、の順に進めましょう。',
         json: null,
-        quiz: { href: '/quiz/sql-exercise-2', label: 'SQLコマンド課題②' },
+        quiz: { href: '/quiz/sql-scenario-edit', label: 'SQLシナリオ課題⑤' },
+        next: { href: '/quiz/sql-exercise-2', label: 'SQLコマンド課題②' },
         steps: [
             {
                 text: '「部員テーブル」を作る（部員ID・名前・学年・部活）',
@@ -175,7 +177,7 @@
             }
         ],
         doneText: '🎉 シナリオ完了！CREATE TABLE で作り、INSERT で入れ、SELECT で見て、UPDATE で直し、DELETE・DROP TABLE で消す――データベースの基本操作をひととおり体験しました。',
-        doneNote: '同じ流れで「SQLコマンド課題②」に挑戦しましょう。課題では、会員テーブルを作ります。'
+        doneNote: '課題では、会員テーブルを作ります。'
     };
 
     window.DB_SCENARIOS.push(sqlSearch, sqlEdit);

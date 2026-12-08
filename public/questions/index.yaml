@@ -181,6 +181,21 @@ questionSets:
   difficulty: easy
   estimatedTime: 20
   category: データベース
+# SQLシナリオ課題（提出ページは src/pages/quiz/sql-scenario-*.astro。課題の一覧は components/quiz/sql-scenario-tasks.ts）
+- id: sql-scenario-search
+  title: SQLシナリオ課題④図書館のデータを調べる
+  description: シミュレータのシナリオ④で、SELECTを使ってデータを取り出す
+  icon: 🔎
+  difficulty: easy
+  estimatedTime: 20
+  category: データベース
+- id: sql-scenario-edit
+  title: SQLシナリオ課題⑤部員名簿を作って書きかえる
+  description: シミュレータのシナリオ⑤で、テーブルを作り、データを入れて、直して、消す
+  icon: 🛠️
+  difficulty: easy
+  estimatedTime: 25
+  category: データベース
 - id: winter-break-01
   title: 冬休み課題①順次構造
   description: Pythonのコードを読んで、変数の値の変化を追跡し、出力結果を予測する問題です。

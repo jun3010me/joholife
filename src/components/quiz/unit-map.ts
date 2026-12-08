@@ -113,7 +113,7 @@ export const UNIT_MAP: UnitCategory[] = [
     section: 'unit',
     title: 'データベース',
     icon: '🗄️',
-    order: ['words-db-1', 'words-db-2', 'database-normalization', 'database-normalization-2', 'database-normalization-3', 'sql-select', 'sql-exercise-2'],
+    order: ['words-db-1', 'words-db-2', 'database-normalization', 'database-normalization-2', 'database-normalization-3', 'sql-scenario-search', 'sql-select', 'sql-scenario-edit', 'sql-exercise-2'],
   },
   {
     id: 'data-analysis',
