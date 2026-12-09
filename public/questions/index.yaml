@@ -203,6 +203,42 @@ questionSets:
   difficulty: medium
   estimatedTime: 25
   category: データベース
+# トランザクション課題（提出ページは src/pages/quiz/transaction-*.astro。課題の一覧は utils/transaction-simulator/tasks.ts）
+- id: transaction-1
+  title: トランザクション課題①ロックなしで同時に買う
+  description: 在庫1個の商品を2人で同時に買うと、何が起きるかを確かめる
+  icon: 🛒
+  difficulty: easy
+  estimatedTime: 10
+  category: データベース
+- id: transaction-2
+  title: トランザクション課題②ロックをかけて同時に買う
+  description: ロックで1人ずつ順番に処理し、在庫のつじつまを守る
+  icon: 🔒
+  difficulty: easy
+  estimatedTime: 10
+  category: データベース
+- id: transaction-3
+  title: トランザクション課題③デッドロック
+  description: お互いに待ち続けるデッドロックを起こし、解消して、防ぐ方法を試す
+  icon: 🔁
+  difficulty: medium
+  estimatedTime: 15
+  category: データベース
+- id: transaction-4
+  title: トランザクション課題④COMMITの前に障害（ロールバック）
+  description: 振込のとちゅうで止まったシステムを、ログの更新前の値で元に戻す
+  icon: ↩️
+  difficulty: medium
+  estimatedTime: 15
+  category: データベース
+- id: transaction-5
+  title: トランザクション課題⑤COMMITの後に障害（ロールフォワード）
+  description: ディスク故障から、バックアップとログの更新後の値で復旧する
+  icon: ↪️
+  difficulty: medium
+  estimatedTime: 15
+  category: データベース
 - id: winter-break-01
   title: 冬休み課題①順次構造
   description: Pythonのコードを読んで、変数の値の変化を追跡し、出力結果を予測する問題です。
