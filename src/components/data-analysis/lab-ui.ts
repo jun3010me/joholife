@@ -1,6 +1,6 @@
 // データ分析：画面の操作。計算・判定・保存の決まりはすべて utils/data-analysis 側にある。
 // 調べ方は2種類：1つの項目（ヒストグラム・箱ひげ図。グループ別の箱ひげ図も）と、2つの項目（散布図・相関係数）。
-import { findVariable, groupColumns, pairColumns, readDataset, type Dataset, type Variable } from '../../utils/data-analysis/csv.ts';
+import { applyFilter, filterOptions, findVariable, groupColumns, pairColumns, readDataset, type Dataset, type RowFilter, type Variable } from '../../utils/data-analysis/csv.ts';
 import {
   binWidthOptions, compareMeanMedian, describe as describeStats, formatP, histogram, judgeCorrelation, modalBins, niceTicks, stars,
   QUARTILE_METHODS, type Bin, type CenterComparison, type QuartileMethod,
@@ -17,6 +17,9 @@ import { scalesTable } from './scale-view.ts';
 import { groupValues, shuffleDiffs } from '../../utils/data-analysis/ttest-data.ts';
 import { pairTexts, shuffleChi } from '../../utils/data-analysis/chi-data.ts';
 import { chiKey, chiTableHtml } from './chi-view.ts';
+import { LIMITS, METHODS, MAX_RESULTS, filterLabel, missing, resultNumbers, resultTitle, type ResearchField, type ResearchMethod, type ResearchResult } from '../../utils/data-analysis/research.ts';
+import { COMMON } from '../../utils/joholife-storage/keys.ts';
+import { drawReport } from './report-image.ts';
 
 const esc = (s: unknown) =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -78,6 +81,10 @@ export function mountDataAnalysis(): void {
     tilt: 1,
     /** ⑫t検定：いまのページで引いたくじの差（キーは「C組×F組」）。保存はしない */
     draws: {} as Record<string, number[]>,
+    /** 絞り込む前のデータ（絞り込みを変えるときに使う） */
+    full: null as Dataset | null,
+    /** ⑭：「この結果をレポートに入れる」の結果の一言 */
+    rsMsg: '',
   };
   const sampleList = Object.values(SAMPLES);
   const sampleByFile = (name: string | null) => sampleList.find((x) => x.fileName === name);
@@ -93,17 +100,22 @@ export function mountDataAnalysis(): void {
 
   // ---- データの読み込み ----
   function useDataset(ds: Dataset, isSample: boolean) {
+    ui.full = ds;
     if (ui.waitingFile && ds.fileName === ui.waitingFile) {
-      session.attachDataset(ds);   // 読込の続き：項目・予想は保存したときのまま
+      session.attachDataset(applyFilter(ds, session.rowFilter));   // 読込の続き：項目・予想・絞り込みは保存したときのまま
       ui.waitingFile = null;
     } else {
       session.setDataset(ds);
+      // 同じ都道府県が年度ごとにあるデータ（SSDSE-B）は、まずいちばん新しい年度に絞り込む
+      const fo = filterOptions(ds);
+      if (fo?.years.length) session.setFilter({ col: fo.yearCol, value: fo.years[0] }, applyFilter(ds, { col: fo.yearCol, value: fo.years[0] }));
       setSentence('');
       ui.viewStep = 0;
       ui.reviewing = false;
     }
     ui.tapped = null;
     fillMenus(ds);
+    renderFilter();
     $('da-data-note').textContent =
       `${ds.fileName}（${ds.encoding}）を読み込みました：${ds.rows.length}行・${ds.variables.length}個の数値の列` +
       (ds.dropped ? `。「全国」の${ds.dropped}行は分析から除きました。` : '。');
@@ -140,6 +152,34 @@ export function mountDataAnalysis(): void {
     } catch (err) {
       $('da-data-note').textContent = `このファイルは読み込めませんでした（${err instanceof Error ? err.message : 'CSV形式か確かめてください'}）。`;
     }
+  });
+
+  /** 絞り込みのメニュー（同じ都道府県が年度ごとにあるデータのときだけ出す） */
+  function renderFilter() {
+    const fo = ui.full ? filterOptions(ui.full) : null;
+    $('da-filter-wrap').hidden = !fo;
+    if (!fo) return;
+    const cur = session.rowFilter ? `${session.rowFilter.col === fo.yearCol ? 'y' : 'l'}:${session.rowFilter.value}` : '';
+    sel('da-filter').innerHTML = `<option value="">絞り込まない（${ui.full!.rows.length}行）</option>` +
+      `<optgroup label="年度を1つ選ぶ（${fo.labels.length}の${esc(fo.labelCol)}を比べる）">${fo.years.map((y) => `<option value="y:${esc(y)}">${esc(y)}年度だけ</option>`).join('')}</optgroup>` +
+      `<optgroup label="${esc(fo.labelCol)}を1つ選ぶ（年ごとの移り変わりを見る）">${fo.labels.map((l) => `<option value="l:${esc(l)}">${esc(l)}だけ</option>`).join('')}</optgroup>`;
+    sel('da-filter').value = cur;
+    $('da-filter-note').textContent = !session.rowFilter
+      ? `このデータは、同じ${fo.labelCol}が年度ごとに何行もあります。年度か${fo.labelCol}で絞り込んでから調べよう。`
+      : session.rowFilter.col === fo.yearCol
+        ? `${session.rowFilter.value}年度の${session.dataset?.rows.length ?? 0}の${fo.labelCol}を比べます。`
+        : `${session.rowFilter.value}の${session.dataset?.rows.length ?? 0}年分です。2つの項目の関係で横軸を「年度」にすると、移り変わりが見られます。`;
+  }
+  $('da-filter').addEventListener('change', () => {
+    const full = ui.full, fo = full && filterOptions(full);
+    if (!full || !fo) return;
+    const v = sel('da-filter').value;
+    const f: RowFilter | null = !v ? null : v.startsWith('y:') ? { col: fo.yearCol, value: v.slice(2) } : { col: fo.labelCol, value: v.slice(2) };
+    session.setFilter(f, applyFilter(full, f));
+    session.recordFree();
+    ui.tapped = null;
+    renderFilter();
+    render();
   });
 
   function fillMenus(ds: Dataset) {
@@ -289,7 +329,8 @@ export function mountDataAnalysis(): void {
   $('da-finish').addEventListener('click', () => { if (session.finish(ui.sentence)) render(); });
   $('da-done').addEventListener('click', (e) => {
     if ((e.target as HTMLElement).id !== 'da-extra') return;
-    const ex = session.scenarioDef?.extra;
+    const sd = session.scenarioDef;
+    const ex = sd && sd.kind !== 'research' ? sd.extra : undefined;
     if (!ex || !('x' in ex)) return;
     sel('da-x').value = ex.x;
     if ('y' in ex) sel('da-y').value = ex.y;
@@ -322,7 +363,10 @@ export function mountDataAnalysis(): void {
     const l = session.lessonDef, real = session.currentStep(), last = s.steps.length - 1, done = !!session.scenario?.completed;
     let target: HTMLElement | null = null;
     if (k === 0) target = document.querySelector<HTMLElement>('.da-controls');
-    else if (l) {
+    else if (s.kind === 'research') {
+      const where = ['', 'da-rs-top', 'da-rs-methods', 'da-fig', 'da-rs-finding', 'da-rs-hit', 'da-rs-name'];
+      target = $(where[k] ?? 'da-rs-bottom');
+    } else if (l) {
       const latest = done ? last : real;
       ui.reviewing = k < latest;
       ui.viewStep = k;
@@ -453,17 +497,200 @@ export function mountDataAnalysis(): void {
     else bar.innerHTML = `<span class="da-num">${cur + 1}</span><div><b>${esc(s.steps[cur].title)}</b><span>${esc(s.steps[cur].hint)}</span></div>`;
   }
 
+  // ---- ⑭自分で問いを立てて分析する ----
+  const NAME_KEY = COMMON.studentName;
+  const readName = () => { try { return localStorage.getItem(NAME_KEY) ?? ''; } catch { return ''; } };
+  ($('da-rs-name') as HTMLInputElement).value = readName();
+  let itemsFor = '';
+  $('da-rs-methods').innerHTML = (Object.entries(METHODS) as [ResearchMethod, typeof METHODS[ResearchMethod]][]).map(([id, m]) =>
+    `<button type="button" class="da-btn" data-method="${id}" aria-pressed="false"><b>${esc(m.label)}</b><small>${esc(m.graph)}。${esc(m.when)}</small></button>`).join('');
+
+  /** 文字数の表示（下限に届いていないときは色を変える） */
+  function renderCounts() {
+    document.querySelectorAll<HTMLElement>('[data-count]').forEach((el) => {
+      const f = el.dataset.count as ResearchField, lim = LIMITS[f], n = session.research[f].trim().length;
+      el.textContent = `${n} / ${lim.max}文字` + (lim.min && n < lim.min ? `（${lim.min}文字以上で書こう）` : '');
+      el.classList.toggle('da-short', !!lim.min && n < lim.min);
+    });
+  }
+
+  /** 完成・保存ボタンと、まだ書けていない欄 */
+  function renderResearchButtons() {
+    const done = !!session.scenario?.completed, ready = session.currentStep() === (session.researchDef?.steps.length ?? 0) - 1;
+    $<HTMLButtonElement>('da-rs-complete').disabled = done || !ready;
+    $<HTMLButtonElement>('da-rs-download').disabled = !done;
+    const miss = missing(session.research);
+    $('da-rs-missing').textContent = done ? '' : !session.researchDataLoaded ? 'まず、使うデータを読み込もう。'
+      : miss.length ? `まだ書けていないもの：${miss.join('、')}` : '全部書けました。「✅ 完成」を押そう。';
+    $('da-rs-done').innerHTML = done
+      ? '<div class="da-card da-clear" style="margin-top:10px"><b>レポートの完成です。</b><p class="da-note" style="margin:4px 0 0">「🖼️ レポートを保存」でA4の画像を保存して、先生の指示どおりに提出しよう（ロイロノートなど）。完成したあとも書き直せます。書き直したら、もう一度保存しよう。</p></div>'
+      : '';
+  }
+
+  function renderResearch() {
+    const on = session.isResearch;
+    $('da-rs-top').hidden = !on;
+    $('da-rs-bottom').hidden = !on;
+    if (!on) return;
+    const r = session.research;
+    document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-rs]').forEach((el) => {
+      const f = el.dataset.rs as ResearchField;
+      if (document.activeElement !== el && el.value !== r[f]) el.value = r[f];
+    });
+    renderCounts();
+    $('da-rs-methods').querySelectorAll<HTMLButtonElement>('[data-method]').forEach((b) => {
+      const sel0 = b.dataset.method === r.method;
+      b.classList.toggle('da-on', sel0);
+      b.setAttribute('aria-pressed', String(sel0));
+    });
+    $('da-rs-method-note').textContent = r.method
+      ? `「${METHODS[r.method].label}」では、${METHODS[r.method].graph}で調べます。いちばん上の「データ」の下にあるメニューで、調べる項目を選ぼう。`
+      : '';
+    // 項目の一覧（データが変わったときだけ作り直す）
+    const ds = ui.full ?? session.dataset, key = ds ? `${ds.fileName}` : '';
+    if (key !== itemsFor) {
+      itemsFor = key;
+      $('da-rs-items').hidden = !ds;
+      if (ds) {
+        const groups = new Map<string, string[]>();
+        for (const v of ds.variables) groups.set(v.group, [...(groups.get(v.group) ?? []), v.name + (v.unit ? `（${v.unit}）` : '')]);
+        $('da-rs-itemlist').innerHTML = `<p class="da-note" style="margin-top:6px">${esc(ds.fileName)}には、${ds.variables.length}個の数値の項目があります。単位や定義がわからない項目は、統計センターの「SSDSEの解説」で確かめよう。</p><dl>` +
+          [...groups].map(([g, names]) => `<dt>${esc(g)}</dt><dd>${names.map(esc).join('、')}</dd>`).join('') + '</dl>';
+      }
+    }
+    // レポートに入れた結果
+    const list = r.results;
+    $<HTMLButtonElement>('da-rs-add').disabled = !session.ready || !r.method || list.length >= MAX_RESULTS;
+    $('da-rs-add-msg').textContent = ui.rsMsg || (list.length >= MAX_RESULTS ? `レポートに入れられるのは${MAX_RESULTS}つまでです。入れ替えるときは、下の「外す」を押してから入れよう。` : '');
+    $('da-rs-results').innerHTML = list.length
+      ? list.map((x, i) => `<div class="da-rs-result"><b>${i + 1}. ${esc(resultTitle(x))}</b>` +
+        `<img alt="${esc(resultTitle(x))}のグラフ" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(x.svg)}">` +
+        `<span class="da-note">${esc(resultNumbers(x))}</span><span class="da-note">${esc(x.data)}</span>` +
+        `<button type="button" class="da-btn" data-rs-remove="${i}">外す</button></div>`).join('')
+      : '<p class="da-note">まだ入っていません。</p>';
+    renderResearchButtons();
+  }
+
+  /** いま画面に出しているグラフを、レポート用に決まった大きさで描き直してSVGの文字列にする */
+  function chartSvg(W: number, H: number): string {
+    const ds = session.dataset!, tapped = ui.tapped;
+    ui.tapped = null;
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    if (session.kind === 'describe') drawDescribe(svg, W, H, ds);
+    else drawScatter(svg, W, H, ds);
+    ui.tapped = tapped;
+    // 指で押すための透明な当たり判定と、吹き出しの文字は外す
+    svg.querySelectorAll('[fill="transparent"], title').forEach((el) => el.remove());
+    svg.setAttribute('xmlns', NS);
+    svg.setAttribute('width', String(W));
+    svg.setAttribute('height', String(H));
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    const style = document.createElementNS(NS, 'style');
+    style.textContent = 'text{fill:#5b6675;font-size:14px;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",Meiryo,sans-serif;paint-order:stroke;stroke:#fff;stroke-width:4px}text.da-axis{fill:#1b2430;font-weight:700}';
+    const bg = document.createElementNS(NS, 'rect');
+    bg.setAttribute('width', String(W)); bg.setAttribute('height', String(H)); bg.setAttribute('fill', '#fff');
+    svg.prepend(bg);
+    svg.prepend(style);
+    return new XMLSerializer().serializeToString(svg);
+  }
+
+  /** いまの分析を、レポートに入れる形にする */
+  function currentResult(): ResearchResult | null {
+    const ds = session.dataset;
+    if (!ds || !session.ready) return null;
+    const smp = sampleByFile(session.dataName);
+    const base = { data: smp?.title ?? session.dataName ?? '', credit: smp?.credit ?? '', filter: filterLabel(session.rowFilter), w: 500, h: 360 };
+    if (session.kind === 'correlation') {
+      const c = session.correlation();
+      if (!c) return null;
+      const vx = findVariable(ds, session.x)!, vy = findVariable(ds, session.y)!;
+      return { ...base, kind: 'correlation', svg: chartSvg(base.w, base.h), x: vx.name, y: vy.name, ux: vx.unit, uy: vy.unit, n: c.n, r: c.r, p: c.p };
+    }
+    const d = session.describe();
+    if (!d) return null;
+    const b = d.box, v = findVariable(ds, session.x)!;
+    return { ...base, kind: 'describe', svg: chartSvg(base.w, base.h), x: v.name, unit: v.unit, group: null, n: b.n, mean: b.mean, median: b.median, sd: b.sd, min: b.min, max: b.max,
+      outliers: session.outlierNames(), excluded: [...session.excluded] };
+  }
+
+  document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-rs]').forEach((el) => {
+    el.addEventListener('input', () => {
+      session.setResearch(el.dataset.rs as ResearchField, el.value);
+      if (el.value !== session.research[el.dataset.rs as ResearchField]) el.value = session.research[el.dataset.rs as ResearchField];
+      renderCounts();
+      renderSteps();
+      renderResearchButtons();
+      autoSaveSoon();
+    });
+  });
+  $('da-rs-methods').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-method]');
+    if (!b) return;
+    session.chooseMethod(b.dataset.method as ResearchMethod);
+    ui.tapped = null;
+    ui.rsMsg = '';
+    render();
+  });
+  $('da-rs-add').addEventListener('click', () => {
+    const res = currentResult();
+    if (!res) return;
+    const err = session.addResult(res);
+    ui.rsMsg = err ?? `「${resultTitle(res)}」をレポートに入れました。`;
+    render();
+  });
+  $('da-rs-results').addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-rs-remove]');
+    if (!b) return;
+    session.removeResult(Number(b.dataset.rsRemove));
+    ui.rsMsg = '';
+    render();
+  });
+  $('da-rs-name').addEventListener('input', (e) => {
+    try { localStorage.setItem(NAME_KEY, (e.target as HTMLInputElement).value); } catch { /* 保存できなくても、その場では使える */ }
+  });
+  $('da-rs-complete').addEventListener('click', () => {
+    if (session.completeResearch()) { render(); $('da-rs-done').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+  });
+  const reportMeta = () => ({ theme: session.research.theme, name: ($('da-rs-name') as HTMLInputElement).value, date: new Date() });
+  $('da-rs-preview').addEventListener('click', async () => {
+    const cv = await drawReport(session.research, reportMeta());
+    ($('da-rs-img') as HTMLImageElement).src = cv.toDataURL('image/png');
+    $('da-rs-preview-box').hidden = false;
+    $('da-rs-preview-box').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  $('da-rs-download').addEventListener('click', async () => {
+    if (!session.scenario?.completed) return;
+    const meta = reportMeta(), cv = await drawReport(session.research, meta);
+    const d = meta.date, pad = (n: number) => String(n).padStart(2, '0');
+    const safe = (t: string) => t.trim().replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 20);
+    const name = `データ分析レポート_${safe(meta.theme) || 'テーマ'}_${safe(meta.name) || '名前'}_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}.png`;
+    const w = window as unknown as { downloadCertificateImage?: (c: HTMLCanvasElement, n: string) => Promise<void> };
+    if (w.downloadCertificateImage) await w.downloadCertificateImage(cv, name);
+    else {
+      const a = document.createElement('a');
+      a.href = cv.toDataURL('image/png'); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+    toast(`${name} を保存しました。`);
+  });
+
   // ---- 表示：操作と結果 ----
   function renderPanels() {
-    const kind = session.kind, free = session.mode === 'free', ready = session.ready, ds = session.dataset;
-    // シナリオでは、そのシナリオで使うデータの読み込みボタンだけを出す（自由モードは全部）
+    const kind = session.kind, free = session.freeLike, ready = session.ready, ds = session.dataset;
+    // シナリオでは、そのシナリオで使うデータの読み込みボタンだけを出す（自由モードは全部、⑭は使ってよいデータだけ）
     const sd0 = session.scenarioDef;
-    document.querySelectorAll<HTMLButtonElement>('[data-sample]').forEach((b) => { b.hidden = !free && !!sd0 && b.dataset.sample !== sd0.sample; });
+    document.querySelectorAll<HTMLButtonElement>('[data-sample]').forEach((b) => {
+      b.hidden = sd0?.kind === 'research' ? !sd0.samples.includes(b.dataset.sample ?? '') : session.mode !== 'free' && !!sd0 && b.dataset.sample !== sd0.sample;
+    });
+    renderResearch();
     if (session.isLesson) { renderLesson(); return; }
-    $('da-x-wrap').hidden = false;
+    // ⑭：調べ方を選ぶまでは、項目のメニューを出さない
+    const waitMethod = session.isResearch && !session.research.method;
+    $('da-x-wrap').hidden = waitMethod;
     $('da-x-label').textContent = kind === 'describe' ? '調べる項目' : '横軸';
-    $('da-y-wrap').hidden = kind === 'describe';
-    $('da-g-wrap').hidden = kind !== 'describe' || session.isBuild;
+    $('da-y-wrap').hidden = kind === 'describe' || waitMethod;
+    $('da-g-wrap').hidden = kind !== 'describe' || session.isBuild || session.isResearch;
     $('da-fig').classList.toggle('da-fig-build', session.isBuild);
     if (ds) { sel('da-x').value = session.x ?? ''; sel('da-y').value = session.y ?? ''; sel('da-g').value = session.group ?? ''; }
     const gs = session.groups();
@@ -535,7 +762,7 @@ export function mountDataAnalysis(): void {
     ($('da-sentence') as HTMLTextAreaElement).readOnly = done;
     $<HTMLButtonElement>('da-template').disabled = done || !session.revealed;
     $<HTMLButtonElement>('da-finish').disabled = done || !canFinishSentence(ui.sentence) || cur !== lastStep;
-    const ex = s && s.kind !== 'lesson' ? s.extra : undefined;
+    const ex = s && s.kind !== 'lesson' && s.kind !== 'research' ? s.extra : undefined;
     const exLabel = ex ? ('y' in ex ? `${ex.x} × ${ex.y}` : ex.x) : '';
     $('da-done').innerHTML = done && ex
       ? `<div class="da-card da-clear"><b>シナリオ完了です。</b><p class="da-note" style="margin:4px 0 8px">${esc(ex.text)}</p><button class="da-btn" type="button" id="da-extra">${esc(exLabel)} を表示</button>${nextHint(undefined, quizBack())}</div>`
@@ -565,7 +792,7 @@ export function mountDataAnalysis(): void {
     const big = (x: number) => `${num(Math.abs(x) >= 100 ? Math.round(x) : +x.toFixed(2))}<small>${esc(u)}</small>`;
     $('da-r').innerHTML =
       `<div class="da-pair"><div><span class="da-note">平均値</span><div class="da-mid">${big(b.mean)}</div></div><div><span class="da-note">中央値</span><div class="da-mid">${big(b.median)}</div></div></div>` +
-      `<p class="da-verdict">${CENTER_TEXT[compareMeanMedian(b)]}</p>${cmp}${foundHtml}${session.mode === 'free' ? decisionHtml() : ''}` +
+      `<p class="da-verdict">${CENTER_TEXT[compareMeanMedian(b)]}</p>${cmp}${foundHtml}${session.freeLike ? decisionHtml() : ''}` +
       '<div class="da-scroll" style="margin-top:8px"><table class="da-table da-kv">' +
       row('データ数', String(b.n)) + row('標準偏差', f(b.sd)) + row('最小値', f(b.min)) + row('第1四分位数', f(b.q1)) +
       row('第3四分位数', f(b.q3)) + row('最大値', f(b.max)) + row('四分位範囲', f(b.iqr)) + row('最も度数が多い階級', modal) +
@@ -716,7 +943,7 @@ export function mountDataAnalysis(): void {
       ? `<p class="da-note" style="margin-top:8px">外れ値：${names.map((n) => session.found.includes(n) ? `<b>${esc(n)}</b> ✓` : '？').join('／')}` +
         (names.length > session.found.filter((n) => names.includes(n)).length ? '（箱ひげ図の点をタップして、備考を確かめよう）' : '') + '</p>'
       : '<p class="da-note" style="margin-top:8px">外れ値はありません。</p>';
-    const pred = session.prediction && session.mode === 'scenario' ? `<p class="da-note">あなたの予想：${esc(session.prediction)}</p>` : '';
+    const pred = session.prediction && !session.freeLike ? `<p class="da-note">あなたの予想：${esc(session.prediction)}</p>` : '';
     $('da-r').innerHTML =
       `<p class="da-verdict">平均値では${esc(top.mean)}、中央値では${esc(top.median)}がいちばん高い</p>${pred}` +
       `<div class="da-scroll" style="margin-top:8px"><table class="da-table"><tr><th>${esc(session.group)}</th><th>人数</th><th>平均値</th><th>中央値</th><th>標準偏差</th><th>最小値</th><th>最大値</th></tr>` +
@@ -771,6 +998,7 @@ export function mountDataAnalysis(): void {
       svg.innerHTML = '';
       empty.hidden = false;
       empty.textContent = !ds ? 'データを読み込むと、ここにグラフが表示されます。'
+        : session.isResearch && !session.research.method ? '上の「調べ方」を選ぶと、項目を選んでグラフを表示できます。'
         : kind === 'describe' ? '調べる品目を選ぶと、ヒストグラムと箱ひげ図が表示されます。'
         : session.x && session.x === session.y ? '横軸と縦軸には、別々の項目を選んでください。'
         : '横軸と縦軸の項目を選ぶと、散布図が表示されます。';
@@ -803,27 +1031,35 @@ export function mountDataAnalysis(): void {
     const py = (v: number) => H - B - ((v - y0) / (y1 - y0)) * (H - T - B);
     let s = '';
     ty.forEach((v) => { s += `<line x1="${L}" x2="${W - R}" y1="${py(v)}" y2="${py(v)}" stroke="#dde2e8"/><text x="${L - 8}" y="${py(v) + 4}" text-anchor="end">${num(v)}</text>`; });
+    // 年度は「2,012」のように区切らない
+    const xnum = vx.name === '年度' ? (v: number) => String(v) : num;
     tx.forEach((v, i) => {
       s += `<line x1="${px(v)}" x2="${px(v)}" y1="${T}" y2="${H - B}" stroke="#dde2e8" stroke-dasharray="2 4"/>`;
-      if (W >= 520 || i % 2 === 0) s += `<text x="${px(v)}" y="${H - B + 20}" text-anchor="middle">${num(v)}</text>`;
+      // いちばん右の目盛りは、はみ出さないように右寄せにする
+      if (W >= 520 || i % 2 === 0) s += `<text x="${px(v)}" y="${H - B + 20}" text-anchor="${i === tx.length - 1 ? 'end' : 'middle'}">${xnum(v)}</text>`;
     });
     s += `<text class="da-axis" x="${(L + W - R) / 2}" y="${H - 8}" text-anchor="middle">${esc(vx.name)}${unitText(vx)} →</text>`;
     s += `<text class="da-axis" x="8" y="20">↑ ${esc(vy.name)}${unitText(vy)}</text>`;
     const on = (i: number) => ui.tapped?.type === 'point' && ui.tapped.i === i;
+    // 横軸が年度のとき（1つの都道府県の移り変わり）は、年の順に線でつなぐ
+    if (vx.name === '年度') {
+      const order = xs.map((_, i) => i).sort((a, b) => xs[a] - xs[b]);
+      s += `<polyline points="${order.map((i) => `${px(xs[i])},${py(ys[i])}`).join(' ')}" fill="none" stroke="#2b7de9" stroke-opacity=".5" stroke-width="2"/>`;
+    }
     xs.forEach((_, i) => { s += `<circle cx="${px(xs[i])}" cy="${py(ys[i])}" r="${on(i) ? 7 : 5.5}" fill="${on(i) ? '#ef7d1a' : '#2b7de9'}" fill-opacity="${on(i) ? 1 : 0.75}" stroke="#fff" stroke-width="1.5"/>`; });
     // 指で押しやすいように、見た目より大きい当たり判定を重ねる
     xs.forEach((_, i) => { s += `<circle data-t="point" data-i="${i}" cx="${px(xs[i])}" cy="${py(ys[i])}" r="15" fill="transparent" style="cursor:pointer"><title>${esc(labels[i])}</title></circle>`; });
     svg.innerHTML = s;
     if (ui.tapped?.type === 'point' && ui.tapped.i < xs.length) {
       const i = ui.tapped.i;
-      showTip(`<b>${esc(labels[i])}</b><br>${esc(vx.name)} ${num(xs[i])}${esc(vx.unit)}／${esc(vy.name)} ${num(ys[i])}${esc(vy.unit)}`, px(xs[i]), py(ys[i]), W);
+      showTip(`<b>${esc(labels[i])}</b><br>${esc(vx.name)} ${xnum(xs[i])}${esc(vx.unit)}／${esc(vy.name)} ${num(ys[i])}${esc(vy.unit)}`, px(xs[i]), py(ys[i]), W);
     }
   }
 
   function drawDescribe(svg: SVGSVGElement, W: number, H: number, ds: Dataset) {
     const d = session.describe()!, v = findVariable(ds, session.x)!, b = d.box;
     const bins: Bin[] = histogram(d.values, currentBinWidth(d.values));
-    const showCenters = session.mode === 'free' || session.revealed;
+    const showCenters = session.freeLike || session.revealed;
     const L = W < 520 ? 40 : 52, R = 18, T = 40, B = 46, BOX = 74;
     const histBottom = H - B - BOX;
     const x0 = bins[0].from, x1 = bins[bins.length - 1].to;
@@ -966,7 +1202,7 @@ export function mountDataAnalysis(): void {
   /** グループごとの箱ひげ図（同じ横軸に縦に並べる） */
   function drawGroups(svg: SVGSVGElement, W: number, H: number, ds: Dataset, all: GroupStat[]) {
     const v = findVariable(ds, session.x)!, now = session.groups() ?? [];
-    const showMean = session.mode === 'free' || session.revealed;
+    const showMean = session.freeLike || session.revealed;
     const L = 64, R = 18, T = 40, B = 46;
     const lo = Math.min(...all.map((g) => g.box.min)), hi = Math.max(...all.map((g) => g.box.max));
     const tx = niceTicks(lo, hi, W < 520 ? 4 : 5);

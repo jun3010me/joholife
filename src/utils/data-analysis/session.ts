@@ -7,9 +7,10 @@
 //   describe    … 1つの項目の特徴（ヒストグラム・箱ひげ図・代表値・散布度）。項目は x に入る。
 //                  group（クラスなどの文字の列）を選ぶと、グループごとの箱ひげ図で比べる
 //   correlation … 2つの項目の関係（散布図・相関係数）。項目は x・y に入る
-import { findText, findVariable, pairColumns, toNumber, isNumeric, type Dataset } from './csv.ts';
+import { findText, findVariable, pairColumns, toNumber, isNumeric, type Dataset, type RowFilter } from './csv.ts';
 import { boxSummary, compareMeanMedian, pearson, quantilePosition, type BoxSummary, type CenterComparison, type Correlation, type Direction, type QuartileMethod } from './stats.ts';
-import { SAMPLES, SCENARIOS, canFinishSentence, type Kind, type LessonScenario, type QuizQuestion, type Scenario } from './scenarios.ts';
+import { SAMPLES, SCENARIOS, canFinishSentence, type Kind, type LessonScenario, type QuizQuestion, type ResearchScenario, type Scenario } from './scenarios.ts';
+import { MAX_RESULTS, clip, emptyResearch, loadResearch, researchStep, sameResult, type ResearchField, type ResearchMethod, type ResearchResult, type ResearchState } from './research.ts';
 
 export type Mode = 'scenario' | 'free';
 /** 相関の向き・平均値と中央値の比べ方・グループ名（どのグループがいちばんか） */
@@ -25,7 +26,7 @@ export interface LogEntry {
   seq: number;
   time: string;
   action: 'start' | 'load-data' | 'axes' | 'group' | 'bin' | 'predict' | 'reveal' | 'outlier' | 'exclude' | 'decide' | 'quartile'
-    | 'sort' | 'build' | 'quiz' | 'finish';
+    | 'sort' | 'build' | 'quiz' | 'finish' | 'filter' | 'method' | 'add-result' | 'remove-result';
   [key: string]: unknown;
 }
 
@@ -91,6 +92,10 @@ export class AnalysisSession {
   /** 読込直後（データ本体が無いとき）のための、保存時の外れ値の数 */
   private savedOutlierCount = 0;
   explored: Explored[] = [];
+  /** 行の絞り込み（SSDSE-B の年度・都道府県など）。dataset はもう絞り込んだもの */
+  rowFilter: RowFilter | null = null;
+  /** ⑭自分で問いを立てて分析する：書いたこと・レポートに入れた結果 */
+  research: ResearchState = emptyResearch();
   log: LogEntry[] = [];
   now: () => Date;
   private seq = 0;
@@ -110,6 +115,7 @@ export class AnalysisSession {
 
   /** 1つの項目／2つの項目のどちらの画面か（図と問題で学ぶシナリオは 'describe' 扱い。isLesson で見分ける） */
   get kind(): Kind {
+    if (this.isResearch) return this.research.method === 'correlation' ? 'correlation' : 'describe';
     const k = this.scenarioDef?.kind;
     return k === 'correlation' || k === 'describe' ? k : this.freeKind;
   }
@@ -122,6 +128,21 @@ export class AnalysisSession {
 
   get isLesson(): boolean {
     return !!this.lessonDef;
+  }
+
+  /** ⑭自分で問いを立てて分析する */
+  get researchDef(): ResearchScenario | null {
+    const s = this.scenarioDef;
+    return s?.kind === 'research' ? s : null;
+  }
+
+  get isResearch(): boolean {
+    return !!this.researchDef;
+  }
+
+  /** 予想なしで、選んだらすぐ結果を見せる（自由モードと⑭） */
+  get freeLike(): boolean {
+    return this.mode === 'free' || this.isResearch;
   }
 
   /** 図と問題で学ぶシナリオで、いま取り組んでいる部分（0始まり）。データを読み込む前は -1 */
@@ -154,6 +175,7 @@ export class AnalysisSession {
     this.built = { ...NOTHING_BUILT };
     this.builtAt = {};
     this.quiz = {};
+    this.research = emptyResearch();
     this.resetPair();
     this.push('start', { mode, scenario: this.scenario?.id ?? null, kind: this.kind });
   }
@@ -161,6 +183,7 @@ export class AnalysisSession {
   setDataset(ds: Dataset): void {
     this.dataset = ds;
     this.dataName = ds.fileName;
+    this.rowFilter = null;
     this.x = this.y = this.group = null;
     this.excluded = [];
     this.built = { ...NOTHING_BUILT };
@@ -391,7 +414,7 @@ export class AnalysisSession {
   }
 
   predict(p: Prediction): void {
-    if (!this.ready || this.mode === 'free') return;
+    if (!this.ready || this.freeLike) return;
     const s = this.scenarioDef;
     if (s?.kind === 'describe' && !s.group && !this.binChanged && this.onScenarioTarget && !this.scenario?.completed) return;
     if (this.grouped && !this.groups()?.some((g) => g.name === p)) return;
@@ -402,13 +425,13 @@ export class AnalysisSession {
   /** シナリオで指定された項目（組み合わせ）を選んでいるか */
   get onScenarioTarget(): boolean {
     const s = this.scenarioDef;
-    if (!s || s.kind === 'lesson') return false;
+    if (!s || s.kind === 'lesson' || s.kind === 'research') return false;
     return s.kind === 'describe' ? this.x === s.x && (this.group ?? undefined) === s.group : this.x === s.x && this.y === s.y;
   }
 
   /** 答えを確かめる（シナリオでは、予想を選んだ後だけ） */
   reveal(): Correlation | Describe | null {
-    if (this.mode === 'scenario' && !this.prediction) return null;
+    if (!this.freeLike && !this.prediction) return null;
     const res = this.kind === 'describe' ? this.describe() : this.correlation();
     if (!res) return null;
     this.revealed = true;
@@ -422,7 +445,7 @@ export class AnalysisSession {
 
   /** 箱ひげ図の外れ値をタップした（呼び名は keyOf で作る）。外れ値なら記録して true */
   markOutlier(name: string): boolean {
-    if (this.kind !== 'describe' || !this.revealed && this.mode === 'scenario') return false;
+    if (this.kind !== 'describe' || !this.revealed && !this.freeLike) return false;
     if (!this.outlierNames().includes(name)) return false;
     if (!this.found.includes(name)) {
       this.found.push(name);
@@ -450,7 +473,7 @@ export class AnalysisSession {
 
   /** 自由モードでは、選んだらすぐ記録する（UIから呼ぶ） */
   recordFree(): void {
-    if (this.mode === 'free') this.record();
+    if (this.freeLike) this.record();
   }
 
   private record(): void {
@@ -459,12 +482,12 @@ export class AnalysisSession {
       if (!d || this.explored.some((e) => e.kind === 'describe' && e.x === this.x && (e.group ?? null) === this.group)) return;
       this.explored.push({
         kind: 'describe', x: this.x!, group: this.group, excluded: this.excluded.length, n: d.box.n, mean: round(d.box.mean), median: round(d.box.median), sd: round(d.box.sd),
-        outliers: this.outlierNames(), prediction: this.mode === 'free' ? null : this.prediction,
+        outliers: this.outlierNames(), prediction: this.freeLike ? null : this.prediction,
       });
     } else {
       const c = this.correlation();
       if (!c || this.explored.some((e) => e.kind !== 'describe' && e.x === this.x && e.y === this.y)) return;
-      this.explored.push({ x: this.x!, y: this.y!, n: c.n, r: round(c.r), p: +c.p.toPrecision(3), prediction: this.mode === 'free' ? null : this.prediction });
+      this.explored.push({ x: this.x!, y: this.y!, n: c.n, r: round(c.r), p: +c.p.toPrecision(3), prediction: this.freeLike ? null : this.prediction });
     }
   }
 
@@ -484,6 +507,7 @@ export class AnalysisSession {
   currentStep(): number {
     const s = this.scenarioDef;
     if (!s || !this.scenario) return -1;
+    if (s.kind === 'research') return researchStep(this.research, this.researchDataLoaded, this.scenario.completed, s.steps.length);
     if (this.scenario.completed) return s.steps.length;
     if (!this.dataName || this.dataName !== SAMPLES[s.sample]?.fileName) return 0;
     if (s.kind === 'lesson') {
@@ -529,6 +553,67 @@ export class AnalysisSession {
     return true;
   }
 
+  // ---- ⑭自分で問いを立てて分析する ----
+
+  /** ⑭で使えるデータ（読み込みボタンを出すもの）を読み込んだか */
+  get researchDataLoaded(): boolean {
+    const r = this.researchDef;
+    return !!r && !!this.dataName && r.samples.some((id) => SAMPLES[id]?.fileName === this.dataName);
+  }
+
+  /** テーマ・仮説などを書く（打っている途中も呼ぶので、ログには残さない） */
+  setResearch(field: ResearchField, value: string): void {
+    if (!this.isResearch) return;
+    this.research[field] = clip(field, value);
+  }
+
+  /** 調べ方を選ぶ。選び直すと、項目の選択はやり直し（レポートに入れた結果は残す） */
+  chooseMethod(m: ResearchMethod): void {
+    if (!this.isResearch || this.research.method === m) return;
+    this.research.method = m;
+    this.x = this.y = this.group = null;
+    this.excluded = [];
+    this.resetPair();
+    this.push('method', { method: m });
+  }
+
+  /** 行を絞り込む（ds は絞り込んだデータ）。項目の選択はそのまま、除いた行はやり直し */
+  setFilter(f: RowFilter | null, ds: Dataset): void {
+    this.rowFilter = f;
+    this.dataset = ds;
+    this.excluded = [];
+    this.resetPair();
+    this.push('filter', { filter: f, rows: ds.rows.length });
+  }
+
+  /** いまの分析の結果を、レポートに入れる。入れられないときは理由を返す */
+  addResult(res: ResearchResult): string | null {
+    if (!this.isResearch) return 'このシナリオでは使えません。';
+    const list = this.research.results;
+    if (list.some((x) => sameResult(x, res))) return 'この分析は、もうレポートに入っています。';
+    if (list.length >= MAX_RESULTS) return `レポートに入れられる結果は${MAX_RESULTS}つまでです。入れ替えるときは、入っている結果を外してから入れよう。`;
+    list.push(res);
+    this.push('add-result', { kind: res.kind, x: res.x, y: res.kind === 'correlation' ? res.y : null, filter: res.filter });
+    return null;
+  }
+
+  removeResult(i: number): void {
+    if (!this.isResearch || !this.research.results[i]) return;
+    const [r] = this.research.results.splice(i, 1);
+    this.push('remove-result', { kind: r.kind, x: r.x });
+  }
+
+  /** 全部書けていれば完成にする */
+  completeResearch(): boolean {
+    const s = this.researchDef;
+    if (!s || !this.scenario || this.scenario.completed) return false;
+    if (this.currentStep() !== s.steps.length - 1) return false;
+    this.scenario.completed = true;
+    this.scenario.finishedAt = this.now().toISOString();
+    this.push('finish', { research: true, results: this.research.results.length });
+    return true;
+  }
+
   toJSON(): Record<string, unknown> {
     const s = this.scenarioDef;
     return {
@@ -545,6 +630,8 @@ export class AnalysisSession {
       current: { built: { ...this.built }, builtAt: { ...this.builtAt }, quiz: JSON.parse(JSON.stringify(this.quiz)), x: this.x, y: this.y, group: this.group, excluded: [...this.excluded], decision: this.decision, prediction: this.prediction, revealed: this.revealed, binChanged: this.binChanged, found: [...this.found],
         outlierCount: this.dataset ? this.outlierNames().length : this.savedOutlierCount },
       explored: this.explored.map((e) => ({ ...e })),
+      rowFilter: this.rowFilter ? { ...this.rowFilter } : null,
+      ...(this.isResearch ? { research: JSON.parse(JSON.stringify(this.research)) } : {}),
       seq: this.seq,
       log: this.log.map((e) => ({ ...e })),
     };
@@ -579,6 +666,9 @@ export class AnalysisSession {
     this.found = Array.isArray(cur.found) ? cur.found.map(String) : [];
     this.savedOutlierCount = Number(cur.outlierCount) || 0;
     this.explored = Array.isArray(data.explored) ? data.explored.map((e: Explored) => ({ ...e })) : [];
+    const rf = data.rowFilter;
+    this.rowFilter = rf && typeof rf.col === 'string' && typeof rf.value === 'string' ? { col: rf.col, value: rf.value } : null;
+    this.research = this.isResearch ? loadResearch(data.research) : emptyResearch();
     this.log = data.log.map((e: LogEntry) => ({ ...e }));
     this.seq = Math.max(Number(data.seq) || 0, ...this.log.map((e) => e.seq || 0));
   }
