@@ -1100,7 +1100,8 @@ export function mountDataAnalysis(): void {
     tx.forEach((t) => { s += `<line x1="${px(t)}" x2="${px(t)}" y1="${H - B}" y2="${H - B + 5}" stroke="#94a3b8"/><text x="${px(t)}" y="${H - B + 20}" text-anchor="middle">${num(t)}</text>`; });
     s += `<line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#94a3b8"/>`;
     s += `<text class="da-axis" x="${(L + W - R) / 2}" y="${H - 6}" text-anchor="middle">${esc(v.name)}${unitText(v)} →</text>`;
-    s += `<text class="da-axis" x="8" y="20">↑ 度数（${ds.rows[0]?.label?.endsWith('市') ? '市の数' : '件数'}）</text>`;
+    const lab = ds.rows[0]?.label ?? '';
+    s += `<text class="da-axis" x="8" y="20">↑ 度数（${lab.endsWith('市') ? '市の数' : /[都道府県]$/.test(lab) ? '都道府県の数' : '件数'}）</text>`;
     svg.innerHTML = s;
 
     const t = ui.tapped;
