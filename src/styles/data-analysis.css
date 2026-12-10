@@ -148,3 +148,28 @@ details.da-card > summary { font-weight: 700; cursor: pointer; min-height: 32px;
 .da-chi-table td:last-child, .da-chi-table th:last-child { color: var(--da-sub); }
 .da-chi-table .da-chi-total td { border-top: 2px solid var(--da-line); font-weight: 700; }
 .da-chi-exp { color: var(--da-sub); font-size: .75rem; }
+
+/* ---- 絞り込み・⑭自分で問いを立てて分析する（da-rs-） ---- */
+.da-input { width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid var(--da-line); border-radius: 10px; background: #fff; font-size: 16px; color: var(--da-ink); }
+.da-input:focus-visible { outline: 3px solid var(--da-blue); outline-offset: 2px; }
+.da-text.da-text-sm { min-height: 64px; }
+.da-count { margin: 2px 0 10px; font-size: .75rem; color: var(--da-sub); text-align: right; }
+.da-count.da-short { color: #c2410c; }
+.da-rs-items { margin: 0 0 12px; border: 1px solid var(--da-line); border-radius: 10px; padding: 8px 12px; background: var(--da-soft); }
+.da-rs-items summary { cursor: pointer; font-size: .9rem; font-weight: 700; }
+.da-rs-items dl { margin: 8px 0 0; font-size: .82rem; max-height: 320px; overflow: auto; }
+.da-rs-items dt { font-weight: 700; margin-top: 6px; }
+.da-rs-items dd { margin: 2px 0 0; color: var(--da-sub); line-height: 1.6; }
+.da-rs-methods { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.da-rs-methods .da-btn { display: grid; gap: 4px; text-align: left; font-size: .9rem; }
+.da-rs-methods .da-btn small { color: var(--da-sub); font-size: .78rem; font-weight: 400; }
+.da-rs-msg { min-height: 1.4em; margin-top: 6px; }
+.da-rs-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+.da-rs-result { border: 1px solid var(--da-line); border-radius: 10px; padding: 10px; display: grid; gap: 6px; align-content: start; }
+.da-rs-result img { width: 100%; height: auto; border: 1px solid var(--da-line); border-radius: 6px; background: #fff; }
+.da-rs-result b { font-size: .9rem; }
+.da-rs-preview { margin-top: 12px; border: 1px solid var(--da-line); border-radius: 10px; padding: 8px; background: var(--da-soft); }
+.da-rs-preview img { display: block; width: 100%; max-width: 620px; margin: 0 auto; height: auto; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
+@media (max-width: 640px) {
+  .da-rs-methods, .da-rs-results { grid-template-columns: minmax(0, 1fr); }
+}

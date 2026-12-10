@@ -19,6 +19,22 @@ export interface Sample {
 
 const fictional = (what: string) => `架空のデータです（じょうほうらいふ作成）。${what}`;
 
+/**
+ * SSDSE-B・E（都道府県のデータ）の単位。項目名から確かにわかるものだけ付け、わからないものは空にする
+ * （くわしくは統計センターの「SSDSEの解説」を見る）
+ */
+export function prefUnit(name: string): string {
+  if (name === '年度') return '';
+  if (/（二人以上の世帯）$/.test(name)) return '円';
+  if (/気温/.test(name)) return '℃';
+  if (name === '降水量（年間）') return 'mm';
+  if (name === '降水日数（年間）') return '日';
+  if (name === '合計特殊出生率' || /率$/.test(name) || /^1住宅当たり|^1人1日当たり/.test(name)) return '';
+  if (/人口|者数|児童数|生徒数|学生数|在園者数|在所児数|教員数|医師数|薬剤師数|保育士数|人員数/.test(name)) return '人';
+  if (/件数$/.test(name)) return '件';
+  return '';
+}
+
 export const SAMPLES: Record<string, Sample> = {
   'class-survey': {
     id: 'class-survey',
@@ -38,6 +54,25 @@ export const SAMPLES: Record<string, Sample> = {
     creditUrl: 'https://www.nstac.go.jp/use/literacy/ssdse/',
     // 県庁所在市ごとの「2人以上の世帯の1世帯あたり年間支出金額」。世帯人員だけは人数
     unitOf: (name) => (name === '世帯人員' ? '人' : '円'),
+  },
+  'ssdse-b-2026': {
+    id: 'ssdse-b-2026',
+    title: 'SSDSE-B（県別推移）',
+    path: '/data/ssdse/SSDSE-B-2026.csv',
+    fileName: 'SSDSE-B-2026.csv',
+    credit: '出典：独立行政法人統計センター SSDSE-県別推移（SSDSE-B-2026）',
+    creditUrl: 'https://www.nstac.go.jp/use/literacy/ssdse/',
+    // 47都道府県×2012〜2023年度。単位は項目名からわかるものだけ
+    unitOf: prefUnit,
+  },
+  'ssdse-e-2026': {
+    id: 'ssdse-e-2026',
+    title: 'SSDSE-E（都道府県の基本データ）',
+    path: '/data/ssdse/SSDSE-E-2026.csv',
+    fileName: 'SSDSE-E-2026.csv',
+    credit: '出典：独立行政法人統計センター SSDSE-基本素材（SSDSE-E-2026）',
+    creditUrl: 'https://www.nstac.go.jp/use/literacy/ssdse/',
+    unitOf: prefUnit,
   },
   'test-scores': {
     id: 'test-scores',
@@ -246,7 +281,22 @@ export interface LessonScenario {
   extra: { text: string; next?: string };
 }
 
-export type Scenario = DescribeScenario | CorrelationScenario | LessonScenario;
+/**
+ * ⑭自分で問いを立てて分析する（テーマ→仮説→調べ方→分析→わかったこと→考察→A4のレポート）。
+ * 正解はないので、手順は「書いたか・分析を入れたか」で進む。中身はルーブリックで先生が見る
+ */
+export interface ResearchScenario {
+  kind: 'research';
+  id: string;
+  title: string;
+  description: string;
+  /** 最初に読み込むデータ（読み込みボタンを出すのは samples のすべて） */
+  sample: string;
+  samples: string[];
+  steps: ScenarioStep[];
+}
+
+export type Scenario = DescribeScenario | CorrelationScenario | LessonScenario | ResearchScenario;
 
 // ---- ②グラフの選び方 ----
 /** 伝えたいことの5つ（②の問題の選択肢） */
@@ -1059,6 +1109,23 @@ export const SCENARIOS: Record<string, Scenario> = {
     template: `通学手段と通学中の勉強は、p値が${BLANK}で5%より小さいので、関係があると言える。通学手段と好きな教科は、p値が5%より大きいので、関係があるとは${BLANK}。`,
     placeholder: '例：通学手段と通学中の勉強は、p値が…で5%より小さいので、…',
     extra: { text: '余裕があれば：バス通学で情報が好きな人の割合（30%）と学年全体（21%）の差が同じでも、学年の人数がもっと多かったら、p値はどうなるか考えてみよう。' },
+  },
+  'my-research': {
+    kind: 'research',
+    id: 'my-research',
+    title: '⑭自分で問いを立てて分析しよう',
+    description: '用意されたデータから、自分で調べたいテーマを決めて仮説を立て、分析した結果と考察を1枚のレポート（A4）にまとめます。正解はひとつではありません。',
+    sample: 'ssdse-e-2026',
+    samples: ['ssdse-e-2026', 'ssdse-b-2026', 'ssdse-c-2026'],
+    steps: [
+      { title: '使うデータを選んで読み込む', hint: '3つのデータのどれかを読み込む。どんな項目があるか、項目の一覧をながめてみよう。' },
+      { title: 'テーマと仮説を書く', hint: '「〜ほど、〜だろう」のように、データで確かめられる形で書く。' },
+      { title: '調べ方を選ぶ', hint: '仮説を確かめるには、1つの項目の特徴と2つの項目の関係のどちらを見ればよいか考える。' },
+      { title: '分析して、結果をレポートに入れる', hint: '項目を選んでグラフと数値を確かめ、「この結果をレポートに入れる」を押す（2つまで）。' },
+      { title: 'わかったことを書く', hint: 'グラフと数値から言えることを、数値を入れて書く。' },
+      { title: '考察を書く', hint: '仮説は当たった？ほかに考えられる理由（第3の変数）は？原因と結果と言える？' },
+      { title: 'レポートを仕上げる', hint: '組・番号・名前を入れて「完成」を押し、A4のレポートを書き出す。' },
+    ],
   },
 };
 

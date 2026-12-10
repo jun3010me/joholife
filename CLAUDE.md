@@ -1158,6 +1158,22 @@ Pythonのコードトレース問題を記述式で解答するシステムで�
 - **問題演習**：`/quiz/transaction-1`〜`5`（`src/pages/quiz/transaction-*.astro`、提出画面 `src/components/quiz/tx-submit.ts`、修了証はSQLシナリオ課題と同じ形で「問題でまちがえた回数」を印字）。この端末の記録かJSONファイルで判定
 - テスト：`src/utils/transaction-simulator/__tests__/`（エンジンの動き・全シナリオの通し・記録と提出）。lint は `tsconfig.transaction-simulator.json`
 
+## データ分析⑭「自分で問いを立てて分析しよう」（2026-12-11〜）
+
+`/data-analysis?scenario=my-research`。用意したデータ（SSDSE-E・B・C）から生徒が自分でテーマを決め、仮説→調べ方→分析→わかったこと→考察を書き、A4（縦）1枚のレポート画像にまとめる。正解はないので修了証・問題演習はない（成果物のレポートをロイロノートなどで提出し、先生がルーブリックで見る）。個人で取り組む。
+
+- **書いたこと・結果・手順**（UI非依存・テストあり）：`src/utils/data-analysis/research.ts`。文字数の上限（`LIMITS`、A4に収めるため）と下限、`researchStep`（書いたか・入れたかで進む）、レポートの中身 `reportBlocks`
+- シナリオの種類は `kind: 'research'`（`scenarios.ts`）。`samples` に使えるデータを並べる。セッションでは `isResearch`／`freeLike`（予想なしで結果を見せる＝自由モードと同じ見せ方）、`research`（保存JSONの `research`）、`chooseMethod`・`addResult`（2つまで）・`completeResearch`
+- **画面**：`lab-ui.ts` の「⑭自分で問いを立てて分析する」の部分と、ページの `#da-rs-top`（テーマ・仮説・調べ方）・`#da-rs-bottom`（結果・わかったこと・考察・仕上げ）。見た目は `data-analysis.css` の `da-rs-`
+- 「この結果をレポートに入れる」で、グラフを決まった大きさ（500×360）で描き直したSVGと数値を記録に入れる（`chartSvg`）。データ本体は入れない
+- **レポート画像**：`src/components/data-analysis/report-image.ts`（1240×1754＝A4・150dpi）。全部が1枚に収まるように文字の大きさを選び、グラフは残りの高さに合わせる。保存は `downloadCertificateImage`。組・番号・名前は `joholife:common:v1:student-name` から読み書きし、保存JSONには入れない
+- 「完成」は全部書けたら押せる。完成した後も書き直せる（書き直したら保存し直す）
+
+### SSDSE-B・E と行の絞り込み
+- `public/data/ssdse/` に SSDSE-B-2026（県別推移、47都道府県×2012〜2023年度）・SSDSE-E-2026（都道府県の基本データ）を手を加えずに置いた。単位は `prefUnit`（項目名から確かにわかるものだけ）
+- 同じ都道府県が何行もあるデータ（B）は、`csv.ts` の `filterOptions`／`applyFilter` で「年度を1つ」か「都道府県を1つ」に絞り込む（`#da-filter`）。B を読み込むと、まずいちばん新しい年度に絞り込む。絞り込みはセッションの `rowFilter`（保存JSONにも入る）。`dataset` は絞り込んだもの、`ui.full` が絞り込む前のもの
+- 散布図の横軸が「年度」のときは、年の順に線でつなぐ（移り変わりが見えるように）。年度の目盛りは3桁区切りにしない
+
 ## 提出ページの「この端末の記録」
 
 シナリオを自動保存しているものは、提出ページで JSON ファイルのほかに「この端末の記録で判定」もできる（同じドメインなので localStorage をそのまま読む。共通ルール §6）。

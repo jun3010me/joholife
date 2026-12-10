@@ -160,3 +160,35 @@ export const groupColumns = (ds: Dataset): TextColumn[] =>
 
 export const findText = (ds: Dataset, name: string | null): TextColumn | undefined =>
   name == null ? undefined : ds.texts.find((t) => t.name === name);
+
+// ---- 行の絞り込み（SSDSE-B のように、同じ都道府県が年度ごとに何行もあるデータ用） ----
+
+/** 絞り込みの条件。列の名前と、その値（文字のまま比べる） */
+export interface RowFilter { col: string; value: string }
+
+/** 絞り込みの選択肢：年度で選ぶ（47都道府県になる）・点の名前で選ぶ（その都道府県の年ごとの移り変わりになる） */
+export interface FilterOptions { years: string[]; labels: string[]; yearCol: string; labelCol: string }
+
+/**
+ * 点の名前が何度も出てくる（同じ都道府県が年度ごとにある）データのときだけ、絞り込みの選択肢を返す。
+ * 年度は新しい順、点の名前は最初に出てきた順
+ */
+export function filterOptions(ds: Dataset): FilterOptions | null {
+  if (ds.labelIndex < 0) return null;
+  const names = new Set(ds.rows.map((r) => r.label));
+  if (names.size === ds.rows.length) return null;
+  const yearVar = ds.variables.find((v) => v.name === '年度');
+  const yearCol = yearVar?.index ?? ds.texts.find((t) => t.name === '年度')?.index;
+  if (yearCol === undefined) return null;
+  const years = [...new Set(ds.rows.map((r) => (r.cells[yearCol] ?? '').trim()).filter(Boolean))].sort((a, b) => Number(b) - Number(a));
+  const labelCol = ds.texts.find((t) => t.index === ds.labelIndex)!.name;
+  return { years, labels: [...names], yearCol: '年度', labelCol };
+}
+
+/** 条件に合う行だけのデータを作る（列はそのまま） */
+export function applyFilter(ds: Dataset, f: RowFilter | null): Dataset {
+  if (!f) return ds;
+  const col = ds.variables.find((v) => v.name === f.col)?.index ?? ds.texts.find((t) => t.name === f.col)?.index;
+  if (col === undefined) return ds;
+  return { ...ds, rows: ds.rows.filter((r) => (r.cells[col] ?? '').trim() === f.value) };
+}

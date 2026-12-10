@@ -30,11 +30,32 @@ import '../styles/kiroku-transfer.css';
             <span class="da-btn da-file">CSVを選ぶ<input type="file" id="da-file" accept=".csv,text/csv" aria-label="CSVファイルを選ぶ"></span>
           </div>
         </div>
+        <div class="da-wide" id="da-filter-wrap" hidden><label class="da-label" for="da-filter">絞り込み</label><select class="da-select" id="da-filter"></select><p class="da-note" id="da-filter-note" style="margin-top:4px"></p></div>
         <div id="da-x-wrap"><label class="da-label" for="da-x" id="da-x-label">横軸</label><select class="da-select" id="da-x" disabled></select></div>
         <div id="da-y-wrap"><label class="da-label" for="da-y">縦軸</label><select class="da-select" id="da-y" disabled></select></div>
         <div id="da-g-wrap" hidden><label class="da-label" for="da-g">グループ</label><select class="da-select" id="da-g" disabled><option value="">なし</option></select></div>
         <p class="da-note da-wide" id="da-data-note" role="status">まだデータが読み込まれていません。</p>
         <p class="da-note da-wide" id="da-credit" hidden></p>
+      </section>
+
+      <section class="da-card da-rs" id="da-rs-top" hidden>
+        <h3>テーマと仮説</h3>
+        <details class="da-rs-items" id="da-rs-items">
+          <summary>このデータの項目を見る</summary>
+          <div id="da-rs-itemlist"></div>
+        </details>
+        <label class="da-label" for="da-rs-theme">テーマ（調べたいこと）</label>
+        <input class="da-input" id="da-rs-theme" data-rs="theme" maxlength="40" placeholder="例：暑い県ほど、光熱・水道費は多い？">
+        <p class="da-count" data-count="theme"></p>
+        <label class="da-label" for="da-rs-hypothesis">仮説（データで確かめられる形で）</label>
+        <textarea class="da-text da-text-sm" id="da-rs-hypothesis" data-rs="hypothesis" maxlength="100" placeholder="例：年平均気温が高い県ほど、冷房を使うので光熱・水道費が多いだろう。"></textarea>
+        <p class="da-count" data-count="hypothesis"></p>
+        <h3 style="margin-top:8px">調べ方</h3>
+        <div class="da-rs-methods" id="da-rs-methods" role="group" aria-label="調べ方"></div>
+        <label class="da-label" for="da-rs-reason">この調べ方を選んだ理由</label>
+        <textarea class="da-text da-text-sm" id="da-rs-reason" data-rs="reason" maxlength="100" placeholder="例：気温と光熱・水道費の2つの関係を見たいので。"></textarea>
+        <p class="da-count" data-count="reason"></p>
+        <p class="da-note" id="da-rs-method-note"></p>
       </section>
 
       <div class="da-buildrow" id="da-build-row" hidden>
@@ -86,6 +107,42 @@ import '../styles/kiroku-transfer.css';
         <summary>度数分布表</summary>
         <div class="da-scroll" style="margin-top:8px"><table class="da-table" id="da-freq"></table></div>
       </details>
+
+      <section class="da-card da-rs" id="da-rs-bottom" hidden>
+        <h3>レポートに入れる分析の結果</h3>
+        <p class="da-note">グラフと数値を確かめたら、「この結果をレポートに入れる」を押そう。レポートに入れられるのは2つまでです。</p>
+        <div class="da-row" style="margin-top:8px"><button class="da-btn da-btn-primary" type="button" id="da-rs-add" disabled>📌 この結果をレポートに入れる</button></div>
+        <p class="da-note da-rs-msg" id="da-rs-add-msg" role="status" aria-live="polite"></p>
+        <div class="da-rs-results" id="da-rs-results"></div>
+
+        <h3 style="margin-top:16px">わかったこと</h3>
+        <label class="da-label" for="da-rs-finding">グラフと数値から言えること（数値も入れて）</label>
+        <textarea class="da-text" id="da-rs-finding" data-rs="finding" maxlength="160" placeholder="例：年平均気温と光熱・水道費の相関係数は…で、…"></textarea>
+        <p class="da-count" data-count="finding"></p>
+
+        <h3 style="margin-top:16px">考察</h3>
+        <label class="da-label" for="da-rs-hit">仮説は当たった？（なぜそう言えるか）</label>
+        <textarea class="da-text da-text-sm" id="da-rs-hit" data-rs="hit" maxlength="160"></textarea>
+        <p class="da-count" data-count="hit"></p>
+        <label class="da-label" for="da-rs-other">ほかに考えられる理由は？（第3の変数・原因と結果と言えるか）</label>
+        <textarea class="da-text da-text-sm" id="da-rs-other" data-rs="other" maxlength="160"></textarea>
+        <p class="da-count" data-count="other"></p>
+        <label class="da-label" for="da-rs-next">次に調べたいこと（書かなくてもよい）</label>
+        <textarea class="da-text da-text-sm" id="da-rs-next" data-rs="next" maxlength="100"></textarea>
+        <p class="da-count" data-count="next"></p>
+
+        <h3 style="margin-top:16px">レポートを仕上げる</h3>
+        <label class="da-label" for="da-rs-name">組・番号・名前（レポートに印字されます。記録のファイルには入りません）</label>
+        <input class="da-input" id="da-rs-name" maxlength="30" placeholder="例：2年3組 12番 情報 太郎">
+        <div class="da-row" style="margin-top:10px">
+          <button class="da-btn da-btn-primary" type="button" id="da-rs-complete" disabled>✅ 完成</button>
+          <button class="da-btn" type="button" id="da-rs-preview">👀 レポートを見る</button>
+          <button class="da-btn" type="button" id="da-rs-download" disabled>🖼️ レポートを保存（A4の画像）</button>
+        </div>
+        <p class="da-note" id="da-rs-missing" style="margin-top:8px"></p>
+        <div id="da-rs-done"></div>
+        <div class="da-rs-preview" id="da-rs-preview-box" hidden><img id="da-rs-img" alt="A4のレポートの見本"></div>
+      </section>
 
       <section class="da-card" id="da-write-box" hidden>
         <h3>わかったことを一文で書こう</h3>
