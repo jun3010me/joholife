@@ -1,0 +1,315 @@
+id: words-pg-3-check
+title: プログラミングの語句③確認問題
+description: スライド「リスト・関数・探索と整列」で学んだ語句を確かめる
+icon: 🧩
+difficulty: medium
+estimatedTime: 12
+category: プログラミング
+timeOnCertificate: true
+tags:
+  - プログラミング
+  - アルゴリズム
+  - 語句
+questions:
+  - id: q1
+    type: single-choice
+    title: まとめて扱う
+    description: |
+      40人分のテストの点数を、1人ずつ別の変数にするのではなく、**順番に並べて1つにまとめて**扱いたいと思います。
+      Pythonで使うのはどれですか。
+    hint: 番号のついた箱が並んだもの
+    options:
+      - id: a
+        text: リスト（配列）
+        isCorrect: true
+        explanation: scores ＝ [72, 85, 64] のように、たくさんの値を順番に並べてまとめられます。
+      - id: b
+        text: コメント
+        isCorrect: false
+        explanation: コメントは人が読むためのメモで、値を入れることはできません。
+      - id: c
+        text: 比較演算子
+        isCorrect: false
+        explanation: 比較演算子は、2つの値を比べる記号です。
+      - id: d
+        text: 論理エラー
+        isCorrect: false
+        explanation: 論理エラーは、考え方のまちがいで結果が正しくないことです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      Pythonではリスト、教科書や共通テストでは配列とよぶことが多いです。
+
+  - id: q2
+    type: single-choice
+    title: 番号で取り出す
+    description: |
+      次のプログラムを実行すると、何と表示されますか。
+      ```python
+      nums = [5, 2, 8]
+      print(nums[1])
+      ```
+    hint: インデックス（添字）は何番から始まる？
+    options:
+      - id: a
+        text: 2
+        isCorrect: true
+        explanation: インデックスは 0 から始まるので、nums[1] は2番目の要素の 2 です。
+      - id: b
+        text: 5
+        isCorrect: false
+        explanation: 5 は nums[0] です。インデックスは 0 から数えます。
+      - id: c
+        text: 8
+        isCorrect: false
+        explanation: 8 は nums[2] です。
+      - id: d
+        text: エラーになる
+        isCorrect: false
+        explanation: インデックス 1 の要素はあるので、エラーにはなりません。
+    difficulty: easy
+    points: 10
+    explanation: |
+      リストの1つ1つの値を要素、何番目かを表す番号をインデックス（添字）といいます。Pythonではインデックスは 0 から始まります。
+
+  - id: q3
+    type: single-choice
+    title: 処理に名前をつける
+    description: |
+      **いくつかの処理をひとまとめにして名前をつけ、名前を書くだけで呼び出せるようにしたもの**を何といいますか。
+    hint: Pythonでは def で作る
+    options:
+      - id: a
+        text: 関数
+        isCorrect: true
+        explanation: 同じ処理を何度も書かなくてすみ、プログラムが読みやすくなります。
+      - id: b
+        text: 変数
+        isCorrect: false
+        explanation: 変数は、値を入れておく名前のついた箱です。処理は入れません。
+      - id: c
+        text: インデックス
+        isCorrect: false
+        explanation: インデックスは、リストの何番目かを表す番号です。
+      - id: d
+        text: 探索
+        isCorrect: false
+        explanation: 探索は、データの中から目的のデータを探すことです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      def で関数を作ることを、関数を定義するといいます。print( ) や input( ) も、最初から用意されている関数です。
+
+  - id: q4
+    type: single-choice
+    title: 関数にわたす値
+    description: |
+      次のプログラムで、double(3) の **3** のように、関数を呼び出すときに関数にわたす値を何といいますか。
+      ```python
+      def double(n):
+          print(n + n)
+
+      double(3)
+      ```
+    hint: n に入る値
+    options:
+      - id: a
+        text: 引数
+        isCorrect: true
+        explanation: わたした 3 が n に入り、6 が表示されます。
+      - id: b
+        text: 戻り値
+        isCorrect: false
+        explanation: 戻り値は、関数から呼び出したところに返す値です。
+      - id: c
+        text: 要素
+        isCorrect: false
+        explanation: 要素は、リストに入っている1つ1つの値です。
+      - id: d
+        text: 初期化
+        isCorrect: false
+        explanation: 初期化は、最初の値を入れておくことです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      同じ関数でも、わたす引数によって結果が変わります。print("Hi") の "Hi" も、print 関数にわたす引数です。
+
+  - id: q5
+    type: single-choice
+    title: 関数が返す値
+    description: |
+      次のプログラムで、return で返されて m に入る 7 のように、**関数が呼び出したところに返す値**を何といいますか。
+      ```python
+      def bigger(a, b):
+          if a > b:
+              return a
+          return b
+
+      m = bigger(3, 7)
+      ```
+    hint: return で返す
+    options:
+      - id: a
+        text: 戻り値
+        isCorrect: true
+        explanation: 返り値ともいいます。返ってきた値は、変数に入れたり計算に使ったりできます。
+      - id: b
+        text: 引数
+        isCorrect: false
+        explanation: 引数は、関数を呼び出すときに関数にわたす値（ここでは 3 と 7）です。
+      - id: c
+        text: コメント
+        isCorrect: false
+        explanation: コメントは、人が読むためのメモです。
+      - id: d
+        text: インデント
+        isCorrect: false
+        explanation: インデントは、行の頭を空白で下げることです。
+    difficulty: medium
+    points: 10
+    explanation: |
+      print は画面に出すだけで、値は返しません。値を返したいときは return を使います。
+
+  - id: q6
+    type: single-choice
+    title: 用意されている関数
+    description: |
+      次のプログラムを実行すると、何と表示されますか。
+      ```python
+      print(len([4, 1, 9, 6]))
+      ```
+    hint: len は、最初から用意されている組み込み関数
+    options:
+      - id: a
+        text: 4
+        isCorrect: true
+        explanation: len( ) は要素の数を返します。要素は 4, 1, 9, 6 の4つです。
+      - id: b
+        text: 20
+        isCorrect: false
+        explanation: 20 は要素の合計です。len( ) は数を数えます。
+      - id: c
+        text: 9
+        isCorrect: false
+        explanation: 9 はいちばん大きい要素です。
+      - id: d
+        text: 3
+        isCorrect: false
+        explanation: 最後のインデックスは 3 ですが、要素の数は 4 です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      print( )・input( )・int( )・len( ) のような組み込み関数や、import で読みこむライブラリを使うと、短く確実にプログラムを書けます。
+
+  - id: q7
+    type: single-choice
+    title: 二分探索の条件
+    description: |
+      **二分探索**を使うには、データがどうなっている必要がありますか。
+    hint: 真ん中と比べて、右か左かを決めるには？
+    options:
+      - id: a
+        text: 小さい順（または大きい順）に並べ替えてある
+        isCorrect: true
+        explanation: 並んでいるから、真ん中の値と比べるだけで、目的の値がどちら側にあるかがわかります。
+      - id: b
+        text: データの数が偶数である
+        isCorrect: false
+        explanation: データの数が奇数でも偶数でも使えます。
+      - id: c
+        text: 同じ値が1つもない
+        isCorrect: false
+        explanation: 必要なのは、並べ替えてあることです。
+      - id: d
+        text: とくに条件はない
+        isCorrect: false
+        explanation: 条件がないのは線形探索です。二分探索は、並べ替えてあることが必要です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      線形探索は先頭から順に調べるので、並んでいなくても使えます。二分探索は速いかわりに、並べ替えてあることが条件です。
+
+  - id: q8
+    type: single-choice
+    title: 調べる回数
+    description: |
+      小さい順に並んだ1000個のデータから、ある値を探します。
+      **二分探索**なら、いちばん多いときでも、およそ何回調べれば見つかりますか。
+    hint: 1回調べるごとに、範囲が半分になる
+    options:
+      - id: a
+        text: 約10回
+        isCorrect: true
+        explanation: 1000 → 500 → 250 → … と半分にしていくと、10回ほどで1個までしぼれます。
+      - id: b
+        text: 約100回
+        isCorrect: false
+        explanation: 半分ずつしぼるので、そこまで多くはかかりません。
+      - id: c
+        text: 約500回
+        isCorrect: false
+        explanation: 範囲を半分にするのは1回目だけではありません。毎回半分になります。
+      - id: d
+        text: 約1000回
+        isCorrect: false
+        explanation: 1000回は、線形探索でいちばん多くかかるときの回数です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      同じ結果になるアルゴリズムでも、処理の手間（計算量）は大きくちがいます。データが増えるほど、その差は大きくなります。
+
+  - id: q9
+    type: single-choice
+    title: となり同士を比べる
+    description: |
+      **となり同士の値を比べて、順番が逆なら交換する**ことをくり返して並べ替える方法を何といいますか。
+    hint: 大きい値が泡のように右へ上っていく
+    options:
+      - id: a
+        text: バブルソート
+        isCorrect: true
+        explanation: 1回目のくり返しが終わると、いちばん大きい値が右はしに来ます（小さい順に並べるとき）。
+      - id: b
+        text: 選択ソート
+        isCorrect: false
+        explanation: 選択ソートは、残りの中から最小の値を選んで、前から順に置いていく方法です。
+      - id: c
+        text: 線形探索
+        isCorrect: false
+        explanation: 線形探索は、並べ替えではなく、先頭から順に探す方法です。
+      - id: d
+        text: 二分探索
+        isCorrect: false
+        explanation: 二分探索は、並べ替えではなく、並んだデータを半分ずつしぼって探す方法です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      データを小さい順や大きい順に並べ替えることを、整列（ソート）といいます。
+
+  - id: q10
+    type: single-choice
+    title: 最小を選んで前へ
+    description: |
+      [5, 2, 8, 1] を小さい順に並べ替えます。**残りの中からいちばん小さい値を選んで、前から順に置いていく**方法で、最初の1回の交換をしたあとのリストはどれですか。
+    hint: いちばん小さい 1 を、先頭の 5 と交換する
+    options:
+      - id: a
+        text: "[1, 2, 8, 5]"
+        isCorrect: true
+        explanation: 最小の 1 と先頭の 5 を交換します。これが選択ソートです。
+      - id: b
+        text: "[2, 5, 8, 1]"
+        isCorrect: false
+        explanation: これは、となり同士を比べるバブルソートの最初の交換です。
+      - id: c
+        text: "[1, 5, 2, 8]"
+        isCorrect: false
+        explanation: 交換するのは、選んだ最小の値と、先頭の値の2つだけです。
+      - id: d
+        text: "[1, 2, 5, 8]"
+        isCorrect: false
+        explanation: これは並べ替えが全部終わったあとの形です。最初の1回では、まだここまで進みません。
+    difficulty: hard
+    points: 10
+    explanation: |
+      選択ソートは、最小の値を選んで先頭と交換し、次は2番目から後ろの中で最小の値を選んで2番目と交換し……とくり返します。

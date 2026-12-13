@@ -1,0 +1,322 @@
+id: words-pg-2-check
+title: プログラミングの語句②確認問題
+description: スライド「変数・データ型・条件と繰り返し」で学んだ語句を確かめる
+icon: 📦
+difficulty: easy
+estimatedTime: 12
+category: プログラミング
+timeOnCertificate: true
+tags:
+  - プログラミング
+  - Python
+  - 語句
+questions:
+  - id: q1
+    type: single-choice
+    title: イコールの意味
+    description: |
+      次の1行は、どんな意味ですか。
+      ```python
+      count = count + 1
+      ```
+    hint: = は数学の「等しい」ではない
+    options:
+      - id: a
+        text: 今の count に1を足した値を、count に入れ直す
+        isCorrect: true
+        explanation: 右側を先に計算して、その値を左側の変数に代入します。
+      - id: b
+        text: count と count ＋ 1 が等しいかを調べる
+        isCorrect: false
+        explanation: 等しいかを調べるのは == です。= は代入です。
+      - id: c
+        text: count という名前の変数を2つ作る
+        isCorrect: false
+        explanation: 変数は1つのままで、中身が上書きされます。
+      - id: d
+        text: 数学の式なので、エラーになる
+        isCorrect: false
+        explanation: Pythonでは正しい書き方で、数を数えるときによく使います。
+    difficulty: easy
+    points: 10
+    explanation: |
+      このように変数に値を入れることを代入といいます。新しい値を代入すると、前の値は消えます（上書き）。
+
+  - id: q2
+    type: single-choice
+    title: 文字列のたし算
+    description: |
+      次のプログラムを実行すると、何と表示されますか。
+      ```python
+      print("3" + "4")
+      ```
+    hint: ダブルクォーテーションで囲んだものは、数ではなく文字
+    options:
+      - id: a
+        text: 34
+        isCorrect: true
+        explanation: 文字列どうしの ＋ は、文字をつなげます。
+      - id: b
+        text: 7
+        isCorrect: false
+        explanation: 数の 3 と 4 を足したのなら 7 ですが、これは文字列どうしです。
+      - id: c
+        text: 3 ＋ 4
+        isCorrect: false
+        explanation: ＋ の記号は表示されません。文字がつながります。
+      - id: d
+        text: エラーになる
+        isCorrect: false
+        explanation: 文字列どうしはつなげられるので、エラーにはなりません。
+    difficulty: easy
+    points: 10
+    explanation: |
+      値の種類をデータ型といいます。"3" は文字列型（str）、3 は整数型（int）です。
+
+  - id: q3
+    type: single-choice
+    title: 入力した数で計算する
+    description: |
+      input() で受け取った値は、数字を入力しても**文字列**です。計算に使う前に、**整数に変えたい**ときに使うのはどれですか。
+    hint: 型を変える＝型変換
+    options:
+      - id: a
+        text: int( )
+        isCorrect: true
+        explanation: int( ) で整数型に変換できます。小数にしたいときは float( ) を使います。
+      - id: b
+        text: str( )
+        isCorrect: false
+        explanation: str( ) は、文字列に変換します。
+      - id: c
+        text: print( )
+        isCorrect: false
+        explanation: print( ) は画面に出力する関数です。
+      - id: d
+        text: len( )
+        isCorrect: false
+        explanation: len( ) は、リストの要素の数などを調べる関数です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      age = int(input()) のように書くと、入力された文字列をそのまま整数に変換できます。
+
+  - id: q4
+    type: single-choice
+    title: 割り算の余り
+    description: |
+      次のプログラムを実行すると、何と表示されますか。
+      ```python
+      print(17 % 5)
+      ```
+    hint: 記号 % は、割り算の余りを求める
+    options:
+      - id: a
+        text: 2
+        isCorrect: true
+        explanation: 17 ÷ 5 ＝ 3 余り 2 なので、余りの 2 です。
+      - id: b
+        text: 3
+        isCorrect: false
+        explanation: 3 は商です。商を求めるのは // です。
+      - id: c
+        text: 3.4
+        isCorrect: false
+        explanation: 3.4 は 17 / 5 の結果です。
+      - id: d
+        text: 0.17
+        isCorrect: false
+        explanation: 記号 % はパーセントではなく、割り算の余りを求める演算子です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      余り（%）は、偶数か奇数か（2で割った余りが0か）や、倍数かどうかを調べるときによく使います。
+
+  - id: q5
+    type: single-choice
+    title: 等しいかどうか
+    description: |
+      if 文の条件で、「x が 5 と**等しい**とき」を書くときに使う比較演算子はどれですか。
+    hint: 1つだと代入になってしまう
+    options:
+      - id: a
+        text: ==
+        isCorrect: true
+        explanation: イコールを2つ並べると、等しいかどうかを比べる演算子になります。
+      - id: b
+        text: "="
+        isCorrect: false
+        explanation: イコール1つは代入です。
+      - id: c
+        text: "!="
+        isCorrect: false
+        explanation: "!= は「等しくない」です。"
+      - id: d
+        text: ">="
+        isCorrect: false
+        explanation: ">= は「以上」です。"
+    difficulty: easy
+    points: 10
+    explanation: |
+      比較の結果は True（正しい）か False（正しくない）になります。
+
+  - id: q6
+    type: single-choice
+    title: 条件の組み合わせ
+    description: |
+      score が 70、attend が 8 のとき、次の条件の結果はどうなりますか。
+      ```python
+      score >= 60 and attend >= 10
+      ```
+    hint: and は「両方とも」
+    options:
+      - id: a
+        text: False
+        isCorrect: true
+        explanation: score の条件は成り立ちますが、attend の条件が成り立たないので False です。
+      - id: b
+        text: True
+        isCorrect: false
+        explanation: and は、両方が True のときだけ True です。片方だけでは True になりません。
+      - id: c
+        text: 70
+        isCorrect: false
+        explanation: 比べた結果は、数ではなく True か False になります。
+      - id: d
+        text: エラーになる
+        isCorrect: false
+        explanation: 正しい書き方なので、エラーにはなりません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      and（かつ）は両方が True のとき、or（または）はどちらか一方でも True のときに True になります。
+
+  - id: q7
+    type: single-choice
+    title: if・elif・else
+    description: |
+      score が 75 のとき、次のプログラムは何と表示しますか。
+      ```python
+      if score >= 80:
+          print("A")
+      elif score >= 60:
+          print("B")
+      else:
+          print("C")
+      ```
+    hint: 上の条件から順に調べる
+    options:
+      - id: a
+        text: B
+        isCorrect: true
+        explanation: 80以上ではないので次の条件へ進み、60以上なので B を表示します。
+      - id: b
+        text: A
+        isCorrect: false
+        explanation: 75 は 80 以上ではないので、A にはなりません。
+      - id: c
+        text: C
+        isCorrect: false
+        explanation: else は、上のどの条件も成り立たなかったときだけ実行されます。
+      - id: d
+        text: B と C の両方
+        isCorrect: false
+        explanation: 最初に成り立った条件の処理だけを実行し、残りは実行しません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      if 文は、上から順に条件を調べ、最初に成り立ったところの処理だけを実行します。
+
+  - id: q8
+    type: single-choice
+    title: 行の頭の空白
+    description: |
+      Pythonで、行の頭を空白で下げて、**どこからどこまでが if や for の中か**を表すことを何といいますか。
+    hint: 字下げ
+    options:
+      - id: a
+        text: インデント
+        isCorrect: true
+        explanation: Pythonでは、インデント（字下げ）がずれると、エラーや思ったのとちがう動きの原因になります。
+      - id: b
+        text: コメント
+        isCorrect: false
+        explanation: コメントは、人が読むためのメモです。
+      - id: c
+        text: 初期化
+        isCorrect: false
+        explanation: 初期化は、くり返しの前などに最初の値を入れておくことです。
+      - id: d
+        text: 代入
+        isCorrect: false
+        explanation: 代入は、変数に値を入れることです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      コロン（:）で終わる行の次は字下げする、と覚えておこう。ふつうは空白4つで下げます。
+
+  - id: q9
+    type: single-choice
+    title: range のくり返し
+    description: |
+      次のプログラムを実行すると、何と表示されますか。
+      ```python
+      for i in range(5):
+          print(i)
+      ```
+    hint: range(5) はいくつから始まる？
+    options:
+      - id: a
+        text: 0 から 4 まで（0, 1, 2, 3, 4）
+        isCorrect: true
+        explanation: range(5) は 0 から始まる5つの数で、5 は入りません。
+      - id: b
+        text: 1 から 5 まで（1, 2, 3, 4, 5）
+        isCorrect: false
+        explanation: range は 0 から始まります。1 から 5 にしたいときは range(1, 6) と書きます。
+      - id: c
+        text: 0 から 5 まで（0, 1, 2, 3, 4, 5）
+        isCorrect: false
+        explanation: range(5) に 5 は入りません。数は全部で5つです。
+      - id: d
+        text: 5 だけ
+        isCorrect: false
+        explanation: for 文で、i に 0 から順に値が入りながらくり返します。
+    difficulty: medium
+    points: 10
+    explanation: |
+      for 文は、決まった回数や、リストの要素の数だけ処理をくり返します。
+
+  - id: q10
+    type: single-choice
+    title: 終わらないくり返し
+    description: |
+      次のプログラムは、いつまでたっても終わりません。
+      ```python
+      n = 5
+      while n > 0:
+          print(n)
+      ```
+      **このように、くり返しが終わらなくなること**を何といいますか。
+    hint: くり返しの中で n が変わっていない
+    options:
+      - id: a
+        text: 無限ループ
+        isCorrect: true
+        explanation: n がずっと 5 のままなので、条件がいつまでも成り立ち続けます。
+      - id: b
+        text: 構文エラー
+        isCorrect: false
+        explanation: 書き方は正しいので、構文エラーではありません。
+      - id: c
+        text: 二分探索
+        isCorrect: false
+        explanation: 二分探索は、並んだデータを半分ずつしぼって探す方法です。
+      - id: d
+        text: 初期化
+        isCorrect: false
+        explanation: 初期化は、最初の値を入れておくことです。
+    difficulty: medium
+    points: 10
+    explanation: |
+      くり返しの中に n = n - 1 を書くと、n が 5, 4, 3, 2, 1 と減って、0 になったところで終わります。while 文では、条件に使う変数がくり返しの中で変わるようにしよう。

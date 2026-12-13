@@ -1,0 +1,279 @@
+id: words-pg-1-check
+title: プログラミングの語句①確認問題
+description: スライド「プログラムとアルゴリズム」で学んだ語句を確かめる
+icon: 🧭
+difficulty: easy
+estimatedTime: 10
+category: プログラミング
+timeOnCertificate: true
+tags:
+  - プログラミング
+  - アルゴリズム
+  - 語句
+questions:
+  - id: q1
+    type: single-choice
+    title: 問題を解く手順
+    description: |
+      問題を解くための手順を、**だれがやっても同じ結果になるように、はっきり決めたもの**を何といいますか。
+    hint: プログラムを書く前に考える「解き方」
+    options:
+      - id: a
+        text: アルゴリズム
+        isCorrect: true
+        explanation: アルゴリズムが決まってから、それをプログラミング言語で書きます。
+      - id: b
+        text: ソースコード
+        isCorrect: false
+        explanation: ソースコードは、プログラミング言語で書いた文章のことです。
+      - id: c
+        text: 機械語
+        isCorrect: false
+        explanation: 機械語は、コンピュータが直接理解できる0と1の命令です。
+      - id: d
+        text: コメント
+        isCorrect: false
+        explanation: コメントは、プログラムの中に書く人が読むためのメモです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      同じ問題でも、アルゴリズム（解き方）は何通りもあります。日本語で説明しても、図で表しても、プログラミング言語で書いてもかまいません。
+
+  - id: q2
+    type: single-choice
+    title: フローチャートの記号
+    description: |
+      フローチャート（流れ図）で、「60点以上か？」のように**条件によって流れが分かれる「判断」**を表す記号はどれですか。
+    hint: 角が上下左右についた形
+    options:
+      - id: a
+        text: ひし形
+        isCorrect: true
+        explanation: ひし形は判断を表し、はい・いいえなどで矢印が分かれます。
+      - id: b
+        text: 長方形
+        isCorrect: false
+        explanation: 長方形は、計算や代入などの処理を表します。
+      - id: c
+        text: 角の丸い形
+        isCorrect: false
+        explanation: 角の丸い形は、開始と終了を表します。
+      - id: d
+        text: 平行四辺形
+        isCorrect: false
+        explanation: 平行四辺形は、データの入力や出力を表すときに使います。
+    difficulty: easy
+    points: 10
+    explanation: |
+      フローチャートでは、角の丸い形が開始・終了、長方形が処理、ひし形が判断です。
+
+  - id: q3
+    type: single-choice
+    title: 条件で分かれる流れ
+    description: |
+      プログラムの基本構造のうち、**条件によって、実行する命令を選ぶ流れ**を何といいますか。
+    hint: Pythonでは if 文で書く
+    options:
+      - id: a
+        text: 選択構造
+        isCorrect: true
+        explanation: 条件が成り立つときと成り立たないときで、別の命令を実行する流れです。
+      - id: b
+        text: 順次構造
+        isCorrect: false
+        explanation: 順次構造は、上から順に1つずつ実行する流れです。
+      - id: c
+        text: 繰り返し構造
+        isCorrect: false
+        explanation: 繰り返し構造は、同じ命令をくり返す流れです。
+      - id: d
+        text: 並列構造
+        isCorrect: false
+        explanation: 3つの基本構造は、順次・選択・繰り返しです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      プログラムの流れは、順次・選択・繰り返しの3つの基本構造の組み合わせで表せます。
+
+  - id: q4
+    type: single-choice
+    title: このプログラムの構造
+    description: |
+      次のプログラムは、3つの基本構造のうち、主にどれを使っていますか。
+      ```python
+      for i in range(3):
+          print("がんばれ")
+      ```
+    hint: 「がんばれ」は何回表示される？
+    options:
+      - id: a
+        text: 繰り返し構造
+        isCorrect: true
+        explanation: for 文で、同じ表示を3回くり返しています。
+      - id: b
+        text: 順次構造
+        isCorrect: false
+        explanation: 1行ずつ順に実行するだけでなく、同じ処理を何回もくり返しています。
+      - id: c
+        text: 選択構造
+        isCorrect: false
+        explanation: 条件で処理を選ぶ if 文は使っていません。
+      - id: d
+        text: どれにもあてはまらない
+        isCorrect: false
+        explanation: for 文は、繰り返し構造を書くための文です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      Pythonでは、回数が決まった繰り返しを for 文、条件が成り立つ間の繰り返しを while 文で書きます。
+
+  - id: q5
+    type: single-choice
+    title: 人が読むためのメモ
+    description: |
+      Pythonで、プログラムの中に書く**人が読むためのメモ（実行されない部分）**はどう書きますか。
+    hint: スライドでは灰色で表示していた部分
+    options:
+      - id: a
+        text: 「#」から行の終わりまでがメモになる
+        isCorrect: true
+        explanation: Pythonでは # から行の終わりまでがコメントです。
+      - id: b
+        text: 行の頭を空白で下げるとメモになる
+        isCorrect: false
+        explanation: 行の頭を下げるのはインデント（字下げ）で、if や for の中を表します。
+      - id: c
+        text: print( ) の中に書くとメモになる
+        isCorrect: false
+        explanation: print( ) は画面に出力する命令で、実行されます。
+      - id: d
+        text: 日本語で書けば自動でメモになる
+        isCorrect: false
+        explanation: 日本語で書いてもメモにはならず、エラーになります。
+    difficulty: easy
+    points: 10
+    explanation: |
+      何をしているかをコメントに書いておくと、あとで読む人（未来の自分）が助かります。
+
+  - id: q6
+    type: single-choice
+    title: 動き出す前のエラー
+    description: |
+      次のプログラムは、閉じかっこ「)」を書き忘れているため、実行する前にエラーになります。
+      ```python
+      print("こんにちは"
+      ```
+      **書き方（文法）のまちがいで起こるエラー**を何といいますか。
+    hint: 英語では SyntaxError
+    options:
+      - id: a
+        text: 構文エラー
+        isCorrect: true
+        explanation: 文法どおりに書かれていないので、実行できません。
+      - id: b
+        text: 実行時エラー
+        isCorrect: false
+        explanation: 実行時エラーは、動き出してから止まるエラーです（0で割ったときなど）。
+      - id: c
+        text: 論理エラー
+        isCorrect: false
+        explanation: 論理エラーは、エラーは出ないのに結果がまちがっていることです。
+      - id: d
+        text: 無限ループ
+        isCorrect: false
+        explanation: 無限ループは、くり返しがいつまでも終わらないことです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      エラーが出たら、エラーメッセージの行番号と種類をまず読もう。どこで何が起きたかのヒントが書いてあります。
+
+  - id: q7
+    type: single-choice
+    title: エラーは出ないのに
+    description: |
+      テストの平均点を求めるプログラムを作りました。エラーは出ずに動きますが、表示された平均点が、電卓で計算した値とちがっていました。
+      このような、**考え方（ロジック）のまちがい**を何といいますか。
+    hint: 動くからといって、正しいとは限らない
+    options:
+      - id: a
+        text: 論理エラー
+        isCorrect: true
+        explanation: プログラムは動いても、手順の考え方がまちがっているので、結果が正しくありません。
+      - id: b
+        text: 構文エラー
+        isCorrect: false
+        explanation: 構文エラーなら、実行する前にエラーが出ます。
+      - id: c
+        text: 実行時エラー
+        isCorrect: false
+        explanation: 実行時エラーなら、とちゅうでプログラムが止まります。
+      - id: d
+        text: コメント
+        isCorrect: false
+        explanation: コメントは、人が読むためのメモです。
+    difficulty: medium
+    points: 10
+    explanation: |
+      論理エラーはコンピュータが教えてくれません。結果が正しいかを自分で確かめることが大切です。
+
+  - id: q8
+    type: single-choice
+    title: 1行ずつ追う
+    description: |
+      次のプログラムを1行ずつ実行したつもりになって、x の値が 4 → 7 → 2 と変わっていくのを表に書きながら追いました。
+      ```python
+      x = 4
+      x = x + 3
+      x = x - 5
+      ```
+      **このように、変数の値の変化を追うこと**を何といいますか。
+    hint: 冬休み課題2025のコードトレース
+    options:
+      - id: a
+        text: トレース
+        isCorrect: true
+        explanation: 表（トレース表）に書きながら追うと、どこで思ったのとちがう値になったかがわかります。
+      - id: b
+        text: アルゴリズム
+        isCorrect: false
+        explanation: アルゴリズムは、問題を解くための手順のことです。
+      - id: c
+        text: 代入
+        isCorrect: false
+        explanation: 代入は、変数に値を入れることです。追うことではありません。
+      - id: d
+        text: フローチャート
+        isCorrect: false
+        explanation: フローチャートは、手順の流れを記号と矢印で表した図です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      トレースは、プログラムの動きを理解したり、まちがいを探したりするときに役立ちます。
+
+  - id: q9
+    type: single-choice
+    title: まちがいを直す
+    description: |
+      プログラムのまちがいを**バグ**といいます。バグを見つけて直す作業を何といいますか。
+    hint: バグを取りのぞく
+    options:
+      - id: a
+        text: デバッグ
+        isCorrect: true
+        explanation: バグ（bug）を取りのぞく（de）作業です。
+      - id: b
+        text: トレース
+        isCorrect: false
+        explanation: トレースは、変数の値の変化を追うことです。デバッグの手がかりにはなります。
+      - id: c
+        text: プログラミング
+        isCorrect: false
+        explanation: プログラミングは、プログラムを作ること全体をいいます。
+      - id: d
+        text: インデント
+        isCorrect: false
+        explanation: インデントは、行の頭を空白で下げることです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      エラーメッセージを読む、トレースする、途中の値を print で表示してみる、などがデバッグの基本です。
