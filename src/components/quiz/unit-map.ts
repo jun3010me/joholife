@@ -106,7 +106,7 @@ export const UNIT_MAP: UnitCategory[] = [
     section: 'unit',
     title: 'Pythonシナリオレッスン',
     icon: '🐍',
-    order: ['python-lesson-1', 'python-lesson-2', 'python-lesson-3', 'python-lesson-4', 'python-lesson-5', 'python-lesson-6', 'python-lesson-7', 'python-lesson-8'],
+    order: ['words-pg-1', 'words-pg-2', 'words-pg-3', 'python-lesson-1', 'python-lesson-2', 'python-lesson-3', 'python-lesson-4', 'python-lesson-5', 'python-lesson-6', 'python-lesson-7', 'python-lesson-8'],
   },
   {
     id: 'database',

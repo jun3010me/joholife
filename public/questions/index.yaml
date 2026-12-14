@@ -576,6 +576,27 @@ questionSets:
   difficulty: medium
   estimatedTime: 20
   category: データの分析
+- id: words-pg-1
+  title: プログラミングの語句①プログラムとアルゴリズム
+  description: スライドで、アルゴリズム・フローチャート・3つの基本構造・エラーとデバッグ・トレースの語句を学んでから、確認問題に挑戦する
+  icon: 🧭
+  difficulty: easy
+  estimatedTime: 15
+  category: プログラミング
+- id: words-pg-2
+  title: プログラミングの語句②変数・データ型・条件と繰り返し
+  description: スライドで、変数・代入・データ型・演算子・if文・for文・while文の語句を学んでから、確認問題に挑戦する
+  icon: 📦
+  difficulty: easy
+  estimatedTime: 20
+  category: プログラミング
+- id: words-pg-3
+  title: プログラミングの語句③リスト・関数・探索と整列
+  description: スライドで、リスト・インデックス・関数・引数・戻り値・線形探索・二分探索・ソートの語句を学んでから、確認問題に挑戦する
+  icon: 🧩
+  difficulty: medium
+  estimatedTime: 20
+  category: プログラミング
 # 語句スライドの確認問題（一覧には出さず、スライドのまとめから進む）
 - id: words-db-1-check
   title: データベースの語句①確認問題
@@ -612,6 +633,27 @@ questionSets:
   difficulty: medium
   estimatedTime: 12
   category: データの分析
+- id: words-pg-1-check
+  title: プログラミングの語句①確認問題
+  description: スライド「プログラムとアルゴリズム」で学んだ語句を確かめる
+  icon: 🧭
+  difficulty: easy
+  estimatedTime: 10
+  category: プログラミング
+- id: words-pg-2-check
+  title: プログラミングの語句②確認問題
+  description: スライド「変数・データ型・条件と繰り返し」で学んだ語句を確かめる
+  icon: 📦
+  difficulty: easy
+  estimatedTime: 10
+  category: プログラミング
+- id: words-pg-3-check
+  title: プログラミングの語句③確認問題
+  description: スライド「リスト・関数・探索と整列」で学んだ語句を確かめる
+  icon: 🧩
+  difficulty: medium
+  estimatedTime: 10
+  category: プログラミング
 - id: python-lesson-1
   title: Pythonレッスン①print（表示する）
   description: Pythonシナリオレッスン「print（表示する）」の全3手順をクリアして、記録を提出する
