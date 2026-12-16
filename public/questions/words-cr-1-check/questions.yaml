@@ -1,0 +1,297 @@
+id: words-cr-1-check
+title: 暗号・認証の語句①確認問題
+description: スライド「情報セキュリティの基本」で学んだ語句を確かめる
+icon: 🛡️
+difficulty: easy
+estimatedTime: 10
+category: 暗号・認証
+timeOnCertificate: true
+tags:
+  - 暗号・認証
+  - 情報セキュリティ
+  - 語句
+questions:
+  - id: q1
+    type: single-choice
+    title: 可用性が失われた例
+    description: |
+      情報セキュリティの3要素のうち、**可用性**が失われた例はどれですか。
+    hint: 可用性は「使いたいときに使えること」
+    options:
+      - id: a
+        text: 課題を出す日に、学校のサーバーが止まって提出できなかった
+        isCorrect: true
+        explanation: サーバーが止まって使えないので、可用性が失われています。
+      - id: b
+        text: 部活の名簿が、関係のない人に見られてしまった
+        isCorrect: false
+        explanation: 見られてはいけない人に見られたので、失われたのは機密性です。
+      - id: c
+        text: Webページの記事が、勝手に書き換えられていた
+        isCorrect: false
+        explanation: 内容が正しくなくなったので、失われたのは完全性です。
+      - id: d
+        text: パスワードを長いものに変えた
+        isCorrect: false
+        explanation: これは被害ではなく、対策です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      機密性は「見られてはいけない人から守る」、完全性は「正しいまま保つ」、可用性は「必要なときに使える」です。
+
+  - id: q2
+    type: single-choice
+    title: 人によって許可を変える
+    description: |
+      成績の一覧を、担任の先生は見たり書きかえたりでき、生徒は自分の分だけ見られて、書きかえはできないようにしました。
+      このように、**だれが、どの情報に、何をしてよいか**を決めることを何といいますか。
+    hint: 「アクセス」してよいかを決めること
+    options:
+      - id: a
+        text: アクセス制御
+        isCorrect: true
+        explanation: 人ごとに、見る・書きかえる・消すなどの許可を決めるしくみです。
+      - id: b
+        text: バックアップ
+        isCorrect: false
+        explanation: バックアップは、データのコピーを別の場所に保存しておくことです。
+      - id: c
+        text: ファイアウォール
+        isCorrect: false
+        explanation: ファイアウォールは、ネットワークの出入り口で通信を調べて止めるしくみです。
+      - id: d
+        text: ソーシャルエンジニアリング
+        isCorrect: false
+        explanation: ソーシャルエンジニアリングは、人をだまして情報を聞き出す手口です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      一人ひとりにあたえる操作の許可をアクセス権といいます。必要な分だけあたえると、まちがいや悪用の被害を小さくできます。
+
+  - id: q3
+    type: single-choice
+    title: つけこまれる弱いところ
+    description: |
+      プログラムの作りのミスなど、攻撃につけこまれてしまう**弱いところ**を何といいますか。
+    hint: 「脅威」と対になる言葉
+    options:
+      - id: a
+        text: 脆弱性
+        isCorrect: true
+        explanation: 脆弱性がふさがれていないと、脅威につけこまれて被害が起こります。
+      - id: b
+        text: 脅威
+        isCorrect: false
+        explanation: 脅威は、攻撃や災害など、害をあたえるおそれのあるものです。
+      - id: c
+        text: 可用性
+        isCorrect: false
+        explanation: 可用性は、使いたいときに使えることで、守るべき要素の1つです。
+      - id: d
+        text: マルウェア
+        isCorrect: false
+        explanation: マルウェアは、悪いことをするために作られたソフトウェアです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      泥棒（脅威）がいても、窓のカギ（脆弱性）がしまっていれば入られません。脆弱性をふさぐのが、ソフトウェアの更新です。
+
+  - id: q4
+    type: single-choice
+    title: お金を要求するマルウェア
+    description: |
+      パソコンの中のファイルが勝手に暗号化されて開けなくなり、「元にもどしてほしければお金を払え」と表示されました。
+      このようなマルウェアを何といいますか。
+    hint: ransom は英語で「身代金」
+    options:
+      - id: a
+        text: ランサムウェア
+        isCorrect: true
+        explanation: データを暗号化して、もどす代わりにお金を要求するマルウェアです。
+      - id: b
+        text: スパイウェア
+        isCorrect: false
+        explanation: スパイウェアは、入力した内容などをこっそり外に送るものです。
+      - id: c
+        text: ワーム
+        isCorrect: false
+        explanation: ワームは、単独で自分をコピーしてネットワークで広がるものです。
+      - id: d
+        text: トロイの木馬
+        isCorrect: false
+        explanation: トロイの木馬は、役に立つソフトのふりをして入りこむものです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      お金を払っても元にもどるとは限りません。ふだんからバックアップをとって、パソコンから切りはなしておくことが大切な対策です。
+
+  - id: q5
+    type: single-choice
+    title: 自分で広がるマルウェア
+    description: |
+      ほかのファイルにとりつかず、**単独で自分をコピーして、ネットワークを通じて広がる**マルウェアはどれですか。
+    hint: 虫のように、自分で動き回るイメージ
+    options:
+      - id: a
+        text: ワーム
+        isCorrect: true
+        explanation: 単独で自分をコピーし、ネットワークにつながったほかのコンピュータへ広がります。
+      - id: b
+        text: ウイルス
+        isCorrect: false
+        explanation: ウイルスは、ほかのファイルにとりついて増えていくものです。
+      - id: c
+        text: トロイの木馬
+        isCorrect: false
+        explanation: トロイの木馬は、役に立つソフトのふりをして入りこむもので、ふつうは自分では増えません。
+      - id: d
+        text: パターンファイル
+        isCorrect: false
+        explanation: パターンファイルは、マルウェア対策ソフトがマルウェアを見つけるために使う特徴のデータです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      まとめてマルウェアとよびますが、入りこみ方や広がり方で、ウイルス・ワーム・トロイの木馬などに分けられます。
+
+  - id: q6
+    type: single-choice
+    title: 友だちのアカウント
+    description: |
+      Aさんは、友だちのBさんから以前聞いたIDとパスワードで、Bさんに無断でBさんのアカウントにログインしました。
+      これについて正しいものはどれですか。
+    hint: 友だちどうしでも、許可のないログインは…
+    options:
+      - id: a
+        text: 不正アクセスにあたり、法律で禁止されている
+        isCorrect: true
+        explanation: 権限がないのに他人のIDとパスワードでログインするのは、不正アクセス禁止法で禁止されています。
+      - id: b
+        text: 友だちどうしなので、問題ない
+        isCorrect: false
+        explanation: 友だちどうしでも、本人の許可なくログインすれば不正アクセスです。
+      - id: c
+        text: 何も書きかえていなければ、問題ない
+        isCorrect: false
+        explanation: ログインしただけでも不正アクセスにあたります。
+      - id: d
+        text: パスワードを聞いたことがあるので、問題ない
+        isCorrect: false
+        explanation: 前に聞いたことがあっても、今ログインしてよいという許可にはなりません。
+    difficulty: easy
+    points: 10
+    explanation: |
+      他人のIDとパスワードを、本人に無断でほかの人に教えることも禁止されています。
+
+  - id: q7
+    type: single-choice
+    title: 人の油断をつく手口
+    description: |
+      「システム担当の者です。確認のため、あなたのパスワードを教えてください」という電話がかかってきました。
+      このように、人の心のすきや油断をついて情報をだまし取る手口を何といいますか。
+    hint: コンピュータではなく「人」をねらう
+    options:
+      - id: a
+        text: ソーシャルエンジニアリング
+        isCorrect: true
+        explanation: 電話でのなりすまし、のぞき見、ゴミあさりなど、人をねらう手口です。
+      - id: b
+        text: ランサムウェア
+        isCorrect: false
+        explanation: ランサムウェアは、データを暗号化してお金を要求するマルウェアです。
+      - id: c
+        text: 総当たり攻撃
+        isCorrect: false
+        explanation: 総当たり攻撃は、ありうるパスワードや鍵をすべて試す方法です。
+      - id: d
+        text: ファイアウォール
+        isCorrect: false
+        explanation: ファイアウォールは、攻撃ではなく、通信を止めて守るしくみです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      本物の担当者は、パスワードを聞いてきません。だれに聞かれても教えないことが大切です。
+
+  - id: q8
+    type: single-choice
+    title: 盗聴を防ぐ
+    description: |
+      通信をこっそり見る**盗聴**から情報を守るために、いちばん役に立つしくみはどれですか。
+    hint: 見られても、中身がわからなければよい
+    options:
+      - id: a
+        text: 暗号化
+        isCorrect: true
+        explanation: 見られても中身がわからないようにして、機密性を守ります。
+      - id: b
+        text: デジタル署名
+        isCorrect: false
+        explanation: デジタル署名は、改ざんやなりすましを見つけるしくみです。中身は見えたままです。
+      - id: c
+        text: バックアップ
+        isCorrect: false
+        explanation: バックアップは、データが消えたときに元にもどすためのものです。
+      - id: d
+        text: アクセス権を広げる
+        isCorrect: false
+        explanation: 権限を広げると、見られる人がふえてしまいます。
+    difficulty: easy
+    points: 10
+    explanation: |
+      盗聴には暗号化、改ざんにはデジタル署名やハッシュ値、なりすましには認証やデジタル証明書で対策します。
+
+  - id: q9
+    type: single-choice
+    title: ネットワークの出入り口
+    description: |
+      学校のLANとインターネットの間で、通信を調べて、**許可していない通信を止める**しくみはどれですか。
+    hint: 「防火壁」という意味の言葉
+    options:
+      - id: a
+        text: ファイアウォール
+        isCorrect: true
+        explanation: あて先や送信元、ポート番号などを見て、通すか止めるかを決めます。
+      - id: b
+        text: ルーター
+        isCorrect: false
+        explanation: ルーターは、ネットワークどうしをつないでパケットの送り先を決める装置です（ファイアウォールの機能を持つものもあります）。
+      - id: c
+        text: マルウェア対策ソフト
+        isCorrect: false
+        explanation: マルウェア対策ソフトは、ファイルなどを調べてマルウェアを見つけるソフトウェアです。
+      - id: d
+        text: パターンファイル
+        isCorrect: false
+        explanation: パターンファイルは、マルウェアの特徴をまとめたデータです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      マンションの入口の管理人のように、許可した通信だけを通します。
+
+  - id: q10
+    type: single-choice
+    title: 更新の通知
+    description: |
+      スマホに「OSの更新があります。セキュリティの問題を修正します」と通知が来ました。
+      よい対応はどれですか。
+    hint: 更新で、何がふさがれる？
+    options:
+      - id: a
+        text: できるだけ早く更新する
+        isCorrect: true
+        explanation: 知られた脆弱性はすぐにねらわれるので、早めに更新して穴をふさぎます。
+      - id: b
+        text: 動いているので、ずっと更新しない
+        isCorrect: false
+        explanation: 更新しないと、脆弱性が残ったままになります。
+      - id: c
+        text: マルウェア対策ソフトを入れているので、更新しなくてよい
+        isCorrect: false
+        explanation: 対策ソフトだけでは、すべてを防げません。更新と組み合わせて使います。
+      - id: d
+        text: バックアップをとってあるので、更新しなくてよい
+        isCorrect: false
+        explanation: バックアップは元にもどすための備えで、脆弱性をふさぐものではありません。
+    difficulty: easy
+    points: 10
+    explanation: |
+      更新、マルウェア対策ソフト、バックアップは、それぞれ守るものがちがいます。組み合わせて使うことが大切です。

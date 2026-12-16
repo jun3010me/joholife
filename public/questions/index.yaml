@@ -654,6 +654,27 @@ questionSets:
   difficulty: hard
   estimatedTime: 25
   category: ネットワーク
+- id: words-cr-1
+  title: 暗号・認証の語句①情報セキュリティの基本
+  description: スライドで、機密性・完全性・可用性、マルウェア、不正アクセス、ファイアウォールなどの語句を学んでから、確認問題に挑戦する
+  icon: 🛡️
+  difficulty: easy
+  estimatedTime: 15
+  category: 暗号・認証
+- id: words-cr-2
+  title: 暗号・認証の語句②暗号のしくみ
+  description: スライドで、共通鍵暗号方式・公開鍵暗号方式・ハイブリッド暗号方式・鍵交換などの語句を学んでから、確認問題に挑戦する
+  icon: 🔐
+  difficulty: medium
+  estimatedTime: 20
+  category: 暗号・認証
+- id: words-cr-3
+  title: 暗号・認証の語句③認証とデジタル署名
+  description: スライドで、多要素認証・パスキー・ハッシュ値・デジタル署名・デジタル証明書などの語句を学んでから、確認問題に挑戦する
+  icon: ✍️
+  difficulty: medium
+  estimatedTime: 20
+  category: 暗号・認証
 # 語句スライドの確認問題（一覧には出さず、スライドのまとめから進む）
 - id: words-db-1-check
   title: データベースの語句①確認問題
@@ -732,6 +753,27 @@ questionSets:
   difficulty: hard
   estimatedTime: 20
   category: ネットワーク
+- id: words-cr-1-check
+  title: 暗号・認証の語句①確認問題
+  description: スライド「情報セキュリティの基本」で学んだ語句を確かめる
+  icon: 🛡️
+  difficulty: easy
+  estimatedTime: 10
+  category: 暗号・認証
+- id: words-cr-2-check
+  title: 暗号・認証の語句②確認問題
+  description: スライド「暗号のしくみ」で学んだ語句を確かめる
+  icon: 🔐
+  difficulty: medium
+  estimatedTime: 12
+  category: 暗号・認証
+- id: words-cr-3-check
+  title: 暗号・認証の語句③確認問題
+  description: スライド「認証とデジタル署名」で学んだ語句を確かめる
+  icon: ✍️
+  difficulty: medium
+  estimatedTime: 12
+  category: 暗号・認証
 - id: python-lesson-1
   title: Pythonレッスン①print（表示する）
   description: Pythonシナリオレッスン「print（表示する）」の全3手順をクリアして、記録を提出する

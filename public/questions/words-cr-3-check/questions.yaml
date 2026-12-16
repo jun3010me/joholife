@@ -1,0 +1,295 @@
+id: words-cr-3-check
+title: 暗号・認証の語句③確認問題
+description: スライド「認証とデジタル署名」で学んだ語句を確かめる
+icon: ✍️
+difficulty: medium
+estimatedTime: 12
+category: 暗号・認証
+timeOnCertificate: true
+tags:
+  - 暗号・認証
+  - 認証
+  - 語句
+questions:
+  - id: q1
+    type: single-choice
+    title: 認証の要素
+    description: |
+      銀行のATMで使う**キャッシュカード**は、認証の3要素のうちどれにあたりますか。
+    hint: 本人が「持っている」もの
+    options:
+      - id: a
+        text: 所持
+        isCorrect: true
+        explanation: 本人だけが持っているもので確かめるので、所持にあたります。
+      - id: b
+        text: 知識
+        isCorrect: false
+        explanation: 知識は、暗証番号やパスワードのように、本人だけが知っていることです。
+      - id: c
+        text: 生体
+        isCorrect: false
+        explanation: 生体は、指紋や顔など、本人の体の特徴です。
+      - id: d
+        text: 可用性
+        isCorrect: false
+        explanation: 可用性は、情報セキュリティの3要素の1つで、認証の要素ではありません。
+    difficulty: easy
+    points: 10
+    explanation: |
+      ATMは、キャッシュカード（所持）と暗証番号（知識）を組み合わせた多要素認証になっています。
+
+  - id: q2
+    type: single-choice
+    title: 多要素認証
+    description: |
+      次のうち、**多要素認証**になっているものはどれですか。
+    hint: ちがう種類の要素を2つ以上
+    options:
+      - id: a
+        text: パスワードを入力し、スマホに届いた番号も入力する
+        isCorrect: true
+        explanation: 知識（パスワード）と所持（スマホ）の、ちがう種類を組み合わせています。
+      - id: b
+        text: パスワードを入力し、秘密の質問にも答える
+        isCorrect: false
+        explanation: どちらも知識なので、二段階ではあっても多要素ではありません。
+      - id: c
+        text: 長いパスワードを入力する
+        isCorrect: false
+        explanation: パスワードを長くしても、要素は知識の1つだけです。
+      - id: d
+        text: 同じパスワードを2回入力する
+        isCorrect: false
+        explanation: 同じ知識を2回使っても、多要素にはなりません。
+    difficulty: easy
+    points: 10
+    explanation: |
+      パスワードがもれても、スマホを持っていなければログインできないので、安全性が高まります。
+
+  - id: q3
+    type: single-choice
+    title: 使い回しの危険
+    description: |
+      同じパスワードを、いくつものサイトで使い回していました。あるサイトからパスワードがもれると、どうなるおそれがありますか。
+    hint: もれたIDとパスワードを、ほかのサイトでも試されると…
+    options:
+      - id: a
+        text: ほかのサイトにも次々とログインされてしまう
+        isCorrect: true
+        explanation: もれたIDとパスワードをほかのサイトで試す、パスワードリスト攻撃にあいます。
+      - id: b
+        text: もれたサイトだけがあぶない
+        isCorrect: false
+        explanation: 同じパスワードなら、ほかのサイトでもそのまま使われてしまいます。
+      - id: c
+        text: パスワードが長ければ、使い回しても安全
+        isCorrect: false
+        explanation: 長くても、もれてしまえば同じです。
+      - id: d
+        text: サイトが自動でパスワードを変えてくれる
+        isCorrect: false
+        explanation: 自動で変わることはありません。自分で変える必要があります。
+    difficulty: easy
+    points: 10
+    explanation: |
+      サービスごとに別のパスワードを使い、覚えきれないときはパスワード管理ソフトを使う方法もあります。
+
+  - id: q4
+    type: single-choice
+    title: すぐに使えなくなるパスワード
+    description: |
+      認証アプリに表示され、**1回だけ使えて、30秒ほどで別の数字に変わる**パスワードを何といいますか。
+    hint: one-time は「1回かぎり」
+    options:
+      - id: a
+        text: ワンタイムパスワード
+        isCorrect: true
+        explanation: のぞき見されたり盗まれたりしても、すぐに使えなくなるのが長所です。
+      - id: b
+        text: パスキー
+        isCorrect: false
+        explanation: パスキーは、端末の中の秘密鍵で署名してログインするしくみで、数字を入力しません。
+      - id: c
+        text: 共通鍵
+        isCorrect: false
+        explanation: 共通鍵は、暗号化と復号に使う同じ鍵です。
+      - id: d
+        text: ハッシュ値
+        isCorrect: false
+        explanation: ハッシュ値は、データから計算する指紋のような値です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      多要素認証の「所持」として、よく使われます。
+
+  - id: q5
+    type: single-choice
+    title: 生体認証の弱点
+    description: |
+      指紋や顔などの**生体認証**の弱点として、正しいものはどれですか。
+    hint: もれたとき、パスワードなら変えられるが…
+    options:
+      - id: a
+        text: もれても、あとから変えることができない
+        isCorrect: true
+        explanation: 指紋や顔は取りかえられないので、もれたときに困ります。
+      - id: b
+        text: 忘れてしまうことがある
+        isCorrect: false
+        explanation: 体の特徴なので、忘れることはありません。これは生体認証の長所です。
+      - id: c
+        text: 持ち歩かなければならない
+        isCorrect: false
+        explanation: 持ち歩く必要がないのも、生体認証の長所です。
+      - id: d
+        text: ほかの人に教えられてしまう
+        isCorrect: false
+        explanation: 指紋や顔を言葉で教えることはできません。
+    difficulty: easy
+    points: 10
+    explanation: |
+      また、本人なのに認められない、他人なのに認められる、といった誤りが少しだけ起こることもあります。
+
+  - id: q6
+    type: single-choice
+    title: フィッシングの対策
+    description: |
+      「アカウントが止まります。こちらから確認してください」というメッセージが届き、リンクがついていました。
+      よい対応はどれですか。
+    hint: リンクの先が本物とは限らない
+    options:
+      - id: a
+        text: リンクは開かず、ブックマークや公式アプリから確かめる
+        isCorrect: true
+        explanation: 偽サイトに誘導するフィッシングかもしれません。自分で本物の入口から確かめます。
+      - id: b
+        text: リンクを開いて、すぐにパスワードを入力する
+        isCorrect: false
+        explanation: 偽サイトなら、パスワードをだまし取られてしまいます。
+      - id: c
+        text: HTTPSのサイトなら、入力してよい
+        isCorrect: false
+        explanation: 偽サイトもHTTPSを使えます。HTTPSだけでは本物とはいえません。
+      - id: d
+        text: 同じメッセージを友だちにも送る
+        isCorrect: false
+        explanation: だましのメッセージを広げてしまいます。
+    difficulty: easy
+    points: 10
+    explanation: |
+      パスキーは、登録したサイトにしか反応しないので、そっくりな偽サイトでは使えません。フィッシングに強いしくみです。
+
+  - id: q7
+    type: single-choice
+    title: パスキーで登録するもの
+    description: |
+      パスキーでWebサイトに登録するとき、**サイトに送って登録するもの**はどれですか。
+    hint: サイトからもれても困らないもの
+    options:
+      - id: a
+        text: スマホの中で作った公開鍵
+        isCorrect: true
+        explanation: 公開鍵だけを登録します。もれても、なりすましには使えません。
+      - id: b
+        text: スマホの中で作った秘密鍵
+        isCorrect: false
+        explanation: 秘密鍵はスマホの外に出しません。送るとなりすましに使われてしまいます。
+      - id: c
+        text: 指紋の画像
+        isCorrect: false
+        explanation: 指紋はスマホのロックを解除するのに使うだけで、サイトには送りません。
+      - id: d
+        text: パスワード
+        isCorrect: false
+        explanation: パスキーは、パスワードのかわりになるしくみです。
+    difficulty: medium
+    points: 10
+    explanation: |
+      ログインのときは、サイトから届いた問題（チャレンジ）にスマホの秘密鍵で署名して返し、サイトが公開鍵で確かめます。
+
+  - id: q8
+    type: single-choice
+    title: ハッシュ値の性質
+    description: |
+      ハッシュ値について、**正しいもの**はどれですか。
+    hint: 指紋のような値
+    options:
+      - id: a
+        text: 元のデータが1文字でもちがうと、まったく別の値になる
+        isCorrect: true
+        explanation: この性質を使って、データが改ざんされていないかを確かめられます。
+      - id: b
+        text: ハッシュ値から、元のデータにもどすことができる
+        isCorrect: false
+        explanation: ハッシュ値から元のデータにもどすことはできません。
+      - id: c
+        text: 同じデータでも、計算するたびにちがう値になる
+        isCorrect: false
+        explanation: 同じデータからは、いつも同じハッシュ値になります。
+      - id: d
+        text: 元のデータが長いほど、ハッシュ値も長くなる
+        isCorrect: false
+        explanation: ハッシュ値は、元のデータの長さに関係なく、決まった長さになります。
+    difficulty: medium
+    points: 10
+    explanation: |
+      同じデータなら同じ値、少しでもちがえば別の値、元にはもどせない。この3つの性質をおさえましょう。
+
+  - id: q9
+    type: single-choice
+    title: 署名を確かめる鍵
+    description: |
+      アリスがデジタル署名をつけて、ボブに文書を送りました。
+      ボブが「本当にアリスが作り、書き換えられていないか」を**確かめるのに使う鍵**はどれですか。
+    hint: 署名はアリスの秘密鍵で作る
+    options:
+      - id: a
+        text: アリスの公開鍵
+        isCorrect: true
+        explanation: アリスの秘密鍵で作った署名は、アリスの公開鍵で確かめられます。
+      - id: b
+        text: アリスの秘密鍵
+        isCorrect: false
+        explanation: アリスの秘密鍵は、アリスだけが持っています。ボブは持っていません。
+      - id: c
+        text: ボブの公開鍵
+        isCorrect: false
+        explanation: ボブの公開鍵は、ボブに暗号文を送るときに使う鍵です。
+      - id: d
+        text: ボブの秘密鍵
+        isCorrect: false
+        explanation: ボブの秘密鍵は、ボブあての暗号文を復号するときに使う鍵です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      暗号は「受け取る人の公開鍵で暗号化」、署名は「送る人の秘密鍵で署名し、送る人の公開鍵で確かめる」。使い方が逆になります。
+
+  - id: q10
+    type: single-choice
+    title: 公開鍵が本物か
+    description: |
+      イブが通信の間に割りこみ、Webサイトの公開鍵を自分の公開鍵にすり替えようとしています（中間者攻撃）。
+      ブラウザが「この公開鍵は本当にそのサイトのものか」を確かめるために使うものはどれですか。
+    hint: 信頼できる機関が発行する、身分証明書のようなもの
+    options:
+      - id: a
+        text: 認証局が発行したデジタル証明書
+        isCorrect: true
+        explanation: 認証局が、サイトの名前と公開鍵の対応を確かめて署名した証明書です。ブラウザは認証局の公開鍵で確かめます。
+      - id: b
+        text: サイトのハッシュ値
+        isCorrect: false
+        explanation: ハッシュ値だけでは、だれの公開鍵かまではわかりません。
+      - id: c
+        text: ワンタイムパスワード
+        isCorrect: false
+        explanation: ワンタイムパスワードは、利用者がログインするときに使うものです。
+      - id: d
+        text: 共通鍵
+        isCorrect: false
+        explanation: 共通鍵は、やりとりを暗号化するための鍵で、公開鍵が本物かを確かめるものではありません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      ブラウザには、信頼できる認証局の公開鍵（ルート証明書）が最初から入っています。HTTPSでも、この証明書で本物のサイトかを確かめています。
