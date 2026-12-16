@@ -44,6 +44,7 @@
 .ws-cap { font-size: .8rem; color: var(--text-secondary); margin-bottom: .25rem; }
 .ws-tbl { border-collapse: collapse; font-size: .85rem; margin: 0 auto; }
 .ws-tbl th, .ws-tbl td { border: 1px solid var(--border); padding: .3rem .6rem; white-space: nowrap; }
+@media (max-width: 480px) { .ws-tbl th, .ws-tbl td { padding: .3rem .35rem; } }
 .ws-tbl th { background: #ede9fe; color: #4c1d95; }
 .ws-tbl th.ws-pk { background: #fef3c7; color: #92400e; }
 .ws-tbl .ws-hlc { background: #dbeafe; }

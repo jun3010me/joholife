@@ -472,10 +472,10 @@ class FileQuizSession {
               <div style="font-size: 3rem; margin-bottom: 1rem;">
                 ${result.valid ? '🎉' : '❌'}
               </div>
-              <h2 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem;">
+              <h2 style="font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem; color: white;">
                 ${result.valid ? '合格です！' : '不合格です'}
               </h2>
-              <p style="opacity: 0.9;">
+              <p style="opacity: 0.9; color: white;">
                 課題 1: ${parseMarkdown(t.questionTitle)}
               </p>
             </div>
