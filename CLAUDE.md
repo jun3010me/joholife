@@ -1146,7 +1146,7 @@ Pythonのコードトレース問題を記述式で解答するシステムで�
 
 ## ファイル提出型の問題演習の共通部品（2026-12-16〜）
 
-「シミュレータの保存JSONを提出 → 判定と解説 → 修了証」の画面は、ページごとにコピーせず、次の部品を使う。今はデータベース正規化課題①〜③が使っている（ネットワーク構築課題①〜⑦は、まだ前の作りのまま）。
+「シミュレータの保存JSONを提出 → 判定と解説 → 修了証」の画面は、ページごとにコピーせず、次の部品を使う。今はデータベース正規化課題①〜③とネットワークシナリオ課題①②が使っている（ネットワーク構築課題①〜⑦は、まだ前の作りのまま）。
 
 - **画面**：`src/components/quiz/file-quiz.ts` の `mountFileQuiz(要素, 課題, { simulatorName, judgeFile, judgeErrorMessage, local })`。`local` を渡すと「この端末の記録で判定」が出る
 - **外枠**：`src/components/quiz/FileQuizShell.astro`（読み込み中の表示・色の設定・修了証の保存処理）
@@ -1156,7 +1156,7 @@ Pythonのコードトレース問題を記述式で解答するシステムで�
 
 ## ネットワーク構築シミュレータのシナリオモード（2026-12-16〜、試作：①②）
 
-DB正規化と同じように、本体（`public/network-simulator/scripts/core/network-simulator.js`）の外からかぶせる。何もつけずに開くとフリー状態、`?scenario=pc-lan`・`?scenario=trouble` でシナリオ。
+DB正規化と同じように、本体（`public/network-simulator/scripts/core/network-simulator.js`）の外からかぶせる。**ふだんはフリー状態で開く**。シナリオで始まるのは、問題演習のリンク（`?scenario=pc-lan&from=quiz`・`?scenario=trouble&from=quiz`）から開いたときだけで、`from=quiz` のない `?scenario=` は無視する（2026-12-16 ジュンさんの方針）。自分で選んだシナリオはURLに書かず、再読み込みのときだけ同じタブの sessionStorage（`networkScenarioPick`）から戻す。
 
 - **シナリオのデータと判定**：`public/network-simulator/scripts/scenario/net-scenarios.js`（`NET_SCENARIOS` に足すだけ）。手順は `check(net)`（構成を見る。`net` は保存JSONと同じ形）か `ping(net, { ok, from, to })`（Pingの結果を見る）のどちらか。上から順番に進み、一度クリアした手順は戻らない（途中でつなぎ方を変えるため）
 - **画面**：`scripts/scenario/scenario-mode.js`、`styles/scenario.css`（`nsc-`）。本体に「変わった」の合図がないので、`buildSaveData()` を0.4秒おきに見比べて判定・記録する。Pingの結果は `animatePingWithPath`・`animatePingErrorByReason` を包んで受け取る
@@ -1164,7 +1164,9 @@ DB正規化と同じように、本体（`public/network-simulator/scripts/core/
 - **端末の記録**：`src/utils/network-simulator/progress.ts`。シナリオは `joholife:network-simulator:v1:progress`（`state` は保存JSONと同じ形＋`scenario`）、フリー状態は `…:v1:free`（`{ savedAt, state }`、「クリア」で空になる）
 - 保存したJSONを「読込」すると、シナリオの保存ならその続きから、それ以外はフリー状態で開く
 - `public/network-simulator/` のファイルを変えたら、`src/pages/network-simulator.astro` の `ASSET_VERSION` を上げる
-- 問題演習（`/quiz/network-*`）は、まだ前の作りのまま（保存JSONの形で判定）。シナリオ②の保存JSONは課題②に提出できる
+- **問題演習**：ネットワークシナリオ課題①②（`/quiz/network-scenario-lan`・`-trouble`）。課題文・解説は `src/components/quiz/network-scenario-tasks.ts`、判定は `src/utils/network-simulator/submission.ts`、画面は共通部品の `file-quiz.ts`。この端末の記録か保存JSONで、シナリオを終えたかを判定する。シナリオを足したら、課題・ページ・`index.yaml`・`unit-map.ts` にも足す（テストが確かめる）
+- 前からあるネットワーク構築課題①〜⑦（`/quiz/network-construction*`・`network-troubleshooting`）は、まだ前の作りのまま（保存JSONの構成の形で判定）
+- 「ネットワーク基礎①②」（`network1`・`network2`）は 2026-12-16 に削除した（試作だったため。語句スライドと確認問題を新しく作る予定）。IDは使い回さない
 - テスト：`src/utils/network-simulator/__tests__/`
 
 ## トランザクションシミュレーター（2026-12-09〜）

@@ -41,9 +41,13 @@ export function drawBasicCertificate(canvas: HTMLCanvasElement, o: { userName: s
   ctx.fillText('上記の方は、以下の課題を', width / 2, 290);
   ctx.fillText('100%の正答率で修了されました', width / 2, 320);
   // Course title
-  ctx.font = 'bold 28px sans-serif';
+  // 長い課題名は、枠に収まるまで文字を小さくする
+  const title = `「${o.title}」`;
+  let size = 28;
+  ctx.font = `bold ${size}px sans-serif`;
+  while (size > 14 && ctx.measureText(title).width > width - 140) ctx.font = `bold ${--size}px sans-serif`;
   ctx.fillStyle = '#047857';
-  ctx.fillText(`「${o.title}」`, width / 2, 370);
+  ctx.fillText(title, width / 2, 370);
   // Date
   const now = new Date();
   const dateStr = now.toLocaleDateString('ja-JP', {

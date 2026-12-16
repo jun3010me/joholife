@@ -3,7 +3,7 @@
 //   joholife:network-simulator:v1:free     … フリー状態で作ったもの { savedAt, state }
 // 書くのはシミュレータ（public/network-simulator/scripts/scenario/scenario-mode.js が window.NetworkProgress を使う）。
 import { joholifeKey, type StorageLike } from '../joholife-storage/keys.ts';
-import { finishScenario, readProgress, touchScenario } from '../joholife-storage/progress.ts';
+import { finishScenario, readProgress, touchScenario, type ScenarioRecord } from '../joholife-storage/progress.ts';
 
 export const NET_TOOL_ID = 'network-simulator';
 export const NET_FREE_KEY = joholifeKey(NET_TOOL_ID, 1, 'free');
@@ -32,12 +32,16 @@ const browserStore = (): Storage | null => {
   try { return window.localStorage; } catch { return null; }
 };
 
-/** シミュレータ（素のJS）から使えるようにする */
-export function exposeNetworkProgress(): void {
+/** シナリオ1つぶんの記録（なければ null）。問題演習の提出ページで使う */
+export const readNetRecord = (scenarioId: string): ScenarioRecord | null => readProgress(browserStore(), NET_TOOL_ID)[scenarioId] ?? null;
+
+/** シミュレータ（素のJS）から使えるようにする。backHtml は「問題演習にもどる」ボタン */
+export function exposeNetworkProgress(backHtml: (scenarioId: string) => string): void {
   (window as unknown as { NetworkProgress: unknown }).NetworkProgress = {
     read: () => readProgress(browserStore(), NET_TOOL_ID),
     touch: (id: string, state: unknown) => touchScenario(browserStore(), NET_TOOL_ID, id, state),
     finish: (id: string, state: unknown) => finishScenario(browserStore(), NET_TOOL_ID, id, state),
+    backHtml,
     readFree: () => readNetFree(browserStore()),
     writeFree: (state: unknown) => writeNetFree(browserStore(), state),
   };

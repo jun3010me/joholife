@@ -6,7 +6,7 @@ import '../styles/kiroku-transfer.css';
 // public/network-simulator配下のJS/CSSはビルドパイプラインを通らず
 // キャッシュ無効化の仕組みが無いため、ブラウザやCDNに古い版がキャッシュされて
 // 修正が反映されないことがある。ファイルを更新した際はこの値を手動で上げること。
-const ASSET_VERSION = '20261216-2';
+const ASSET_VERSION = '20261216-3';
 ---
 
 <Layout title="ネットワーク構築シミュレータ">
@@ -101,8 +101,9 @@ const ASSET_VERSION = '20261216-2';
     <!-- シナリオモード -->
     <script>
       import { exposeNetworkProgress } from '../utils/network-simulator/progress.ts';
+      import { quizBackHtml } from '../components/quiz/quiz-back.ts';
       import { mountKirokuMenu } from '../components/quiz/kiroku-menu.ts';
-      exposeNetworkProgress();
+      exposeNetworkProgress((id) => quizBackHtml(true, 'network-simulator', id));
       const kiroku = document.getElementById('nsc-kiroku');
       if (kiroku) mountKirokuMenu(kiroku, {
         onImported: () => {

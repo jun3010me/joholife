@@ -6,6 +6,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { NET_FREE_KEY, readNetFree, writeNetFree } from '../progress.ts';
 import { SCENARIO_ID_RE } from '../../joholife-storage/progress.ts';
+import { judgeNetFile, judgeNetRecord } from '../submission.ts';
+import { NETWORK_SCENARIO_TASKS } from '../../../components/quiz/network-scenario-tasks.ts';
+import { quizIdOf } from '../../../components/quiz/unit-map.ts';
 import type { StorageLike } from '../../joholife-storage/keys.ts';
 
 interface Device { id: string; type: string; name: string; config: { ipAddress: string; subnetMask: string } }
@@ -116,4 +119,30 @@ test('フリー状態の保存：書いて読める。壊れていれば null', 
   assert.equal(JSON.parse(m.get(NET_FREE_KEY)!).savedAt, '2026-12-16T03:00:00.000Z');
   m.set(NET_FREE_KEY, '{oops');
   assert.equal(readNetFree(store), null);
+});
+
+test('問題演習：シナリオごとに1つあり、手順の数・リンクが合っている', () => {
+  assert.equal(NETWORK_SCENARIO_TASKS.length, window.NET_SCENARIOS.length);
+  for (const sc of window.NET_SCENARIOS) {
+    const t = NETWORK_SCENARIO_TASKS.find((x) => x.scenario === sc.id)!;
+    assert.equal(t.steps, sc.steps.length);
+    assert.equal(sc.quiz.href, `/quiz/${t.id}`);
+    assert.equal(quizIdOf('network-simulator', sc.id), t.id);
+    assert.ok(t.body.includes(`/network-simulator?scenario=${sc.id}&from=quiz`));
+  }
+});
+
+test('提出の判定：全手順クリアだけが合格', () => {
+  const task = NETWORK_SCENARIO_TASKS[1];
+  const save = (done: boolean[], extra = {}) => ({ devices: [], connections: [], scenario: { id: 'trouble', completed: done.every(Boolean), steps: done.map((d, i) => ({ text: `手順の名前${i + 1}`, done: d })), ...extra } });
+  assert.equal(judgeNetFile(task, save([true, true, true, true])).valid, true);
+  assert.match(judgeNetFile(task, save([true, true, false, false])).message, /手順3「手順の名前3」がまだ.*2\/4/);
+  assert.equal(judgeNetFile(task, save([true, true, true, true], { completed: false })).valid, false);
+  assert.equal(judgeNetFile(task, save([true, true, true])).valid, false);
+  assert.match(judgeNetFile(task, save([true, true, true, true], { id: 'pc-lan' })).message, /保存したものではありません/);
+  for (const x of [null, {}, [], { devices: [], connections: [] }]) assert.equal(judgeNetFile(task, x).valid, false);
+
+  assert.equal(judgeNetRecord(task, null).valid, false);
+  assert.match(judgeNetRecord(task, { status: 'doing', state: save([true, false, false, false]) }).message, /手順2/);
+  assert.equal(judgeNetRecord(task, { status: 'done', state: save([false, false, false, false]) }).valid, true);
 });

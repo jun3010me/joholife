@@ -7,5 +7,5 @@
     "skipLibCheck": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src/utils/network-simulator/**/*"]
+  "include": ["src/utils/network-simulator/**/*", "src/components/quiz/network-scenario-*.ts"]
 }
