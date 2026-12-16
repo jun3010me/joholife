@@ -31,6 +31,8 @@ export interface FileQuizOptions {
   judgeFile: (data: unknown) => FileQuizResult;
   /** 判定中に例外が出たときのことば */
   judgeErrorMessage: string;
+  /** 解説を、合格したときだけ出す（途中の判定で答えが分かってしまう課題） */
+  explainAfterPass?: boolean;
   /** 「この端末の記録で判定」を出すとき */
   local?: {
     /** 記録の状態（なし・途中・完了） */
@@ -509,7 +511,7 @@ class FileQuizSession {
                   border-left: 4px solid var(--primary-color);
                 ">
                   <div style="color: var(--text-secondary); line-height: 1.6;">
-                    ${parseMarkdown(t.explanation)}
+                    ${this.opt.explainAfterPass && !result.valid ? '合格すると、ここで解説が読めます。' : parseMarkdown(t.explanation)}
                   </div>
                 </div>
               </div>

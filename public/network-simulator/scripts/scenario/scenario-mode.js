@@ -2,6 +2,9 @@
 // 本体（network-simulator.js）の動きは変えず、window.simulator を外から見て動かす。
 // ・構成が変わったかは、保存データ（buildSaveData）を少しおきに見比べて調べる（本体に「変わった」の合図がないため）
 // ・Pingの結果は、animatePingWithPath（通った）と animatePingErrorByReason（失敗した）を包んで受け取る
+// ・HTTP通信は executeHTTPToTarget（始まり）と httpResponseSent（サーバーが応えた）で見る。本体のHTTPは、届かない相手にも
+//   パケットが進んで見えるので、届くかどうかは Ping と同じ調べ方（checkNetworkReachability）で確かめる
+// ・名前で送ったかは、executeDNSResolutionWithAnimation（名前解決）を包んで見る
 // ・シナリオの記録（共通ルール §4、joholife:network-simulator:v1:progress）に、保存JSONと同じ形の state を残す
 // ・フリー状態で作ったものは joholife:network-simulator:v1:free に残し、次に開いたときに戻す（「クリア」で消える）
 //   どちらも、ページの module script が用意する window.NetworkProgress を通して読み書きする。開いただけでは記録しない
@@ -18,7 +21,7 @@
             this.sim = sim;
             this.scenario = null;       // 選んでいるシナリオ（null ならフリー）
             this.state = null;          // { steps: [bool], completed, completedAt }
-            this.retry = null;          // Pingが求める結果とちがったときの助言
+            this.retry = null;          // うまくいっていないときの助言
             this.session = 0;           // 切り替えるたびに増やす（前のシナリオのPingを数えないため）
             this.loading = false;
             this.paused = false;        // 学習記録を読み込んだあと、上書きしないように止める
@@ -55,14 +58,15 @@
             sim.animatePingWithPath = async (from, to, path) => {
                 const s = this.session;
                 await success(from, to, path);
-                if (s === this.session) this.onPing({ ok: true, from: from.id, to: to.id });
+                if (s === this.session) this.onSent({ ok: true, from: from.id, to: to.id });
             };
             const failure = sim.animatePingErrorByReason.bind(sim);
             sim.animatePingErrorByReason = async (reason, from, to) => {
                 const s = this.session;
                 await failure(reason, from, to);
-                if (s === this.session) this.onPing({ ok: false, from: from.id, to: to.id });
+                if (s === this.session) this.onSent({ ok: false, from: from.id, to: to.id });
             };
+            this.wrapHTTP();
             // 保存するJSONに、シナリオの進み具合を足す
             const build = sim.buildSaveData.bind(sim);
             sim.buildSaveData = () => {
@@ -72,6 +76,37 @@
             };
             const drop = sim.loadDroppedFile.bind(sim);
             sim.loadDroppedFile = (file) => this.openFile(file, drop);
+        }
+
+        wrapHTTP() {
+            const sim = this.sim;
+            let resolved = null;    // 直前に名前解決できたもの（すぐあとの通信で使う）
+            let waiting = null;     // 応答を待っているHTTP通信
+            const resolve = sim.executeDNSResolutionWithAnimation.bind(sim);
+            sim.executeDNSResolutionWithAnimation = async (from, host, ok, to) => {
+                resolved = null;
+                await resolve(from, host, ok, to);
+                if (ok && to) resolved = { from, host, to };
+            };
+            const ping = sim.executePingToTarget.bind(sim);
+            sim.executePingToTarget = (from, to) => { resolved = null; return ping(from, to); };
+            const http = sim.executeHTTPToTarget.bind(sim);
+            sim.executeHTTPToTarget = async (from, to) => {
+                const host = resolved && resolved.from === from && resolved.to === to ? resolved.host : null;
+                resolved = null;
+                const sent = { http: true, ok: true, from: from.id, to: to.id, host };
+                const reachable = from !== to && !sim.hasNetworkLoop() && sim.findPath(from, to).length > 0
+                    && sim.checkNetworkReachability(from, to).isReachable;
+                waiting = reachable ? { session: this.session, from, to, sent } : null;
+                await http(from, to);
+                if (!reachable) this.onSent({ ...sent, ok: false });
+            };
+            window.httpSimulator.addEventListener('httpResponseSent', ({ session }) => {
+                const w = waiting, c = session.connection;
+                if (!w || c.localDevice !== w.from || c.remoteDevice !== w.to) return;
+                waiting = null;
+                if (w.session === this.session) this.onSent(w.sent);
+            });
         }
 
         bindUI() {
@@ -276,25 +311,25 @@
             if (now === this.seen) return;
             this.seen = now;
             if (this.scenario) {
-                this.retry = null;
                 this.judge(net, null);
             } else if (this.store()) {
                 this.store().writeFree(net);
             }
         }
 
-        onPing(p) {
+        // Ping・HTTP通信が終わった。p は { ok, from, to, http?, host? }（from・to は機器のID）
+        onSent(p) {
             if (!this.scenario || this.loading || this.paused) return;
             this.watch();       // 直前の変更を先に判定しておく
             const net = this.net();
             const from = net.devices.find(d => d.id === p.from), to = net.devices.find(d => d.id === p.to);
-            if (from && to) this.judge(net, { ok: p.ok, from, to });
+            if (from && to) this.judge(net, { ...p, from, to });
         }
 
-        judge(net, ping) {
+        judge(net, sent) {
             const sc = this.scenario, st = this.state;
-            const r = window.NetScenarioJudge.advance(sc, st, net, ping);
-            if (ping) this.retry = r.retry;
+            const r = window.NetScenarioJudge.advance(sc, st, net, sent);
+            this.retry = r.retry;
             if (r.cleared.length) this.say(`✓ 手順${r.cleared[r.cleared.length - 1] + 1} クリア！`);
             if (!st.completed && st.steps.every(Boolean)) {
                 st.completed = true;

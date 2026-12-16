@@ -3,6 +3,7 @@
 // 問題演習の一覧の「並び・どの単元に入るか」は、ここにだけ書く。記録（端末の保存）には書かない。
 // - 一度公開したID（問題演習のID・シナリオID）は変えない。消したIDは使い回さない（永久欠番）
 //   欠番：network1・network2（ネットワーク基礎①②、2026-12-16 に削除）
+//   一覧から外したもの（ページは残っている）：network-construction・network-troubleshooting（ネットワーク構築課題①②、2026-12-16。シナリオ課題①②に置きかえ）
 // - 表示名（タイトル）は各問題のYAMLや、ここの title で自由に変えてよい
 // - 新しい問題演習を足すときは、public/questions/index.yaml と、ここの order の両方に追加する
 //   （ここに書かないと、問題演習の一覧に出ない）
@@ -73,10 +74,11 @@ export const UNIT_MAP: UnitCategory[] = [
     title: 'ネットワーク',
     icon: '🌐',
     order: [
-      'network-scenario-lan', 'network-scenario-trouble',
-      'network-construction', 'network-troubleshooting', 'network-construction-3',
-      'network-construction-4', 'network-construction-5',
+      'network-scenario-lan', 'network-scenario-trouble', 'network-scenario-two-lan',
+      'network-scenario-web-server', 'network-scenario-dns', 'network-scenario-http-tcp',
       'subnet_mask_conversion', 'subnet_calculation', 'subnet_address_calculation',
+      'network-scenario-subnet',
+      'network-construction-3', 'network-construction-4', 'network-construction-5',
       'network-construction-6', 'network-construction-7',
     ],
   },
@@ -173,6 +175,11 @@ export const SCENARIO_OF: Record<string, { tool: string; scenario: string }> = {
   // ネットワーク構築シミュレータ（シナリオ①②）
   'network-scenario-lan': { tool: 'network-simulator', scenario: 'pc-lan' },
   'network-scenario-trouble': { tool: 'network-simulator', scenario: 'trouble' },
+  'network-scenario-two-lan': { tool: 'network-simulator', scenario: 'two-lan' },
+  'network-scenario-web-server': { tool: 'network-simulator', scenario: 'web-server' },
+  'network-scenario-dns': { tool: 'network-simulator', scenario: 'dns' },
+  'network-scenario-http-tcp': { tool: 'network-simulator', scenario: 'http-tcp' },
+  'network-scenario-subnet': { tool: 'network-simulator', scenario: 'subnet' },
   // トランザクションシミュレーター（排他制御①〜③・障害回復④⑤）
   'transaction-1': { tool: 'transaction-simulator', scenario: 'no-lock' },
   'transaction-2': { tool: 'transaction-simulator', scenario: 'lock' },
