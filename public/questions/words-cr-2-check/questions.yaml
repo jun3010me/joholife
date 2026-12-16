@@ -1,0 +1,298 @@
+id: words-cr-2-check
+title: 暗号・認証の語句②確認問題
+description: スライド「暗号のしくみ」で学んだ語句を確かめる
+icon: 🔐
+difficulty: medium
+estimatedTime: 12
+category: 暗号・認証
+timeOnCertificate: true
+tags:
+  - 暗号・認証
+  - 暗号
+  - 語句
+questions:
+  - id: q1
+    type: single-choice
+    title: 暗号文を元にもどす
+    description: |
+      正しい鍵を使って、**暗号文を元の平文にもどす**ことを何といいますか。
+    hint: 「暗号化」の反対
+    options:
+      - id: a
+        text: 復号
+        isCorrect: true
+        explanation: 暗号化の反対の操作で、正しい鍵を持つ人が行います。
+      - id: b
+        text: 解読
+        isCorrect: false
+        explanation: 解読は、正しい鍵を知らない第三者が、無理やり読み解くことです。
+      - id: c
+        text: 暗号化
+        isCorrect: false
+        explanation: 暗号化は、平文を暗号文に変えることです。
+      - id: d
+        text: 圧縮
+        isCorrect: false
+        explanation: 圧縮は、データの量を小さくすることで、暗号とは別のものです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      平文→暗号文が暗号化、暗号文→平文が復号です。
+
+  - id: q2
+    type: single-choice
+    title: 秘密にするもの
+    description: |
+      いまの暗号では、暗号のやり方（方式）は公開されていることが多いです。
+      それでも安全にやりとりするために、**秘密にしておかなければならないもの**はどれですか。
+    hint: 南京錠のしくみはみんな知っていても…
+    options:
+      - id: a
+        text: 鍵
+        isCorrect: true
+        explanation: 方式が知られていても、鍵さえ秘密なら、他人は復号できません。
+      - id: b
+        text: 暗号文
+        isCorrect: false
+        explanation: 暗号文は、見られても中身がわからないようにしたものなので、見られてもかまいません。
+      - id: c
+        text: 暗号の方式の名前
+        isCorrect: false
+        explanation: 方式は公開されていてもかまいません。多くの人が調べて安全だと確かめた方式が使われます。
+      - id: d
+        text: 送る人の名前
+        isCorrect: false
+        explanation: 名前を秘密にしても、内容を守ることにはなりません。
+    difficulty: easy
+    points: 10
+    explanation: |
+      だから、鍵をどう守り、どう相手に届けるかが大切になります。
+
+  - id: q3
+    type: single-choice
+    title: シーザー暗号
+    description: |
+      アルファベットを**3文字うしろへずらす**シーザー暗号で、**CAT** を暗号化するとどうなりますか。
+    hint: C→D→E→F と数える
+    options:
+      - id: a
+        text: FDW
+        isCorrect: true
+        explanation: C→F、A→D、T→W です。
+      - id: b
+        text: ZXQ
+        isCorrect: false
+        explanation: これは3文字「前」にずらしたものです。復号するときの向きです。
+      - id: c
+        text: DBU
+        isCorrect: false
+        explanation: これは1文字ずらしたものです。
+      - id: d
+        text: TAC
+        isCorrect: false
+        explanation: これは文字の順番を逆にしただけです。
+    difficulty: medium
+    points: 10
+    explanation: |
+      ずらす数（ここでは3）が鍵です。ずらし方は25通りしかないので、全部試せばすぐに解読されてしまいます。
+
+  - id: q4
+    type: single-choice
+    title: 鍵を長くすると
+    description: |
+      鍵の長さを **10ビットから12ビット**にのばしました。
+      総当たり攻撃で試さなければならない鍵の数は、何倍になりますか。
+    hint: 1ビット増えるごとに、鍵の数は2倍
+    options:
+      - id: a
+        text: 4倍
+        isCorrect: true
+        explanation: 2ビット増えたので、2×2＝4倍です。2の10乗＝1024通りが、2の12乗＝4096通りになります。
+      - id: b
+        text: 2倍
+        isCorrect: false
+        explanation: 1ビット増えるごとに2倍なので、2ビットなら2倍ではすみません。
+      - id: c
+        text: 1.2倍
+        isCorrect: false
+        explanation: ビット数は1.2倍ですが、鍵の数はビット数に比例しません。
+      - id: d
+        text: 12倍
+        isCorrect: false
+        explanation: ビット数をかけるのではなく、ビットが増えるごとに2倍になります。
+    difficulty: medium
+    points: 10
+    explanation: |
+      nビットの鍵は2のn乗通りあります。鍵を少し長くするだけで、総当たりはずっと大変になります。
+
+  - id: q5
+    type: single-choice
+    title: 共通鍵暗号の悩み
+    description: |
+      共通鍵暗号方式でアリスがボブに暗号文を送るとき、いちばん困るのはどんなことですか。
+    hint: 共通鍵を、相手にどう渡す？
+    options:
+      - id: a
+        text: 共通鍵そのものを、盗み見されずにボブに届ける方法がない
+        isCorrect: true
+        explanation: これを鍵配送問題といいます。鍵を通信路で送ると、盗み見た人にも復号されてしまいます。
+      - id: b
+        text: 処理がとても遅い
+        isCorrect: false
+        explanation: 共通鍵暗号方式は、処理が速いのが長所です。
+      - id: c
+        text: 暗号化と復号で、別々の鍵が必要になる
+        isCorrect: false
+        explanation: 別々の鍵を使うのは、公開鍵暗号方式です。
+      - id: d
+        text: 鍵をだれに配ってもよい
+        isCorrect: false
+        explanation: 共通鍵は、配ってしまうとだれでも復号できてしまいます。
+    difficulty: medium
+    points: 10
+    explanation: |
+      この鍵配送問題を解決するのが、公開鍵暗号方式や鍵交換です。
+
+  - id: q6
+    type: single-choice
+    title: 公開鍵暗号で送る
+    description: |
+      アリスが、公開鍵暗号方式でボブに秘密の手紙を送ります。
+      アリスが**暗号化に使う鍵**はどれですか。
+    hint: 開けられるのは、受け取る人だけにしたい
+    options:
+      - id: a
+        text: ボブの公開鍵
+        isCorrect: true
+        explanation: 受け取る人の公開鍵で暗号化すると、対になるボブの秘密鍵でしか復号できません。
+      - id: b
+        text: ボブの秘密鍵
+        isCorrect: false
+        explanation: 秘密鍵はボブだけが持ち、だれにも渡しません。アリスは持っていません。
+      - id: c
+        text: アリスの公開鍵
+        isCorrect: false
+        explanation: アリスの公開鍵で暗号化すると、アリスの秘密鍵でしか開けられず、ボブが読めません。
+      - id: d
+        text: アリスの秘密鍵
+        isCorrect: false
+        explanation: 秘密鍵で何かを作るのは、デジタル署名の使い方です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      公開鍵は配ってよく、見られても大丈夫です。だから、鍵配送問題を解決できます。
+
+  - id: q7
+    type: single-choice
+    title: 必要な鍵の数
+    description: |
+      5人のグループで、だれとだれがやりとりしても、ほかの人には読めないようにしたいです。
+      **共通鍵暗号方式**では、鍵は全部で何個必要ですか。
+    hint: 2人の組み合わせごとに1つ
+    options:
+      - id: a
+        text: 10個
+        isCorrect: true
+        explanation: 5人から2人を選ぶ組み合わせは 5×4÷2＝10通りなので、10個です。
+      - id: b
+        text: 5個
+        isCorrect: false
+        explanation: 1人1個では、ちがう相手とのやりとりを区別できません。
+      - id: c
+        text: 20個
+        isCorrect: false
+        explanation: 5×4＝20 は、同じ2人の組を2回数えています。2で割ります。
+      - id: d
+        text: 25個
+        isCorrect: false
+        explanation: 自分どうしの組み合わせはいらず、同じ組も2回数えません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      n人のとき、共通鍵暗号方式では n(n−1)÷2 個。公開鍵暗号方式なら1人1組（公開鍵と秘密鍵）で、5人なら5組10個ですみます。
+
+  - id: q8
+    type: single-choice
+    title: 組み合わせる理由
+    description: |
+      Webサイトとの通信では、公開鍵暗号で共通鍵だけを届け、そのあとのやりとりは共通鍵暗号で行う**ハイブリッド暗号方式**が使われます。
+      全部を公開鍵暗号で行わない理由はどれですか。
+    hint: 公開鍵暗号の弱点は？
+    options:
+      - id: a
+        text: 公開鍵暗号は処理に時間がかかるから
+        isCorrect: true
+        explanation: 公開鍵暗号は計算が複雑で遅いので、届けるのは小さな共通鍵だけにします。
+      - id: b
+        text: 公開鍵暗号は、公開鍵を見られると復号されるから
+        isCorrect: false
+        explanation: 公開鍵は見られても大丈夫です。復号には秘密鍵が必要です。
+      - id: c
+        text: 共通鍵暗号のほうが、鍵を安全に届けやすいから
+        isCorrect: false
+        explanation: 共通鍵を安全に届けにくいのが、共通鍵暗号の弱点です。
+      - id: d
+        text: 共通鍵暗号には鍵がいらないから
+        isCorrect: false
+        explanation: 共通鍵暗号でも、共通鍵が必要です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      鍵を届けるのは公開鍵暗号、たくさんのデータは速い共通鍵暗号。2つのよいところを組み合わせています。
+
+  - id: q9
+    type: single-choice
+    title: HTTPSのサイト
+    description: |
+      アドレスが https で始まるWebサイトについて、正しいものはどれですか。
+    hint: HTTPSで守られるのは、通信
+    options:
+      - id: a
+        text: 通信は暗号化されるが、運営者が信用できるとは限らない
+        isCorrect: true
+        explanation: 偽サイトもHTTPSを使えます。ドメイン名なども確かめましょう。
+      - id: b
+        text: HTTPSなら、必ず本物の安全なサイトである
+        isCorrect: false
+        explanation: HTTPSは通信を守るしくみです。サイトの運営者がよい人かどうかまでは保証しません。
+      - id: c
+        text: 通信は暗号化されないが、速く表示される
+        isCorrect: false
+        explanation: HTTPSは、SSL/TLSで通信を暗号化しています。
+      - id: d
+        text: パスワードを入力しても、サイトには届かない
+        isCorrect: false
+        explanation: 暗号化されて届きます。届かなければログインできません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      HTTPSは、SSL/TLSを使ったWebの通信です。暗号化、改ざんの検出、相手のサイトの確認を行います。
+
+  - id: q10
+    type: single-choice
+    title: 鍵交換で流れないもの
+    description: |
+      ディフィー・ヘルマン鍵交換で、アリスとボブが同じ鍵を作りました。
+      このとき、**通信路に一度も流れていないもの**はどれですか。
+    hint: イブが同じ鍵を作れない理由
+    options:
+      - id: a
+        text: 2人が作った共有鍵
+        isCorrect: true
+        explanation: 共有鍵そのものは送らず、それぞれの手元で作るので、イブは同じものを作れません。
+      - id: b
+        text: みんなが知っている値
+        isCorrect: false
+        explanation: この値は、通信路で送ってもかまわないものです。
+      - id: c
+        text: 自分の秘密と混ぜた値
+        isCorrect: false
+        explanation: 混ぜた値は、通信路で交換します。イブにも見えますが、元の秘密は取り出せません。
+      - id: d
+        text: どれも流れている
+        isCorrect: false
+        explanation: 共有鍵は一度も通信路を通りません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      鍵を送らずに同じ鍵を作れるので、鍵配送問題を解決できます。鍵交換シミュレータのシナリオで体験できます。

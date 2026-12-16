@@ -93,7 +93,7 @@ export const UNIT_MAP: UnitCategory[] = [
     section: 'unit',
     title: '暗号・認証',
     icon: '🔑',
-    order: ['key-exchange-dh', 'key-exchange-passkey', 'key-exchange-phish', 'key-exchange-sig', 'key-exchange-cert', 'key-exchange-three', 'key-exchange-mitm', 'key-exchange-three-min', 'key-exchange-replay', 'key-exchange-swap'],
+    order: ['words-cr-1', 'words-cr-2', 'words-cr-3', 'key-exchange-dh', 'key-exchange-passkey', 'key-exchange-phish', 'key-exchange-sig', 'key-exchange-cert', 'key-exchange-three', 'key-exchange-mitm', 'key-exchange-three-min', 'key-exchange-replay', 'key-exchange-swap'],
   },
   {
     id: 'programming',
@@ -197,6 +197,9 @@ export const SCENARIO_OF: Record<string, { tool: string; scenario: string }> = {
   'words-nw-1': { tool: 'quiz', scenario: 'words-nw-1-check' },
   'words-nw-2': { tool: 'quiz', scenario: 'words-nw-2-check' },
   'words-nw-3': { tool: 'quiz', scenario: 'words-nw-3-check' },
+  'words-cr-1': { tool: 'quiz', scenario: 'words-cr-1-check' },
+  'words-cr-2': { tool: 'quiz', scenario: 'words-cr-2-check' },
+  'words-cr-3': { tool: 'quiz', scenario: 'words-cr-3-check' },
 };
 
 /** シミュレータの URL（ツールID → ページ）。問題演習からシナリオを開くリンクに使う */
