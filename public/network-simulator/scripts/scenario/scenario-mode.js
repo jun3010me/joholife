@@ -395,7 +395,7 @@
     }
     // 本体は、部品（パレットなど）を読み込んだあとに動き出す。それを待つ
     const timer = setInterval(() => {
-        if (!window.simulator || !window.NetworkProgress) return;
+        if (!window.componentsLoaded || !window.simulator || !window.NetworkProgress) return;
         clearInterval(timer);
         start();
     }, 50);
