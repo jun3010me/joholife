@@ -1144,6 +1144,16 @@ Pythonのコードトレース問題を記述式で解答するシステムで�
 - 修了証：レッスンの「💾 修了証用に保存」で単元ごとのJSON（`simulator: 'python-scenario'`）を出し、問題演習の `/quiz/python-lesson-<番号>`（カテゴリ `python-lesson`）に提出する。この端末に自動保存された記録（`joholife:python-scenario:v1:progress`）でも判定できる。判定（`src/utils/python-scenario/submission.ts`）は完了の印を信じず、打った行で全手順を Pyodide で実行し直して `judge` を通るか確かめる。課題の一覧は `src/utils/python-scenario/tasks.ts`、提出画面は `src/components/quiz/python-lesson-submit.ts`
 - 単元を足したら、`pages/quiz/python-lesson-<番号>.astro`・`public/questions/index.yaml`・`components/quiz/unit-map.ts` の `python-lesson` の `order` にも追加する
 
+## ファイル提出型の問題演習の共通部品（2026-12-16〜）
+
+「シミュレータの保存JSONを提出 → 判定と解説 → 修了証」の画面は、ページごとにコピーせず、次の部品を使う。今はデータベース正規化課題①〜③が使っている（ネットワーク構築課題①〜⑦は、まだ前の作りのまま）。
+
+- **画面**：`src/components/quiz/file-quiz.ts` の `mountFileQuiz(要素, 課題, { simulatorName, judgeFile, judgeErrorMessage, local })`。`local` を渡すと「この端末の記録で判定」が出る
+- **外枠**：`src/components/quiz/FileQuizShell.astro`（読み込み中の表示・色の設定・修了証の保存処理）
+- **修了証**：`src/components/quiz/basic-certificate.ts`（800×600。ネットワーク構築課題と同じ絵柄）
+- **データベース正規化課題**：課題文・解説は `src/components/quiz/db-normalization-tasks.ts`、判定は `src/utils/database-simulator/normalization-judge.ts`（UI非依存・テストあり）、つなぎは `db-normalization-submit.ts`。ページ（`src/pages/quiz/database-normalization*.astro`）には課題のIDだけを書く
+- lint は `tsconfig.file-quiz.json`
+
 ## トランザクションシミュレーター（2026-12-09〜）
 
 `/transaction-simulator`。🛒 排他制御（ネットショップの同時購入）と 🏦 障害回復（銀行の振込）を操作して体験する。データベース単元の続き（正規化・SQLのあと）。
