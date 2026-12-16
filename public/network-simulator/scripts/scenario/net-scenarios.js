@@ -27,7 +27,7 @@
         id: 'pc-lan',
         title: '① PCをつないでPingを通す',
         desc: 'PC2台をケーブルで直接つなぎ、通信できるか確かめます。そのあとスイッチを使って、3台のLANに広げましょう。',
-        quiz: { href: '/quiz/network-construction', label: 'ネットワーク構築課題①', text: '同じ考え方で、{link}に挑戦しましょう。' },
+        quiz: { href: '/quiz/network-scenario-lan', label: 'ネットワークシナリオ課題①', text: '{link}に提出すると、修了証がもらえます。' },
         doneText: '3台のLANができました！',
         steps: [
             {
@@ -85,7 +85,7 @@
         title: '② つながらない原因を探す',
         desc: '3台のPCがスイッチにつながっていますが、通信できないPCがあります。Pingを使って原因を見つけ、直しましょう。',
         json: '/network-simulator/exercises/network-troubleshooting-problem.json',
-        quiz: { href: '/quiz/network-troubleshooting', label: 'ネットワーク構築課題②', text: '「💾 保存」したJSONを{link}に提出すると、修了証がもらえます。' },
+        quiz: { href: '/quiz/network-scenario-trouble', label: 'ネットワークシナリオ課題②', text: '{link}に提出すると、修了証がもらえます。' },
         doneText: '原因を見つけて直せました！',
         steps: [
             {

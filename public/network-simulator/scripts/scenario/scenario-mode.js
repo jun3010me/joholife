@@ -8,6 +8,7 @@
 (function () {
     const DRAWER_WIDTH = 300;
     const WATCH_MS = 400;
+    const PICK_KEY = 'networkScenarioPick';
     const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const isWide = () => window.innerWidth >= 760;
     const $ = (id) => document.getElementById(id);
@@ -32,8 +33,14 @@
             this.wrapSimulator();
             this.bindUI();
 
+            // シナリオで始めるのは、問題演習のリンク（?scenario=ID&from=quiz）から開いたときだけ。ふだんはフリー状態。
+            // 自分で選んだシナリオはURLに残さない（履歴やブックマークから開いたときに、シナリオで始まらないように）。
+            // ただし、選んでいる途中で再読み込みしたとき（iPadが裏で読み直したときも）は、同じシナリオに戻す
             const params = new URLSearchParams(location.search);
-            const want = window.NET_SCENARIOS.find(s => s.id === params.get('scenario'));
+            this.quizScenario = params.get('from') === 'quiz' ? params.get('scenario') : null;
+            const nav = performance.getEntriesByType('navigation')[0];
+            const id = this.quizScenario || (nav && nav.type === 'reload' ? this.lastPicked() : null);
+            const want = window.NET_SCENARIOS.find(s => s.id === id);
             if (want) this.startScenario(want.id);
             else this.startFree();
             setInterval(() => this.watch(), WATCH_MS);
@@ -126,14 +133,25 @@
             this.retry = null;
             this.seen = null;
             if (this.sim.isPingMode) this.sim.exitPingMode();
-            history.replaceState(null, '', this.url(sc));
+            this.rememberPick(sc);
         }
 
-        url(sc) {
+        // 今のシナリオを、このタブの間だけ覚える。問題演習から開いたシナリオを離れたら、URLの指定も消す
+        rememberPick(sc) {
+            try {
+                if (sc) sessionStorage.setItem(PICK_KEY, sc.id);
+                else sessionStorage.removeItem(PICK_KEY);
+            } catch (e) { /* 使えないときは覚えない */ }
+            if (sc && sc.id === this.quizScenario) return;
+            this.quizScenario = null;
             const u = new URL(location.href);
-            if (sc) u.searchParams.set('scenario', sc.id);
-            else { u.searchParams.delete('scenario'); u.searchParams.delete('from'); }
-            return u.toString();
+            u.searchParams.delete('scenario');
+            u.searchParams.delete('from');
+            if (u.href !== location.href) history.replaceState(null, '', u.href);
+        }
+
+        lastPicked() {
+            try { return sessionStorage.getItem(PICK_KEY); } catch (e) { return null; }
         }
 
         startFree() {
@@ -282,7 +300,7 @@
                 st.completed = true;
                 st.completedAt = new Date().toISOString();
                 this.say(`🎉 ${sc.doneText}`);
-                this.drawerOpen = true;
+                this.setDrawer(true);
             }
             this.record();
             this.renderAll();
@@ -375,13 +393,14 @@
                 const cls = st.steps[i] ? 'nsc-done' : (i === now ? 'nsc-now' : '');
                 return `<li class="${cls}"><span>${esc(s.text)}</span>${i === now ? `<span class="nsc-hint">${esc(s.hint)}</span>` : ''}</li>`;
             }).join('');
+            const back = this.quizScenario === sc.id && this.store() ? `<br>${this.store().backHtml(sc.id)}` : '';
             const link = `<a href="${esc(sc.quiz.href)}" target="_blank" rel="noopener">${esc(sc.quiz.label)}</a>`;
             return `<h2>📖 シナリオ <span class="nsc-count">${done}/${sc.steps.length}</span></h2>
                 <select id="nsc-select" aria-label="シナリオを選ぶ">${options}</select>
                 <p class="nsc-desc">${esc(sc.desc)}</p>
                 ${this.loading ? '<p class="nsc-desc">データを読み込んでいます…</p>' : `<ol class="nsc-steps">${steps}</ol>`}
                 ${this.retry ? `<div class="nsc-result nsc-advice">💡 ${esc(this.retry)}</div>` : ''}
-                ${st.completed ? `<div class="nsc-result nsc-ok">${esc(sc.doneText)}${esc(sc.quiz.text).replace('{link}', link)}</div>` : ''}
+                ${st.completed ? `<div class="nsc-result nsc-ok">${esc(sc.doneText)}${esc(sc.quiz.text).replace('{link}', link)}${back}</div>` : ''}
                 <div class="nsc-actions">
                     <button type="button" data-nsc="reset">🔄 最初から</button>
                     <button type="button" data-nsc="free">🛠️ 自由に使う</button>

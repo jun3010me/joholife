@@ -55,20 +55,6 @@ questionSets:
   difficulty: medium
   estimatedTime: 90
   category: 情報モラル
-- id: network1
-  title: ネットワーク基礎①
-  description: ネットワークとプロトコル、LANとWAN、処理方式について学習する問題集
-  icon: 📶
-  difficulty: medium
-  estimatedTime: 15
-  category: ネットワーク
-- id: network2
-  title: ネットワーク基礎②
-  description: IPアドレス・DNS・Web技術・メール・セキュリティについて学習する問題集
-  icon: 🌐
-  difficulty: medium
-  estimatedTime: 18
-  category: ネットワーク
 - id: sports_festival_smartphone
   title: 体育祭でのスマホ利用について
   description: 体育祭において適切なスマートフォンの利用方法を学び、肖像権、プライバシー、著作権、安全な使用方法について理解を深めます。
@@ -76,6 +62,21 @@ questionSets:
   difficulty: easy
   estimatedTime: 45
   category: 情報モラル
+# ネットワークシナリオ課題（提出ページは src/pages/quiz/network-scenario-*.astro。課題の一覧は components/quiz/network-scenario-tasks.ts）
+- id: network-scenario-lan
+  title: ネットワークシナリオ課題①PCをつないでPingを通す
+  description: シミュレータのシナリオ①で、PCの直結からスイッチを使った3台のLANまでを作る
+  icon: 🔌
+  difficulty: easy
+  estimatedTime: 15
+  category: ネットワーク
+- id: network-scenario-trouble
+  title: ネットワークシナリオ課題②つながらない原因を探す
+  description: シミュレータのシナリオ②で、Pingを使って通信できない原因を見つけて直す
+  icon: 🔍
+  difficulty: easy
+  estimatedTime: 10
+  category: ネットワーク
 - id: network-construction
   title: ネットワーク構築課題①
   description: ネットワーク構築シミュレータで作成したネットワークをJSONファイルでアップロードして、課題条件を満たしているかを判定します

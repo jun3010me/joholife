@@ -2,6 +2,7 @@
 //
 // 問題演習の一覧の「並び・どの単元に入るか」は、ここにだけ書く。記録（端末の保存）には書かない。
 // - 一度公開したID（問題演習のID・シナリオID）は変えない。消したIDは使い回さない（永久欠番）
+//   欠番：network1・network2（ネットワーク基礎①②、2026-12-16 に削除）
 // - 表示名（タイトル）は各問題のYAMLや、ここの title で自由に変えてよい
 // - 新しい問題演習を足すときは、public/questions/index.yaml と、ここの order の両方に追加する
 //   （ここに書かないと、問題演習の一覧に出ない）
@@ -72,7 +73,7 @@ export const UNIT_MAP: UnitCategory[] = [
     title: 'ネットワーク',
     icon: '🌐',
     order: [
-      'network1', 'network2',
+      'network-scenario-lan', 'network-scenario-trouble',
       'network-construction', 'network-troubleshooting', 'network-construction-3',
       'network-construction-4', 'network-construction-5',
       'subnet_mask_conversion', 'subnet_calculation', 'subnet_address_calculation',
@@ -169,6 +170,9 @@ export const SCENARIO_OF: Record<string, { tool: string; scenario: string }> = {
   'sql-scenario-search': { tool: 'database-simulator', scenario: 'sql-search' },
   'sql-scenario-edit': { tool: 'database-simulator', scenario: 'sql-edit' },
   'sql-scenario-join': { tool: 'database-simulator', scenario: 'sql-join' },
+  // ネットワーク構築シミュレータ（シナリオ①②）
+  'network-scenario-lan': { tool: 'network-simulator', scenario: 'pc-lan' },
+  'network-scenario-trouble': { tool: 'network-simulator', scenario: 'trouble' },
   // トランザクションシミュレーター（排他制御①〜③・障害回復④⑤）
   'transaction-1': { tool: 'transaction-simulator', scenario: 'no-lock' },
   'transaction-2': { tool: 'transaction-simulator', scenario: 'lock' },
@@ -185,6 +189,7 @@ export const TOOL_PATH: Record<string, string> = {
   'parity-check': '/parity-check',
   'database-simulator': '/database-simulator',
   'transaction-simulator': '/transaction-simulator',
+  'network-simulator': '/network-simulator',
 };
 
 /** シナリオから、それを提出する問題演習のID（なければ null）。「問題演習にもどる」ボタンに使う */
