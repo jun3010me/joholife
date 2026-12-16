@@ -8573,7 +8573,8 @@ class NetworkSimulator {
     }
 
     // ネットワーク構成を保存
-    saveNetwork() {
+    // 保存データ（JSONの中身）を作る。「保存」と、シナリオの記録（scenario-mode.js）で使う
+    buildSaveData() {
         // デバイスデータの作成
         const devicesData = Array.from(this.devices.values()).map(device => ({
             id: device.id,
@@ -8702,13 +8703,18 @@ class NetworkSimulator {
         const showTCPDetails = tcpCheckbox ? tcpCheckbox.checked : false;
 
         // 保存データの構造
-        const data = {
+        return {
             version: "1.0",
             timestamp: new Date().toISOString(),
             devices: devicesData,
             connections: connectionsData,
             tcpDetailsVisible: showTCPDetails
         };
+    }
+
+    // ネットワーク構成をJSONファイルとして保存
+    saveNetwork() {
+        const data = this.buildSaveData();
 
         // JSONファイルとしてダウンロード
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -9416,176 +9422,7 @@ class NetworkSimulator {
                     throw new Error('不正なファイル形式です');
                 }
 
-                // handleFileLoadと同じデータ読み込み処理を直接実行
-
-                // 現在の構成をクリア（描画は後で行う）
-                this.devices.clear();
-                this.connections = [];
-                this.selectedDevice = null;
-                this.selectedConnection = null;
-                this.connectionStart = null;
-                this.nextZIndex = 1;
-
-                // デバイスを復元
-                const deviceMap = new Map();
-                data.devices.forEach(deviceData => {
-                    const device = this.createDevice(deviceData.type, deviceData.x, deviceData.y);
-                    device.id = deviceData.id;
-                    device.name = deviceData.name;
-                    device.width = deviceData.width;
-                    device.height = deviceData.height;
-                    // 基本設定の復元
-                    device.config = { ...deviceData.config };
-
-                    // デバイスを即座にマップに追加（基本設定完了後、詳細設定の前）
-                    this.devices.set(device.id, device);
-                    deviceMap.set(device.id, device);
-
-                    // LAN設定の復元（ルーター用）
-                    if (deviceData.config.lan1) {
-                        device.config.lan1 = { ...deviceData.config.lan1 };
-                        // DHCPアロケーションマップの復元
-                        if (deviceData.config.lan1.dhcpAllocatedIPs) {
-                            device.config.lan1.dhcpAllocatedIPs = new Map(deviceData.config.lan1.dhcpAllocatedIPs);
-                        }
-                    }
-
-                    if (deviceData.config.lan2) {
-                        device.config.lan2 = { ...deviceData.config.lan2 };
-                        if (deviceData.config.lan2.dhcpAllocatedIPs) {
-                            device.config.lan2.dhcpAllocatedIPs = new Map(deviceData.config.lan2.dhcpAllocatedIPs);
-                        }
-                    }
-
-                    if (deviceData.config.lan3) {
-                        device.config.lan3 = { ...deviceData.config.lan3 };
-                        if (deviceData.config.lan3.dhcpAllocatedIPs) {
-                            device.config.lan3.dhcpAllocatedIPs = new Map(deviceData.config.lan3.dhcpAllocatedIPs);
-                        }
-                    }
-
-                    // WAN設定の復元（ルーター用）
-                    if (deviceData.wanConfig) {
-                        device.wanConfig = { ...deviceData.wanConfig };
-                        // インターネットデバイス参照は後で復元
-                        device.wanConfig.internetDevice = null;
-                    }
-
-                    // DNSテーブルの復元（DNSサーバー用）
-                    if (deviceData.dnsTable) {
-                        device.dnsTable = { ...deviceData.dnsTable };
-                    }
-
-                    // インターネットデバイスのISP設定復元
-                    if (device.type === 'internet' && deviceData.config) {
-                        ['isp1', 'isp2', 'isp3', 'isp4', 'isp5', 'isp6'].forEach(ispId => {
-                            if (deviceData.config[ispId]) {
-                                device.config[ispId] = { ...deviceData.config[ispId] };
-                                // DHCPアロケーションマップの復元
-                                if (deviceData.config[ispId].dhcpAllocatedIPs) {
-                                    device.config[ispId].dhcpAllocatedIPs = new Map(deviceData.config[ispId].dhcpAllocatedIPs);
-                                }
-                            }
-                        });
-                        console.log('🔧 インターネットデバイスのISP設定を復元:', device.name);
-                    }
-
-                    // ポートを復元
-                    device.ports.nics.forEach((port, index) => {
-                        if (deviceData.ports.nics[index]) {
-                            const portData = deviceData.ports.nics[index];
-                            port.id = portData.id;
-                            port.x = portData.x;
-                            port.y = portData.y;
-                            port.side = portData.side;
-                            // 接続情報は後で接続復元時に設定するため、ここでは初期化のみ
-                            port.connected = null;
-                        }
-                    });
-                });
-
-                // 接続を復元
-                data.connections.forEach(connectionData => {
-                    const fromDevice = deviceMap.get(connectionData.from.deviceId);
-                    const toDevice = deviceMap.get(connectionData.to.deviceId);
-
-                    if (fromDevice && toDevice) {
-                        const fromPort = fromDevice.ports.nics.find(p => p.id === connectionData.from.portId);
-                        const toPort = toDevice.ports.nics.find(p => p.id === connectionData.to.portId);
-
-                        if (fromPort && toPort) {
-                            const connection = {
-                                id: connectionData.id,
-                                from: {
-                                    deviceId: fromDevice.id,
-                                    portId: fromPort.id,
-                                    device: fromDevice,
-                                    port: fromPort
-                                },
-                                to: {
-                                    deviceId: toDevice.id,
-                                    portId: toPort.id,
-                                    device: toDevice,
-                                    port: toPort
-                                },
-                                type: connectionData.type,
-                                selected: false
-                            };
-
-                            // ポートに接続情報を設定
-                            fromPort.connected = connection;
-                            toPort.connected = connection;
-
-                            this.connections.push(connection);
-                        }
-                    }
-                });
-
-                // DHCPが有効なデバイスのIPアドレス表示を修正
-                this.refreshDHCPDevicesDisplay();
-
-                // 全デバイスのlan1.ipAddressをconfig.ipAddressと同期（既存のファイル互換性のため）
-                this.syncLAN1Addresses();
-
-                this.updateControlButtons();
-
-                // ファイル読み込み後は強制的にNICポジション更新を実行
-                this.lastNICUpdateFrame = null; // フレーム制限をリセット
-                this.updateAllDynamicNICPositions();
-
-                // ファイル読み込み後は即座に描画を実行
-                this.render();
-
-                // 少し遅延してもう一度描画を実行（確実に表示されるように）
-                setTimeout(() => {
-                    this.render();
-                    // デバッグ用: 描画後にデバイス数を確認
-                    console.log(`描画完了: ${this.devices.size}個のデバイス, ${this.connections.length}個の接続`);
-                }, 50);
-
-                // TCP詳細チェックボックスの状態を復元（後方互換性を考慮）
-                if (data.tcpDetailsVisible !== undefined) {
-                    console.log(`ファイルからTCP詳細状態を読み込み: ${data.tcpDetailsVisible}`);
-                    // 少し遅延させて確実に復元処理を実行
-                    setTimeout(() => {
-                        const tcpCheckbox = document.getElementById('tcp-visibility-checkbox');
-                        console.log(`TCPチェックボックス要素:`, tcpCheckbox);
-                        if (tcpCheckbox) {
-                            console.log(`復元前のチェック状態: ${tcpCheckbox.checked}`);
-                            tcpCheckbox.checked = data.tcpDetailsVisible;
-                            console.log(`復元後のチェック状態: ${tcpCheckbox.checked}`);
-                            // グローバル変数も更新
-                            window.showTCPPackets = data.tcpDetailsVisible;
-                            console.log(`グローバル変数 showTCPPackets: ${window.showTCPPackets}`);
-                            // changeイベントを手動で発火させて、関連する処理も実行
-                            const changeEvent = new Event('change');
-                            tcpCheckbox.dispatchEvent(changeEvent);
-                            console.log(`TCP詳細表示状態を復元: ${data.tcpDetailsVisible ? 'ON' : 'OFF'}`);
-                        } else {
-                            console.error('TCPチェックボックスが見つかりませんでした');
-                        }
-                    }, 100);
-                }
+                this.applySaveData(data);
 
                 this.updateStatus(`ファイル「${file.name}」を読み込みました`);
 
@@ -9600,6 +9437,178 @@ class NetworkSimulator {
         };
 
         reader.readAsText(file);
+    }
+
+    // 保存データ（JSONの中身）をキャンバスに展開する。ドロップしたファイルと、シナリオ（scenario-mode.js）で使う
+    applySaveData(data) {
+        // 現在の構成をクリア（描画は後で行う）
+        this.devices.clear();
+        this.connections = [];
+        this.selectedDevice = null;
+        this.selectedConnection = null;
+        this.connectionStart = null;
+        this.nextZIndex = 1;
+
+        // デバイスを復元
+        const deviceMap = new Map();
+        data.devices.forEach(deviceData => {
+            const device = this.createDevice(deviceData.type, deviceData.x, deviceData.y);
+            device.id = deviceData.id;
+            device.name = deviceData.name;
+            device.width = deviceData.width;
+            device.height = deviceData.height;
+            // 基本設定の復元
+            device.config = { ...deviceData.config };
+
+            // デバイスを即座にマップに追加（基本設定完了後、詳細設定の前）
+            this.devices.set(device.id, device);
+            deviceMap.set(device.id, device);
+
+            // LAN設定の復元（ルーター用）
+            if (deviceData.config.lan1) {
+                device.config.lan1 = { ...deviceData.config.lan1 };
+                // DHCPアロケーションマップの復元
+                if (deviceData.config.lan1.dhcpAllocatedIPs) {
+                    device.config.lan1.dhcpAllocatedIPs = new Map(deviceData.config.lan1.dhcpAllocatedIPs);
+                }
+            }
+
+            if (deviceData.config.lan2) {
+                device.config.lan2 = { ...deviceData.config.lan2 };
+                if (deviceData.config.lan2.dhcpAllocatedIPs) {
+                    device.config.lan2.dhcpAllocatedIPs = new Map(deviceData.config.lan2.dhcpAllocatedIPs);
+                }
+            }
+
+            if (deviceData.config.lan3) {
+                device.config.lan3 = { ...deviceData.config.lan3 };
+                if (deviceData.config.lan3.dhcpAllocatedIPs) {
+                    device.config.lan3.dhcpAllocatedIPs = new Map(deviceData.config.lan3.dhcpAllocatedIPs);
+                }
+            }
+
+            // WAN設定の復元（ルーター用）
+            if (deviceData.wanConfig) {
+                device.wanConfig = { ...deviceData.wanConfig };
+                // インターネットデバイス参照は後で復元
+                device.wanConfig.internetDevice = null;
+            }
+
+            // DNSテーブルの復元（DNSサーバー用）
+            if (deviceData.dnsTable) {
+                device.dnsTable = { ...deviceData.dnsTable };
+            }
+
+            // インターネットデバイスのISP設定復元
+            if (device.type === 'internet' && deviceData.config) {
+                ['isp1', 'isp2', 'isp3', 'isp4', 'isp5', 'isp6'].forEach(ispId => {
+                    if (deviceData.config[ispId]) {
+                        device.config[ispId] = { ...deviceData.config[ispId] };
+                        // DHCPアロケーションマップの復元
+                        if (deviceData.config[ispId].dhcpAllocatedIPs) {
+                            device.config[ispId].dhcpAllocatedIPs = new Map(deviceData.config[ispId].dhcpAllocatedIPs);
+                        }
+                    }
+                });
+                console.log('🔧 インターネットデバイスのISP設定を復元:', device.name);
+            }
+
+            // ポートを復元
+            device.ports.nics.forEach((port, index) => {
+                if (deviceData.ports.nics[index]) {
+                    const portData = deviceData.ports.nics[index];
+                    port.id = portData.id;
+                    port.x = portData.x;
+                    port.y = portData.y;
+                    port.side = portData.side;
+                    // 接続情報は後で接続復元時に設定するため、ここでは初期化のみ
+                    port.connected = null;
+                }
+            });
+        });
+
+        // 接続を復元
+        data.connections.forEach(connectionData => {
+            const fromDevice = deviceMap.get(connectionData.from.deviceId);
+            const toDevice = deviceMap.get(connectionData.to.deviceId);
+
+            if (fromDevice && toDevice) {
+                const fromPort = fromDevice.ports.nics.find(p => p.id === connectionData.from.portId);
+                const toPort = toDevice.ports.nics.find(p => p.id === connectionData.to.portId);
+
+                if (fromPort && toPort) {
+                    const connection = {
+                        id: connectionData.id,
+                        from: {
+                            deviceId: fromDevice.id,
+                            portId: fromPort.id,
+                            device: fromDevice,
+                            port: fromPort
+                        },
+                        to: {
+                            deviceId: toDevice.id,
+                            portId: toPort.id,
+                            device: toDevice,
+                            port: toPort
+                        },
+                        type: connectionData.type,
+                        selected: false
+                    };
+
+                    // ポートに接続情報を設定
+                    fromPort.connected = connection;
+                    toPort.connected = connection;
+
+                    this.connections.push(connection);
+                }
+            }
+        });
+
+        // DHCPが有効なデバイスのIPアドレス表示を修正
+        this.refreshDHCPDevicesDisplay();
+
+        // 全デバイスのlan1.ipAddressをconfig.ipAddressと同期（既存のファイル互換性のため）
+        this.syncLAN1Addresses();
+
+        this.updateControlButtons();
+
+        // ファイル読み込み後は強制的にNICポジション更新を実行
+        this.lastNICUpdateFrame = null; // フレーム制限をリセット
+        this.updateAllDynamicNICPositions();
+
+        // ファイル読み込み後は即座に描画を実行
+        this.render();
+
+        // 少し遅延してもう一度描画を実行（確実に表示されるように）
+        setTimeout(() => {
+            this.render();
+            // デバッグ用: 描画後にデバイス数を確認
+            console.log(`描画完了: ${this.devices.size}個のデバイス, ${this.connections.length}個の接続`);
+        }, 50);
+
+        // TCP詳細チェックボックスの状態を復元（後方互換性を考慮）
+        if (data.tcpDetailsVisible !== undefined) {
+            console.log(`ファイルからTCP詳細状態を読み込み: ${data.tcpDetailsVisible}`);
+            // 少し遅延させて確実に復元処理を実行
+            setTimeout(() => {
+                const tcpCheckbox = document.getElementById('tcp-visibility-checkbox');
+                console.log(`TCPチェックボックス要素:`, tcpCheckbox);
+                if (tcpCheckbox) {
+                    console.log(`復元前のチェック状態: ${tcpCheckbox.checked}`);
+                    tcpCheckbox.checked = data.tcpDetailsVisible;
+                    console.log(`復元後のチェック状態: ${tcpCheckbox.checked}`);
+                    // グローバル変数も更新
+                    window.showTCPPackets = data.tcpDetailsVisible;
+                    console.log(`グローバル変数 showTCPPackets: ${window.showTCPPackets}`);
+                    // changeイベントを手動で発火させて、関連する処理も実行
+                    const changeEvent = new Event('change');
+                    tcpCheckbox.dispatchEvent(changeEvent);
+                    console.log(`TCP詳細表示状態を復元: ${data.tcpDetailsVisible ? 'ON' : 'OFF'}`);
+                } else {
+                    console.error('TCPチェックボックスが見つかりませんでした');
+                }
+            }, 100);
+        }
     }
 
     // ドロップオーバーレイの表示/非表示

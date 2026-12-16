@@ -1154,6 +1154,19 @@ Pythonのコードトレース問題を記述式で解答するシステムで�
 - **データベース正規化課題**：課題文・解説は `src/components/quiz/db-normalization-tasks.ts`、判定は `src/utils/database-simulator/normalization-judge.ts`（UI非依存・テストあり）、つなぎは `db-normalization-submit.ts`。ページ（`src/pages/quiz/database-normalization*.astro`）には課題のIDだけを書く
 - lint は `tsconfig.file-quiz.json`
 
+## ネットワーク構築シミュレータのシナリオモード（2026-12-16〜、試作：①②）
+
+DB正規化と同じように、本体（`public/network-simulator/scripts/core/network-simulator.js`）の外からかぶせる。何もつけずに開くとフリー状態、`?scenario=pc-lan`・`?scenario=trouble` でシナリオ。
+
+- **シナリオのデータと判定**：`public/network-simulator/scripts/scenario/net-scenarios.js`（`NET_SCENARIOS` に足すだけ）。手順は `check(net)`（構成を見る。`net` は保存JSONと同じ形）か `ping(net, { ok, from, to })`（Pingの結果を見る）のどちらか。上から順番に進み、一度クリアした手順は戻らない（途中でつなぎ方を変えるため）
+- **画面**：`scripts/scenario/scenario-mode.js`、`styles/scenario.css`（`nsc-`）。本体に「変わった」の合図がないので、`buildSaveData()` を0.4秒おきに見比べて判定・記録する。Pingの結果は `animatePingWithPath`・`animatePingErrorByReason` を包んで受け取る
+- **本体の変更**：`saveNetwork` から `buildSaveData()`、`loadDroppedFile` から `applySaveData(data)` を切り出しただけ（動きは同じ）。「読込」ボタンのファイルも `loadDroppedFile` を通る
+- **端末の記録**：`src/utils/network-simulator/progress.ts`。シナリオは `joholife:network-simulator:v1:progress`（`state` は保存JSONと同じ形＋`scenario`）、フリー状態は `…:v1:free`（`{ savedAt, state }`、「クリア」で空になる）
+- 保存したJSONを「読込」すると、シナリオの保存ならその続きから、それ以外はフリー状態で開く
+- `public/network-simulator/` のファイルを変えたら、`src/pages/network-simulator.astro` の `ASSET_VERSION` を上げる
+- 問題演習（`/quiz/network-*`）は、まだ前の作りのまま（保存JSONの形で判定）。シナリオ②の保存JSONは課題②に提出できる
+- テスト：`src/utils/network-simulator/__tests__/`
+
 ## トランザクションシミュレーター（2026-12-09〜）
 
 `/transaction-simulator`。🛒 排他制御（ネットショップの同時購入）と 🏦 障害回復（銀行の振込）を操作して体験する。データベース単元の続き（正規化・SQLのあと）。
