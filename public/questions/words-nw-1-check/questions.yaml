@@ -1,0 +1,300 @@
+id: words-nw-1-check
+title: ネットワークの語句①確認問題
+description: スライド「ネットワークと機器」で学んだ語句を確かめる
+icon: 🔌
+difficulty: easy
+estimatedTime: 10
+category: ネットワーク
+timeOnCertificate: true
+tags:
+  - ネットワーク
+  - 機器
+  - 語句
+questions:
+  - id: q1
+    type: single-choice
+    title: ネットワークの範囲
+    description: |
+      学校の建物の中だけで、PCやプリンタをつないだネットワークを作りました。
+      このように**限られた範囲**のネットワークを何といいますか。
+    hint: Local（その場所の）で始まる言葉
+    options:
+      - id: a
+        text: LAN
+        isCorrect: true
+        explanation: 家や学校、会社の建物の中など、限られた範囲のネットワークです。
+      - id: b
+        text: WAN
+        isCorrect: false
+        explanation: WANは、離れた場所にあるLANどうしをつなぐ、広い範囲のネットワークです。
+      - id: c
+        text: SSID
+        isCorrect: false
+        explanation: SSIDは、無線LANの電波を見分けるための名前です。
+      - id: d
+        text: DNS
+        isCorrect: false
+        explanation: DNSは、名前とIPアドレスを対応づけるしくみです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      LANは Local Area Network、WANは Wide Area Network の略です。
+
+  - id: q2
+    type: single-choice
+    title: 役割を分ける
+    description: |
+      スマホのブラウザで、学校のホームページを見ています。
+      このとき、スマホとホームページを置いているコンピュータの役割の組み合わせとして、正しいものはどれですか。
+    hint: サービスを提供する側はどっち？
+    options:
+      - id: a
+        text: スマホがクライアント、ホームページを置いているほうがサーバー
+        isCorrect: true
+        explanation: サービスを利用する側がクライアント、提供する側がサーバーです。
+      - id: b
+        text: スマホがサーバー、ホームページを置いているほうがクライアント
+        isCorrect: false
+        explanation: 役割が反対です。ページを提供しているのは、ホームページを置いているほうです。
+      - id: c
+        text: どちらもクライアント
+        isCorrect: false
+        explanation: ページを提供する側がいないと、見ることができません。
+      - id: d
+        text: どちらもルーター
+        isCorrect: false
+        explanation: ルーターは、ネットワークどうしをつなぐ装置です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      サーバーは「提供する側」、クライアントは「利用する側」です。
+
+  - id: q3
+    type: single-choice
+    title: 共通の約束ごと
+    description: |
+      メーカーも種類もちがうスマホとパソコンが、問題なくデータをやりとりできるのは、通信の**共通の約束ごと**に従っているからです。
+      この約束ごとを何といいますか。
+    hint: 人と人が話すときの「言語」にあたるもの
+    options:
+      - id: a
+        text: プロトコル
+        isCorrect: true
+        explanation: データの形や、やりとりの順番を決めた約束ごとです。IPやTCP、HTTPなどがあります。
+      - id: b
+        text: パケット
+        isCorrect: false
+        explanation: パケットは、小さく分けて宛先などをつけたデータのことです。
+      - id: c
+        text: クライアント
+        isCorrect: false
+        explanation: クライアントは、サービスを利用する側のコンピュータです。
+      - id: d
+        text: サブネットマスク
+        isCorrect: false
+        explanation: サブネットマスクは、IPアドレスのネットワーク部とホスト部の区切りを表す数です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      同じプロトコルを使えば、機種がちがっても通信できます。
+
+  - id: q4
+    type: single-choice
+    title: パケットのよさ
+    description: |
+      データを**パケットに分けて**送ることのよさとして、正しいものはどれですか。
+    hint: 1本の道を、たくさんの人で使うには？
+    options:
+      - id: a
+        text: 1人が回線を独り占めせず、たくさんの人が同時に使える
+        isCorrect: true
+        explanation: 小さく分かれているので、いろいろな人のパケットを順番に混ぜて流せます。
+      - id: b
+        text: データの量が、分ける前より必ず小さくなる
+        isCorrect: false
+        explanation: 宛先などの情報がつくので、全体の量はむしろ少し増えます。データを小さくするのは圧縮です。
+      - id: c
+        text: 分けて送るので、宛先の情報がいらなくなる
+        isCorrect: false
+        explanation: パケットには、1つずつ宛先の情報がついています。
+      - id: d
+        text: 必ず、送った順番のとおりに届く
+        isCorrect: false
+        explanation: 通る道がちがうこともあり、順番が入れかわることがあります。番号を見て元にもどします。
+    difficulty: medium
+    points: 10
+    explanation: |
+      届かなかったパケットだけを送り直せることも、よさの1つです。
+
+  - id: q5
+    type: single-choice
+    title: 同じLANの中をつなぐ
+    description: |
+      教室のPC 10台を、LANケーブルで**同じネットワーク**につなぎたいと思います。
+      まん中に置く装置として、ふさわしいものはどれですか。
+    hint: 宛先の機器がつながっている端子にだけ送る装置
+    options:
+      - id: a
+        text: スイッチ
+        isCorrect: true
+        explanation: 同じLANの中の機器をつなぐ装置です。端子がたくさんあり、まとめてつなげます。
+      - id: b
+        text: Webサーバー
+        isCorrect: false
+        explanation: Webサーバーは、Webページを提供するコンピュータです。
+      - id: c
+        text: Ping
+        isCorrect: false
+        explanation: Pingは、通信が届くかどうかを確かめるコマンドです。
+      - id: d
+        text: IPアドレス
+        isCorrect: false
+        explanation: IPアドレスは、機器を見分けるための番号です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      スイッチは「同じネットワークの中」をつなぎます。
+
+  - id: q6
+    type: single-choice
+    title: ちがうネットワークをつなぐ
+    description: |
+      1年生用のネットワーク（192.168.1.0）と、2年生用のネットワーク（192.168.2.0）の間で通信できるようにします。
+      2つのネットワークの**間に置く**装置はどれですか。
+    hint: パケットの宛先を見て、次に送る先を決める装置
+    options:
+      - id: a
+        text: ルーター
+        isCorrect: true
+        explanation: ちがうネットワークどうしをつなぎ、パケットを次の相手へ送り出します。
+      - id: b
+        text: スイッチ
+        isCorrect: false
+        explanation: スイッチは、同じネットワークの中の機器をつなぐ装置です。スイッチでつなぐだけでは、ちがうネットワークとは通信できません。
+      - id: c
+        text: アクセスポイント
+        isCorrect: false
+        explanation: アクセスポイントは、無線LANの電波を出して、機器をLANにつなぐ装置です。
+      - id: d
+        text: プリンタ
+        isCorrect: false
+        explanation: プリンタは、印刷をする機器です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      スイッチは「ネットワークの中」、ルーターは「ネットワークの間」です。
+
+  - id: q7
+    type: single-choice
+    title: 無線LANの名前
+    description: |
+      スマホでWi-Fiの設定を開くと、「school-1F」「school-2F」のように、電波の名前がいくつも並んでいました。
+      この**電波を見分ける名前**を何といいますか。
+    hint: アルファベット4文字の言葉
+    options:
+      - id: a
+        text: SSID
+        isCorrect: true
+        explanation: アクセスポイントが出す電波を見分けるための名前です。
+      - id: b
+        text: URL
+        isCorrect: false
+        explanation: URLは、Webページなどの場所を表す文字列です。
+      - id: c
+        text: IPアドレス
+        isCorrect: false
+        explanation: IPアドレスは、機器を見分けるための番号です。
+      - id: d
+        text: プロトコル
+        isCorrect: false
+        explanation: プロトコルは、通信の共通の約束ごとです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      つなぐときは、SSIDを選んで、暗号化のためのパスワードを入れます。
+
+  - id: q8
+    type: single-choice
+    title: IPアドレスの書き方
+    description: |
+      PCに設定する**IPアドレス**（IPv4）として、**書き方がまちがっている**ものはどれですか。
+    hint: 8ビットで表せる、いちばん大きい数は？
+    options:
+      - id: a
+        text: 192.168.1.300
+        isCorrect: true
+        explanation: 1つ1つの数は8ビットなので、0から255までです。300は使えません。
+      - id: b
+        text: 192.168.1.30
+        isCorrect: false
+        explanation: それぞれの数が0から255の範囲なので、書き方は正しいです。
+      - id: c
+        text: 10.0.0.1
+        isCorrect: false
+        explanation: それぞれの数が0から255の範囲なので、書き方は正しいです。
+      - id: d
+        text: 172.16.5.200
+        isCorrect: false
+        explanation: それぞれの数が0から255の範囲なので、書き方は正しいです。
+    difficulty: medium
+    points: 10
+    explanation: |
+      IPv4のアドレスは、8ビットの数を4つ並べた、全部で32ビットの番号です。
+
+  - id: q9
+    type: single-choice
+    title: 同じネットワークはどれ
+    description: |
+      PC-1のIPアドレスは **192.168.10.5**、サブネットマスクは **255.255.255.0** です。
+      PC-1と**ルーターなしで直接通信できる**（ネットワーク部が同じ）PCはどれですか。サブネットマスクは、どのPCも同じとします。
+    hint: 255の部分が、ネットワーク部
+    options:
+      - id: a
+        text: 192.168.10.77
+        isCorrect: true
+        explanation: ネットワーク部の 192.168.10 が同じなので、同じネットワークです。
+      - id: b
+        text: 192.168.11.5
+        isCorrect: false
+        explanation: ネットワーク部が 192.168.11 なので、ちがうネットワークです。最後の数が同じでも関係ありません。
+      - id: c
+        text: 192.169.10.5
+        isCorrect: false
+        explanation: 2つ目の数がちがうので、ちがうネットワークです。
+      - id: d
+        text: 10.168.10.5
+        isCorrect: false
+        explanation: 最初の数がちがうので、ちがうネットワークです。
+    difficulty: medium
+    points: 10
+    explanation: |
+      サブネットマスクが 255.255.255.0 のときは、前の3つの数がネットワーク部です。
+
+  - id: q10
+    type: single-choice
+    title: つながらないとき
+    description: |
+      2台のPCをLANケーブルでつなぎ、IPアドレスを設定しました。
+      **通信が届くかどうかを確かめる**ために使うコマンドはどれですか。
+    hint: 相手に「聞こえますか」と送って、返事を待つ
+    options:
+      - id: a
+        text: Ping
+        isCorrect: true
+        explanation: 相手に短いデータを送り、返事が来るかどうかで、通信が届くかを確かめます。
+      - id: b
+        text: SSID
+        isCorrect: false
+        explanation: SSIDは、無線LANの電波を見分ける名前です。
+      - id: c
+        text: WAN
+        isCorrect: false
+        explanation: WANは、広い範囲のネットワークです。
+      - id: d
+        text: パケット
+        isCorrect: false
+        explanation: パケットは、小さく分けて宛先などをつけたデータのことです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      近い機器から順番に試すと、どこで通信が止まっているかをしぼれます。

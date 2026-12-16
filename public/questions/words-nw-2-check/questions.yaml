@@ -1,0 +1,301 @@
+id: words-nw-2-check
+title: ネットワークの語句②確認問題
+description: スライド「インターネットにつながるしくみ」で学んだ語句を確かめる
+icon: ☁️
+difficulty: medium
+estimatedTime: 12
+category: ネットワーク
+timeOnCertificate: true
+tags:
+  - ネットワーク
+  - インターネット
+  - 語句
+questions:
+  - id: q1
+    type: single-choice
+    title: 家をインターネットにつなぐ会社
+    description: |
+      引っ越した家でインターネットを使うために、接続サービスをする会社と契約しました。
+      このような会社を何といいますか。
+    hint: プロバイダともよばれる
+    options:
+      - id: a
+        text: ISP
+        isCorrect: true
+        explanation: Internet Service Provider の略で、家や会社をインターネットにつなぐ会社です。
+      - id: b
+        text: ONU
+        isCorrect: false
+        explanation: ONUは、光の信号と電気の信号を変換する装置です。
+      - id: c
+        text: URL
+        isCorrect: false
+        explanation: URLは、Webページなどの場所を表す文字列です。
+      - id: d
+        text: NAT
+        isCorrect: false
+        explanation: NATは、IPアドレスを書き換えるしくみです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      契約すると、インターネットで使うIPアドレスを割り当ててもらえます。
+
+  - id: q2
+    type: single-choice
+    title: アドレスの種類
+    description: |
+      自分の家のスマホのIPアドレスを調べたら **192.168.1.15** でした。友だちの家のスマホも、同じ 192.168.1.15 でした。
+      このことについて、正しい説明はどれですか。
+    hint: 内線電話の番号と同じ考え方
+    options:
+      - id: a
+        text: プライベートIPアドレスなので、別のLANで同じものを使っていても問題ない
+        isCorrect: true
+        explanation: 192.168 で始まるのは、LANの中だけで使うプライベートIPアドレスです。
+      - id: b
+        text: 同じアドレスは世界に1つしか使えないので、どちらかの設定がまちがっている
+        isCorrect: false
+        explanation: 世界で重複しないのは、グローバルIPアドレスのほうです。
+      - id: c
+        text: グローバルIPアドレスなので、2台は同じネットワークにいる
+        isCorrect: false
+        explanation: 192.168 で始まるのは、プライベートIPアドレスです。別の家なので、ネットワークも別です。
+      - id: d
+        text: 同じ機種のスマホには、同じIPアドレスがつく
+        isCorrect: false
+        explanation: IPアドレスは、機種ではなく、つないだネットワークで決まります。
+    difficulty: medium
+    points: 10
+    explanation: |
+      グローバルIPアドレスは世界で重複しないもの、プライベートIPアドレスはLANの中だけで使うものです。
+
+  - id: q3
+    type: single-choice
+    title: 自動で設定する
+    description: |
+      スマホを家のWi-Fiにつなぐと、自分で入力しなくても、IPアドレスが設定されていました。
+      これは、何のしくみのおかげですか。
+    hint: ロッカーの番号札を渡してもらうイメージ
+    options:
+      - id: a
+        text: DHCP
+        isCorrect: true
+        explanation: IPアドレスやサブネットマスク、デフォルトゲートウェイなどを自動で配るしくみです。
+      - id: b
+        text: DNS
+        isCorrect: false
+        explanation: DNSは、名前とIPアドレスを対応づけるしくみです。
+      - id: c
+        text: HTTP
+        isCorrect: false
+        explanation: HTTPは、Webページを要求して受け取るためのプロトコルです。
+      - id: d
+        text: Ping
+        isCorrect: false
+        explanation: Pingは、通信が届くかを確かめるコマンドです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      家庭では、ふつうルーターがDHCPサーバーの役目をします。
+
+  - id: q4
+    type: single-choice
+    title: 外に出られないPC
+    description: |
+      あるPCは、**同じLANの中**のプリンタやほかのPCとは通信できますが、**ほかのネットワーク**とはまったく通信できません。ほかのPCは、どちらとも通信できています。
+      まず見直すとよい、このPCの設定はどれですか。
+    hint: 外へ出るときに通る「校門」
+    options:
+      - id: a
+        text: デフォルトゲートウェイ
+        isCorrect: true
+        explanation: ほかのネットワークへの出入り口になる機器のアドレスです。まちがっていると、LANの外に出られません。
+      - id: b
+        text: SSID
+        isCorrect: false
+        explanation: 同じLANの中では通信できているので、LANへの接続はできています。
+      - id: c
+        text: ドメイン名
+        isCorrect: false
+        explanation: ドメイン名は、IPアドレスの代わりに使う名前です。PCの出入り口の設定ではありません。
+      - id: d
+        text: URL
+        isCorrect: false
+        explanation: URLは、Webページなどの場所を表す文字列です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      同じネットワークの相手には直接、ちがうネットワークの相手にはデフォルトゲートウェイを通して送ります。
+
+  - id: q5
+    type: single-choice
+    title: 道すじを決める
+    description: |
+      ルーターが、パケットの宛先を見て、**次にどこへ渡すかを決める**ことを何といいますか。
+    hint: ルーターの名前の元になった言葉
+    options:
+      - id: a
+        text: ルーティング
+        isCorrect: true
+        explanation: 経路制御ともいいます。ルーターからルーターへ、次々に渡されて宛先に届きます。
+      - id: b
+        text: 名前解決
+        isCorrect: false
+        explanation: 名前解決は、ドメイン名からIPアドレスを調べることです。
+      - id: c
+        text: 暗号化
+        isCorrect: false
+        explanation: 暗号化は、ほかの人に内容がわからない形にすることです。
+      - id: d
+        text: アドレス変換
+        isCorrect: false
+        explanation: アドレス変換（NAT）は、IPアドレスを書き換えることです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      ルーターは、ルーティングテーブルという一覧表を見て、渡す相手を決めています。
+
+  - id: q6
+    type: single-choice
+    title: アドレスを書き換える
+    description: |
+      家のLANにあるPC（192.168.1.10）から、インターネット上のWebサーバーにアクセスします。
+      ルーターが、送信元のアドレスを**プライベートIPアドレスからグローバルIPアドレスに書き換える**しくみを何といいますか。
+    hint: 内線から外へかけると、代表番号が表示される
+    options:
+      - id: a
+        text: NAT
+        isCorrect: true
+        explanation: Network Address Translation の略で、アドレス変換ともいいます。
+      - id: b
+        text: DHCP
+        isCorrect: false
+        explanation: DHCPは、IPアドレスなどの設定を自動で配るしくみです。
+      - id: c
+        text: ISP
+        isCorrect: false
+        explanation: ISPは、インターネットへの接続サービスをする会社です。
+      - id: d
+        text: DNS
+        isCorrect: false
+        explanation: DNSは、名前とIPアドレスを対応づけるしくみです。
+    difficulty: medium
+    points: 10
+    explanation: |
+      プライベートIPアドレスのままでは、インターネットで通信できないため、ルーターが書き換えます。
+
+  - id: q7
+    type: single-choice
+    title: 名前からアドレスへ
+    description: |
+      ブラウザに www.example.jp と入力しました。Webサーバーと通信するには、そのIPアドレスが必要です。
+      **名前からIPアドレスを調べる**ときに問い合わせる相手はどれですか。
+    hint: スマホの「連絡先」の役目をする
+    options:
+      - id: a
+        text: DNSサーバー
+        isCorrect: true
+        explanation: ドメイン名とIPアドレスの対応を答えてくれます。これを名前解決といいます。
+      - id: b
+        text: DHCPサーバー
+        isCorrect: false
+        explanation: DHCPサーバーは、IPアドレスなどの設定を自動で配ります。
+      - id: c
+        text: ONU
+        isCorrect: false
+        explanation: ONUは、光の信号と電気の信号を変換する装置です。
+      - id: d
+        text: アクセスポイント
+        isCorrect: false
+        explanation: アクセスポイントは、無線LANの電波を出す装置です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      通信に使われるのはIPアドレスなので、先にDNSサーバーへ問い合わせます。
+
+  - id: q8
+    type: single-choice
+    title: 名前だけつながらない
+    description: |
+      Webサーバーの**IPアドレスを直接入力するとページが見られる**のに、**ドメイン名を入力すると見られません**。
+      原因として、いちばん考えられるものはどれですか。
+    hint: IPアドレスを入力したときには使わなかったしくみは？
+    options:
+      - id: a
+        text: DNSサーバーに問い合わせできていない
+        isCorrect: true
+        explanation: IPアドレスでは届くので、通信の道すじは正常です。名前解決だけができていないと考えられます。
+      - id: b
+        text: Webサーバーの電源が切れている
+        isCorrect: false
+        explanation: 電源が切れていたら、IPアドレスを入力しても見られません。
+      - id: c
+        text: LANケーブルが抜けている
+        isCorrect: false
+        explanation: ケーブルが抜けていたら、IPアドレスを入力しても見られません。
+      - id: d
+        text: デフォルトゲートウェイの設定がまちがっている
+        isCorrect: false
+        explanation: 外のネットワークに出られなければ、IPアドレスを入力しても見られません。
+    difficulty: hard
+    points: 10
+    explanation: |
+      「何ができて、何ができないか」を比べると、原因をしぼれます。
+
+  - id: q9
+    type: single-choice
+    title: URLの読み方
+    description: |
+      次のURLの中で、**どのサーバーか**を表している部分はどれですか。
+      `https://www.example.jp/news/index.html`
+    hint: ホスト名とよばれる部分
+    options:
+      - id: a
+        text: www.example.jp
+        isCorrect: true
+        explanation: ホスト名です。この名前からIPアドレスを調べて、サーバーにアクセスします。
+      - id: b
+        text: https
+        isCorrect: false
+        explanation: スキーム名です。使うプロトコルを表します。
+      - id: c
+        text: /news/
+        isCorrect: false
+        explanation: パス名の一部です。サーバーの中のフォルダを表します。
+      - id: d
+        text: index.html
+        isCorrect: false
+        explanation: パス名の一部です。サーバーの中のファイルを表します。
+    difficulty: medium
+    points: 10
+    explanation: |
+      URLは「使うプロトコル」「どのサーバーか」「どのファイルか」の順に並んでいます。
+
+  - id: q10
+    type: single-choice
+    title: HTTPSの意味
+    description: |
+      あるショッピングサイトのURLは、**https** で始まっています。
+      このことから**確かにいえる**ことはどれですか。
+    hint: にせのサイトは https を使えない？
+    options:
+      - id: a
+        text: サイトとの通信が暗号化されている
+        isCorrect: true
+        explanation: HTTPSは、HTTPの通信を暗号化して安全にしたものです。
+      - id: b
+        text: サイトの運営者は、必ず信用できる
+        isCorrect: false
+        explanation: にせのサイトもHTTPSを使えます。運営者が信用できるかどうかは、別に確かめる必要があります。
+      - id: c
+        text: サイトの情報は、すべて正しい
+        isCorrect: false
+        explanation: HTTPSが守るのは通信の途中です。書かれている内容の正しさは保証しません。
+      - id: d
+        text: サイトの商品は、必ず届く
+        isCorrect: false
+        explanation: HTTPSと、商品が届くかどうかは関係ありません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      HTTPSは「途中で盗み見られない、書き換えられたら気づける」しくみです。相手が信用できるかは、ドメイン名なども見て判断しましょう。

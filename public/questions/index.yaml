@@ -633,6 +633,27 @@ questionSets:
   difficulty: medium
   estimatedTime: 20
   category: プログラミング
+- id: words-nw-1
+  title: ネットワークの語句①ネットワークと機器
+  description: スライドで、LAN・スイッチ・ルーター・IPアドレス・サブネットマスクなどの語句を学んでから、確認問題に挑戦する
+  icon: 🔌
+  difficulty: easy
+  estimatedTime: 15
+  category: ネットワーク
+- id: words-nw-2
+  title: ネットワークの語句②インターネットにつながるしくみ
+  description: スライドで、DHCP・デフォルトゲートウェイ・NAT・DNS・HTTPなどの語句を学んでから、確認問題に挑戦する
+  icon: ☁️
+  difficulty: medium
+  estimatedTime: 20
+  category: ネットワーク
+- id: words-nw-3
+  title: ネットワークの語句③プロトコルの階層とアドレスの計算
+  description: スライドで、TCP/IPの4階層・TCPとUDP・CIDR・サブネット分割・伝送時間などの語句を学んでから、確認問題に挑戦する
+  icon: 📶
+  difficulty: hard
+  estimatedTime: 25
+  category: ネットワーク
 # 語句スライドの確認問題（一覧には出さず、スライドのまとめから進む）
 - id: words-db-1-check
   title: データベースの語句①確認問題
@@ -690,6 +711,27 @@ questionSets:
   difficulty: medium
   estimatedTime: 10
   category: プログラミング
+- id: words-nw-1-check
+  title: ネットワークの語句①確認問題
+  description: スライド「ネットワークと機器」で学んだ語句を確かめる
+  icon: 🔌
+  difficulty: easy
+  estimatedTime: 10
+  category: ネットワーク
+- id: words-nw-2-check
+  title: ネットワークの語句②確認問題
+  description: スライド「インターネットにつながるしくみ」で学んだ語句を確かめる
+  icon: ☁️
+  difficulty: medium
+  estimatedTime: 12
+  category: ネットワーク
+- id: words-nw-3-check
+  title: ネットワークの語句③確認問題
+  description: スライド「プロトコルの階層とアドレスの計算」で学んだ語句を確かめる
+  icon: 📶
+  difficulty: hard
+  estimatedTime: 20
+  category: ネットワーク
 - id: python-lesson-1
   title: Pythonレッスン①print（表示する）
   description: Pythonシナリオレッスン「print（表示する）」の全3手順をクリアして、記録を提出する
