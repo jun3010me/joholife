@@ -269,6 +269,21 @@
     }
 }
 
+/* タブレット縦など：1段に並べるとボタンがつぶれるので、ボタンとつまみを2段に分ける */
+@media (min-width: 481px) and (max-width: 1000px) {
+    .control-panel {
+        height: auto;
+        min-height: 60px;
+    }
+    
+    .control-button {
+        flex: 1 1 auto;
+        min-width: 76px;
+        margin: 0;
+        white-space: nowrap;
+    }
+}
+
 @media (max-width: 480px) {
     .control-panel {
         display: grid;

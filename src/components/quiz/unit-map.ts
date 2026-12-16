@@ -3,7 +3,7 @@
 // 問題演習の一覧の「並び・どの単元に入るか」は、ここにだけ書く。記録（端末の保存）には書かない。
 // - 一度公開したID（問題演習のID・シナリオID）は変えない。消したIDは使い回さない（永久欠番）
 //   欠番：network1・network2（ネットワーク基礎①②、2026-12-16 に削除）
-//   一覧から外したもの（ページは残っている）：network-construction・network-troubleshooting（ネットワーク構築課題①②、2026-12-16。シナリオ課題①②に置きかえ）
+//   一覧から外したもの（ページは残っている）：network-construction・network-troubleshooting・network-construction-3〜7（ネットワーク構築課題①〜⑦、2026-12-16。ネットワークシナリオ課題①〜⑦に置きかえ）
 // - 表示名（タイトル）は各問題のYAMLや、ここの title で自由に変えてよい
 // - 新しい問題演習を足すときは、public/questions/index.yaml と、ここの order の両方に追加する
 //   （ここに書かないと、問題演習の一覧に出ない）
@@ -78,8 +78,6 @@ export const UNIT_MAP: UnitCategory[] = [
       'network-scenario-web-server', 'network-scenario-dns', 'network-scenario-http-tcp',
       'subnet_mask_conversion', 'subnet_calculation', 'subnet_address_calculation',
       'network-scenario-subnet',
-      'network-construction-3', 'network-construction-4', 'network-construction-5',
-      'network-construction-6', 'network-construction-7',
     ],
   },
   {

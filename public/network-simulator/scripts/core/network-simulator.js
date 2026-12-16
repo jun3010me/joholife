@@ -3593,6 +3593,15 @@ class NetworkSimulator {
             };
         }
         
+        // 同じネットワークのアドレスなのに、間にルーターがある場合。
+        // 送信元は相手が同じLANにいると考えて直接送ろうとするので、ルーターには渡らず届かない
+        if (path.slice(1, -1).some(device => device.type === 'router') && this.isInSameSubnet(sourceIP, targetIP, sourceSubnet)) {
+            return {
+                isReachable: false,
+                reason: 'アドレスは同じネットワークですが、ルーターをはさんだ別の場所につながっています'
+            };
+        }
+
         // ゲートウェイ設定チェック
         if (!this.isValidIP(sourceGateway)) {
             return { 
@@ -4084,20 +4093,33 @@ class NetworkSimulator {
             };
         }
         
-        // 経路上のルーターがゲートウェイアドレスを持っているかチェック
-        const routers = path.filter(device => device.type === 'router');
-        const gatewayFound = routers.some(router => {
-            return router.config.ipAddress === gateway;
+        // 経路上のルーターの、送信元側の端子がゲートウェイアドレスを持っているかチェック
+        // （LAN1〜LAN3はそれぞれ別のネットワークなので、つながっている端子のアドレスと比べる）
+        const gatewayFound = path.some((device, i) => {
+            return i > 0 && device.type === 'router' && this.getRouterAddressFacing(device, path[i - 1]) === gateway;
         });
         
         if (!gatewayFound) {
             return {
                 isReachable: false,
-                reason: `デフォルトゲートウェイ ${gateway} に対応するルーターが見つかりません`
+                reason: `つながっている先に、デフォルトゲートウェイ ${gateway} のルーターが見つかりません`
             };
         }
         
         return { isReachable: true, reason: 'ゲートウェイへの到達可能' };
+    }
+
+    // ルーターの、隣の機器がつながっている端子のIPアドレス
+    getRouterAddressFacing(router, neighbor) {
+        for (const conn of this.connections) {
+            if (!conn.from || !conn.to) continue;
+            const end = conn.from.device === router && conn.to.device === neighbor ? conn.from
+                : conn.to.device === router && conn.from.device === neighbor ? conn.to : null;
+            if (!end) continue;
+            const lan = router.config[end.port?.id || end.portId];
+            return lan && lan.ipAddress ? lan.ipAddress : router.config.ipAddress;
+        }
+        return router.config.ipAddress;
     }
 
     // Pingエラーの詳細表示
@@ -6767,6 +6789,29 @@ class NetworkSimulator {
         console.log('executePing completed');
     }
 
+    // HTTP通信が届かない理由（届くなら null）。Pingと同じ調べ方をする
+    findHTTPProblem(sourceDevice, targetDevice) {
+        if (this.hasRouterMultiNICToSameSwitch()) {
+            return 'ルーターの複数の端子が、同じスイッチにつながっています';
+        }
+        const reachability = this.checkNetworkReachability(sourceDevice, targetDevice);
+        if (!reachability.isReachable) return reachability.reason;
+        if (this.findPath(sourceDevice, targetDevice).length === 0) return 'デバイス間に物理接続経路がありません';
+        return null;
+    }
+
+    // HTTP通信が届かないときの表示（届くところまでパケットを動かして、理由を出す）
+    async showHTTPError(reason, sourceDevice, targetDevice) {
+        const path = this.findPath(sourceDevice, targetDevice);
+        const hops = Math.min(this.calculateReachableHopsForFailure(reason, sourceDevice, targetDevice, path), path.length);
+        for (let i = 0; i < hops - 1; i++) {
+            await this.animatePacket(path[i], path[i + 1], '🔴 HTTP Request', '#f44336');
+            await this.sleep(200);
+        }
+        await this.blinkDevicesRed([hops > 1 ? path[hops - 1] : sourceDevice]);
+        this.updateStatus(`❌ HTTP失敗 | 送信元: ${sourceDevice.name} (${sourceDevice.config.ipAddress}) | 送信先: ${targetDevice.name} (${targetDevice.config.ipAddress}) | 理由: ${reason}`);
+    }
+
     // 宛先指定によるHTTP通信実行
     async executeHTTPToTarget(sourceDevice, targetDevice) {
         console.log('🌐 executeHTTPToTarget が呼び出されました:', sourceDevice?.name, '→', targetDevice?.name);
@@ -6801,6 +6846,15 @@ class NetworkSimulator {
             return;
         }
         
+        // 届かない相手には送れない（Pingと同じ）
+        const problem = this.findHTTPProblem(sourceDevice, targetDevice);
+        if (problem) {
+            this.httpSourceDevice = null;
+            this.httpTargetDevice = null;
+            await this.showHTTPError(problem, sourceDevice, targetDevice);
+            return;
+        }
+
         // 一時的に従来のフィールドを設定
         this.httpSourceDevice = sourceDevice;
         this.httpTargetDevice = targetDevice;
@@ -8065,7 +8119,7 @@ class NetworkSimulator {
         
         // クライアントにIPアドレスを設定
         client.config.ipAddress = assignedIP.ip;
-        client.config.subnetMask = '255.255.255.0'; // 固定サブネットマスク
+        client.config.subnetMask = lanConfig.subnetMask || '255.255.255.0'; // そのLANのサブネットマスク
         client.config.defaultGateway = lanConfig.ipAddress; // そのLANのゲートウェイ
         
         // lan1.ipAddress も同期して更新
