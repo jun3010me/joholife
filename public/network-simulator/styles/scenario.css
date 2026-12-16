@@ -1,0 +1,51 @@
+/* ネットワーク構築シミュレータ：シナリオモード（DB正規化・鍵交換の引き出しと同じ形） */
+.nsc-drawer { position: absolute; inset: 0 auto 0 0; z-index: 45; display: flex; align-items: flex-start; pointer-events: none; }
+.nsc-side { pointer-events: auto; width: 290px; height: 100%; display: flex; flex-direction: column; background: #fff; border-right: 1px solid #e2e8f0; box-shadow: 2px 0 10px rgba(0, 0, 0, .08); color: #1e293b; }
+.nsc-closed .nsc-side { display: none; }
+.nsc-panel { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.nsc-panel h2 { margin: 0; font-size: 15px; display: flex; align-items: center; justify-content: space-between; }
+.nsc-count { font-size: 12px; color: #4338ca; background: #eef2ff; border-radius: 999px; padding: 2px 8px; }
+.nsc-panel select { width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px 8px; background: #fff; font-size: 13px; }
+.nsc-desc { margin: 0; font-size: 12px; line-height: 1.6; color: #64748b; }
+.nsc-foot { border-top: 1px solid #e2e8f0; padding: 8px 14px; }
+
+.nsc-tab { pointer-events: auto; margin-top: 12px; border: 1px solid #e2e8f0; border-left: 0; background: #fff; color: #4338ca; border-radius: 0 8px 8px 0; padding: 8px 10px; font-size: 13px; font-weight: 700; line-height: 1.4; text-align: left; cursor: pointer; box-shadow: 2px 2px 6px rgba(0, 0, 0, .08); touch-action: manipulation; white-space: nowrap; }
+.nsc-closed .nsc-tab { margin-left: 8px; border-left: 1px solid #e2e8f0; border-radius: 8px; }
+.nsc-tab-step { display: block; color: #1e293b; font-size: 12px; white-space: normal; max-width: 230px; }
+
+.nsc-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; counter-reset: nsc; }
+.nsc-steps li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; font-size: 12.5px; line-height: 1.5; color: #64748b; counter-increment: nsc; }
+.nsc-steps li::before { content: counter(nsc); width: 22px; height: 22px; border-radius: 50%; border: 2px solid #cbd5e1; display: grid; place-items: center; font-size: 11px; font-weight: 700; }
+.nsc-steps li.nsc-done { color: #1e293b; }
+.nsc-steps li.nsc-done::before { content: "✓"; background: #10b981; border-color: #10b981; color: #fff; }
+.nsc-steps li.nsc-now { color: #1e293b; font-weight: 700; }
+.nsc-steps li.nsc-now::before { border-color: #4f46e5; color: #4f46e5; }
+.nsc-hint { grid-column: 2; font-weight: 400; font-size: 12px; color: #475569; background: #f1f5f9; border-radius: 6px; padding: 7px 9px; }
+
+.nsc-result { font-size: 12.5px; line-height: 1.6; border-radius: 8px; padding: 8px 10px; }
+.nsc-ok { background: #ecfdf5; border: 1px solid #10b981; color: #065f46; }
+.nsc-ok a { color: #047857; font-weight: 700; }
+.nsc-advice { background: #fffbeb; border: 1px solid #f59e0b; color: #78350f; }
+
+.nsc-actions { display: flex; gap: 8px; }
+.nsc-actions button, .nsc-foot button { flex: 1; width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #334155; font-size: 12px; padding: 8px 6px; cursor: pointer; }
+.nsc-card { display: block; width: 100%; text-align: left; border: 1px solid #c7d2fe; border-radius: 8px; background: #fff; padding: 10px 12px; cursor: pointer; color: #1e293b; }
+.nsc-card:hover { background: #eef2ff; }
+.nsc-card b { font-size: 13.5px; color: #4338ca; }
+.nsc-card em { font-style: normal; font-size: 11px; margin-left: 6px; color: #047857; }
+.nsc-card span { display: block; margin-top: 4px; font-size: 12px; line-height: 1.6; color: #64748b; }
+
+.nsc-toast { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); z-index: 50; background: #065f46; color: #fff; font-size: 14px; font-weight: 700; border-radius: 999px; padding: 8px 18px; box-shadow: 0 4px 14px rgba(0, 0, 0, .2); opacity: 0; transition: opacity .2s; pointer-events: none; white-space: nowrap; }
+.nsc-toast.nsc-show { opacity: 1; }
+
+/* 引き出しを開いている間は、長い状態表示（Pingの失敗理由など）が下に隠れないようにする */
+@media (min-width: 760px) {
+    .nsc-open .status-panel { max-width: calc(100% - 410px); }
+}
+
+/* スマホ：引き出しは重ねる。閉じたタブは、上の状態表示とぶつからないように下へ置く */
+@media (max-width: 759px) {
+    .nsc-side { width: calc(100vw - 96px); }
+    .nsc-closed.nsc-drawer { align-items: flex-end; }
+    .nsc-closed .nsc-tab { margin: 0 0 10px 8px; }
+}

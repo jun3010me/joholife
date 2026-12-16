@@ -1,11 +1,12 @@
 ---
 // network-simulator.astro
 import Layout from '../layouts/Layout.astro';
+import '../styles/kiroku-transfer.css';
 
 // public/network-simulator配下のJS/CSSはビルドパイプラインを通らず
 // キャッシュ無効化の仕組みが無いため、ブラウザやCDNに古い版がキャッシュされて
 // 修正が反映されないことがある。ファイルを更新した際はこの値を手動で上げること。
-const ASSET_VERSION = '20260801-1';
+const ASSET_VERSION = '20261216-1';
 ---
 
 <Layout title="ネットワーク構築シミュレータ">
@@ -14,6 +15,7 @@ const ASSET_VERSION = '20260801-1';
     <link rel="stylesheet" href={`/network-simulator/styles/main.css?v=${ASSET_VERSION}`}>
     <link rel="stylesheet" href={`/network-simulator/styles/mobile.css?v=${ASSET_VERSION}`}>
     <link rel="stylesheet" href={`/network-simulator/styles/dialogs.css?v=${ASSET_VERSION}`}>
+    <link rel="stylesheet" href={`/network-simulator/styles/scenario.css?v=${ASSET_VERSION}`}>
 
     <div class="app-container">
         <!-- 機器パレット（外部コンポーネントから読み込み） -->
@@ -26,6 +28,15 @@ const ASSET_VERSION = '20260801-1';
                 <!-- ステータスパネル（外部コンポーネントから読み込み） -->
                 <div id="status-panels-container"></div>
             </div>
+            <!-- シナリオの引き出し（中身は scenario-mode.js が作る） -->
+            <aside class="nsc-drawer nsc-closed" id="nsc-drawer" aria-label="シナリオ">
+                <div class="nsc-side">
+                    <div class="nsc-panel" id="nsc-panel"></div>
+                    <div class="nsc-foot"><button type="button" id="nsc-kiroku">🗂️ 学習記録</button></div>
+                </div>
+                <button type="button" class="nsc-tab" id="nsc-tab" aria-controls="nsc-panel" aria-expanded="false">📖 シナリオ</button>
+            </aside>
+            <div class="nsc-toast" id="nsc-toast" role="status" aria-live="polite"></div>
         </div>
 
         <!-- コントロールパネル（外部コンポーネントから読み込み） -->
@@ -86,4 +97,21 @@ const ASSET_VERSION = '20260801-1';
     <script src={`/network-simulator/scripts/utils/animation-helper.js?v=${ASSET_VERSION}`} is:inline></script>
     <script src={`/network-simulator/scripts/utils/tcp-integration.js?v=${ASSET_VERSION}`} is:inline></script>
     <script src={`/network-simulator/scripts/core/network-simulator.js?v=${ASSET_VERSION}`} is:inline></script>
+
+    <!-- シナリオモード -->
+    <script>
+      import { exposeNetworkProgress } from '../utils/network-simulator/progress.ts';
+      import { mountKirokuMenu } from '../components/quiz/kiroku-menu.ts';
+      exposeNetworkProgress();
+      const kiroku = document.getElementById('nsc-kiroku');
+      if (kiroku) mountKirokuMenu(kiroku, {
+        onImported: () => {
+          const mode = (window as unknown as { netScenarioMode?: { paused: boolean } }).netScenarioMode;
+          if (mode) mode.paused = true;
+          location.reload();
+        },
+      });
+    </script>
+    <script src={`/network-simulator/scripts/scenario/net-scenarios.js?v=${ASSET_VERSION}`} is:inline></script>
+    <script src={`/network-simulator/scripts/scenario/scenario-mode.js?v=${ASSET_VERSION}`} is:inline></script>
 </Layout>
