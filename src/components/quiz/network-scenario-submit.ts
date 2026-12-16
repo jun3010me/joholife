@@ -1,4 +1,4 @@
-// 問題演習「ネットワークシナリオ課題①②」の提出ページ。この端末の記録か、保存したJSONファイルで判定する。
+// 問題演習「ネットワークシナリオ課題①〜⑦」の提出ページ。この端末の記録か、保存したJSONファイルで判定する。
 import { mountFileQuiz } from './file-quiz.ts';
 import { networkScenarioTaskById } from './network-scenario-tasks.ts';
 import { readNetRecord } from '../../utils/network-simulator/progress.ts';
@@ -12,6 +12,7 @@ export function mountNetworkScenarioSubmit(): void {
     simulatorName: 'ネットワーク構築シミュレータ',
     judgeFile: (data) => judgeNetFile(task, data),
     judgeErrorMessage: '判定中にエラーが発生しました。JSONファイルの形式を確認してください。',
+    explainAfterPass: true,
     local: {
       status: () => readNetRecord(task.scenario)?.status ?? 'none',
       judge: () => judgeNetRecord(task, readNetRecord(task.scenario)),

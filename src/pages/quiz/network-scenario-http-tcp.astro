@@ -1,0 +1,17 @@
+---
+// ネットワークシナリオ課題⑥：シナリオのこの端末の記録か、シミュレータの保存JSONを提出して、修了証を発行する
+import Layout from '../../layouts/Layout.astro';
+import FileQuizShell from '../../components/quiz/FileQuizShell.astro';
+import { networkScenarioTaskById } from '../../components/quiz/network-scenario-tasks.ts';
+
+const task = networkScenarioTaskById('network-scenario-http-tcp')!;
+---
+
+<Layout title={`${task.title} - じょうほうらいふ`}>
+  <FileQuizShell task={task.id} />
+</Layout>
+
+<script>
+  import { mountNetworkScenarioSubmit } from '../../components/quiz/network-scenario-submit.ts';
+  mountNetworkScenarioSubmit();
+</script>

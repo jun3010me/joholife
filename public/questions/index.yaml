@@ -77,6 +77,41 @@ questionSets:
   difficulty: easy
   estimatedTime: 10
   category: ネットワーク
+- id: network-scenario-two-lan
+  title: ネットワークシナリオ課題③ルーターで2つのLANをつなぐ
+  description: シミュレータのシナリオ③で、ルーターとDHCPを使って2つのLANをつなぐ
+  icon: 📡
+  difficulty: medium
+  estimatedTime: 20
+  category: ネットワーク
+- id: network-scenario-web-server
+  title: ネットワークシナリオ課題④インターネットのWebサーバーにアクセスする
+  description: シミュレータのシナリオ④で、LANをインターネットにつなぎ、Webサーバーにアクセスする
+  icon: ☁️
+  difficulty: hard
+  estimatedTime: 30
+  category: ネットワーク
+- id: network-scenario-dns
+  title: ネットワークシナリオ課題⑤DNSで名前解決をする
+  description: シミュレータのシナリオ⑤で、DNSサーバーを用意して、名前でWebサーバーにアクセスする
+  icon: 🌐
+  difficulty: medium
+  estimatedTime: 20
+  category: ネットワーク
+- id: network-scenario-http-tcp
+  title: ネットワークシナリオ課題⑥HTTPとTCPのパケットを見る
+  description: シミュレータのシナリオ⑥で、HTTP通信のときに流れるTCPのパケットを調べる
+  icon: 📦
+  difficulty: easy
+  estimatedTime: 15
+  category: ネットワーク
+- id: network-scenario-subnet
+  title: ネットワークシナリオ課題⑦ネットワークを分割する
+  description: シミュレータのシナリオ⑦で、サブネットマスクとアドレスを計算してネットワークを分割する
+  icon: 🔢
+  difficulty: hard
+  estimatedTime: 40
+  category: ネットワーク
 - id: network-construction
   title: ネットワーク構築課題①
   description: ネットワーク構築シミュレータで作成したネットワークをJSONファイルでアップロードして、課題条件を満たしているかを判定します

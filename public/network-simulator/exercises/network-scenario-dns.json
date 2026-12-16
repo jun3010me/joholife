@@ -1,0 +1,951 @@
+{
+  "version": "1.0",
+  "timestamp": "2026-12-16T04:45:07.680Z",
+  "devices": [
+    {
+      "id": "pc-001",
+      "type": "pc",
+      "name": "PC-1",
+      "x": 100,
+      "y": 200,
+      "width": 80,
+      "height": 70,
+      "config": {
+        "ipAddress": "192.168.1.100",
+        "subnetMask": "255.255.255.0",
+        "defaultGateway": "192.168.1.1",
+        "dnsServers": [
+          "8.8.8.8",
+          "8.8.4.4"
+        ],
+        "dhcpEnabled": true,
+        "lan1": {
+          "ipAddress": "192.168.1.100",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "lan2": {
+          "ipAddress": "192.168.2.1",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "lan3": {
+          "ipAddress": "192.168.3.1",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "dhcpLeaseTime": 3600,
+        "dhcpServerEnabled": false,
+        "dhcpPoolStart": "192.168.1.100",
+        "dhcpPoolEnd": "192.168.1.199",
+        "isInternetConnected": null,
+        "internetDevice": null,
+        "availableGlobalIP": null,
+        "gateway": null,
+        "dhcp": {}
+      },
+      "wanConfig": null,
+      "dnsTable": {},
+      "ports": {
+        "nics": [
+          {
+            "id": "eth",
+            "x": 1,
+            "y": 0.6448979591836734,
+            "side": "right",
+            "connectedId": "conn_1797396296625"
+          }
+        ]
+      }
+    },
+    {
+      "id": "pc-002",
+      "type": "pc",
+      "name": "PC-2",
+      "x": 100,
+      "y": 320,
+      "width": 80,
+      "height": 70,
+      "config": {
+        "ipAddress": "192.168.1.101",
+        "subnetMask": "255.255.255.0",
+        "defaultGateway": "192.168.1.1",
+        "dnsServers": [
+          "8.8.8.8",
+          "8.8.4.4"
+        ],
+        "dhcpEnabled": true,
+        "lan1": {
+          "ipAddress": "192.168.1.101",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "lan2": {
+          "ipAddress": "192.168.2.1",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "lan3": {
+          "ipAddress": "192.168.3.1",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "dhcpLeaseTime": 3600,
+        "dhcpServerEnabled": false,
+        "dhcpPoolStart": "192.168.1.100",
+        "dhcpPoolEnd": "192.168.1.199",
+        "isInternetConnected": null,
+        "internetDevice": null,
+        "availableGlobalIP": null,
+        "gateway": null,
+        "dhcp": {}
+      },
+      "wanConfig": null,
+      "dnsTable": {},
+      "ports": {
+        "nics": [
+          {
+            "id": "eth",
+            "x": 1,
+            "y": 0.2693877551020405,
+            "side": "right",
+            "connectedId": "conn_1797396297226"
+          }
+        ]
+      }
+    },
+    {
+      "id": "switch-001",
+      "type": "switch",
+      "name": "スイッチ-1",
+      "x": 280,
+      "y": 260,
+      "width": 80,
+      "height": 70,
+      "config": {
+        "ipAddress": "",
+        "subnetMask": "255.255.255.0",
+        "defaultGateway": "",
+        "dnsServers": null,
+        "dhcpEnabled": false,
+        "lan1": {
+          "ipAddress": "192.168.1.10",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "lan2": {
+          "ipAddress": "192.168.2.1",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "lan3": {
+          "ipAddress": "192.168.3.1",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "dhcpLeaseTime": 3600,
+        "dhcpServerEnabled": false,
+        "dhcpPoolStart": "192.168.1.100",
+        "dhcpPoolEnd": "192.168.1.199",
+        "isInternetConnected": null,
+        "internetDevice": null,
+        "availableGlobalIP": null,
+        "gateway": null,
+        "dhcp": {}
+      },
+      "wanConfig": null,
+      "dnsTable": {},
+      "ports": {
+        "nics": [
+          {
+            "id": "port1",
+            "x": 0,
+            "y": 0.15,
+            "side": null,
+            "connectedId": "conn_1797396296625"
+          },
+          {
+            "id": "port2",
+            "x": 0,
+            "y": 0.35,
+            "side": null,
+            "connectedId": null
+          },
+          {
+            "id": "port3",
+            "x": 0,
+            "y": 0.55,
+            "side": null,
+            "connectedId": "conn_1797396297226"
+          },
+          {
+            "id": "port4",
+            "x": 0,
+            "y": 0.75,
+            "side": null,
+            "connectedId": null
+          },
+          {
+            "id": "port5",
+            "x": 1,
+            "y": 0.15,
+            "side": null,
+            "connectedId": "conn_1797396297825"
+          },
+          {
+            "id": "port6",
+            "x": 1,
+            "y": 0.35,
+            "side": null,
+            "connectedId": null
+          },
+          {
+            "id": "port7",
+            "x": 1,
+            "y": 0.55,
+            "side": null,
+            "connectedId": null
+          },
+          {
+            "id": "port8",
+            "x": 1,
+            "y": 0.75,
+            "side": null,
+            "connectedId": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "router-001",
+      "type": "router",
+      "name": "ルーター-1",
+      "x": 460,
+      "y": 260,
+      "width": 80,
+      "height": 75,
+      "config": {
+        "ipAddress": "192.168.1.1",
+        "subnetMask": "255.255.255.0",
+        "defaultGateway": "192.168.1.1",
+        "dnsServers": null,
+        "dhcpEnabled": false,
+        "lan1": {
+          "ipAddress": "192.168.1.1",
+          "subnetMask": "255.255.255.0",
+          "dhcpEnabled": true,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": [
+            [
+              3232235876,
+              {
+                "clientId": "pc-001",
+                "clientName": "PC-1",
+                "expiry": 1797399904376,
+                "assignedAt": 1797396304376,
+                "lanName": "LAN1"
+              }
+            ],
+            [
+              3232235877,
+              {
+                "clientId": "pc-002",
+                "clientName": "PC-2",
+                "expiry": 1797399905775,
+                "assignedAt": 1797396305775,
+                "lanName": "LAN1"
+              }
+            ]
+          ]
+        },
+        "lan2": {
+          "ipAddress": "192.168.2.1",
+          "subnetMask": "255.255.255.0",
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.2.100",
+          "dhcpPoolEnd": "192.168.2.199",
+          "dhcpAllocatedIPs": []
+        },
+        "lan3": {
+          "ipAddress": "192.168.3.1",
+          "subnetMask": "255.255.255.0",
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.3.100",
+          "dhcpPoolEnd": "192.168.3.199",
+          "dhcpAllocatedIPs": []
+        },
+        "dhcpLeaseTime": 3600,
+        "dhcpServerEnabled": true,
+        "dhcpPoolStart": "192.168.1.100",
+        "dhcpPoolEnd": "192.168.1.199",
+        "isInternetConnected": null,
+        "internetDevice": null,
+        "availableGlobalIP": null,
+        "gateway": null,
+        "dhcp": {}
+      },
+      "wanConfig": {
+        "dhcpEnabled": true,
+        "ipAddress": "203.0.113.10",
+        "subnetMask": "255.255.255.0",
+        "defaultGateway": "203.0.113.1",
+        "dnsServers": [
+          "8.8.8.8",
+          "8.8.4.4"
+        ],
+        "isConnected": true,
+        "internetDevice": "internet-001",
+        "availableGlobalIP": {
+          "ip": "203.0.113.10",
+          "gateway": "203.0.113.1",
+          "network": "203.0.113.0",
+          "subnetMask": "255.255.255.0",
+          "isp": "isp1",
+          "ispName": "ISP1"
+        }
+      },
+      "dnsTable": {},
+      "ports": {
+        "nics": [
+          {
+            "id": "wan",
+            "x": 0.5,
+            "y": 0,
+            "side": "top",
+            "connectedId": "conn_1797396298424"
+          },
+          {
+            "id": "lan1",
+            "x": 0,
+            "y": 0.397142857142857,
+            "side": "left",
+            "connectedId": "conn_1797396297825"
+          },
+          {
+            "id": "lan2",
+            "x": 1,
+            "y": 0.3,
+            "side": null,
+            "connectedId": null
+          },
+          {
+            "id": "lan3",
+            "x": 1,
+            "y": 0.7,
+            "side": null,
+            "connectedId": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "onu-001",
+      "type": "onu",
+      "name": "ONU-1",
+      "x": 460,
+      "y": 100,
+      "width": 80,
+      "height": 70,
+      "config": {
+        "ipAddress": "",
+        "subnetMask": "",
+        "defaultGateway": "",
+        "dnsServers": null,
+        "dhcpEnabled": false,
+        "lan1": {
+          "ipAddress": "192.168.1.20",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "lan2": {
+          "ipAddress": "192.168.2.1",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "lan3": {
+          "ipAddress": "192.168.3.1",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "dhcpLeaseTime": 3600,
+        "dhcpServerEnabled": false,
+        "dhcpPoolStart": "192.168.1.100",
+        "dhcpPoolEnd": "192.168.1.199",
+        "isInternetConnected": null,
+        "internetDevice": null,
+        "availableGlobalIP": null,
+        "gateway": null,
+        "dhcp": {}
+      },
+      "wanConfig": null,
+      "dnsTable": {},
+      "ports": {
+        "nics": [
+          {
+            "id": "wan",
+            "x": 1,
+            "y": 0.5,
+            "side": "right",
+            "connectedId": "conn_1797396299007"
+          },
+          {
+            "id": "lan",
+            "x": 0.5,
+            "y": 1,
+            "side": "bottom",
+            "connectedId": "conn_1797396298424"
+          }
+        ]
+      }
+    },
+    {
+      "id": "onu-002",
+      "type": "onu",
+      "name": "ONU-2",
+      "x": 840,
+      "y": 40,
+      "width": 80,
+      "height": 70,
+      "config": {
+        "ipAddress": "",
+        "subnetMask": "",
+        "defaultGateway": "",
+        "dnsServers": null,
+        "dhcpEnabled": false,
+        "lan1": {
+          "ipAddress": "192.168.1.21",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "lan2": {
+          "ipAddress": "192.168.2.1",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "lan3": {
+          "ipAddress": "192.168.3.1",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "dhcpLeaseTime": 3600,
+        "dhcpServerEnabled": false,
+        "dhcpPoolStart": "192.168.1.100",
+        "dhcpPoolEnd": "192.168.1.199",
+        "isInternetConnected": null,
+        "internetDevice": null,
+        "availableGlobalIP": null,
+        "gateway": null,
+        "dhcp": {}
+      },
+      "wanConfig": null,
+      "dnsTable": {},
+      "ports": {
+        "nics": [
+          {
+            "id": "wan",
+            "x": 0,
+            "y": 0.6904761904749559,
+            "side": "left",
+            "connectedId": "conn_1797396300176"
+          },
+          {
+            "id": "lan",
+            "x": 1,
+            "y": 0.5,
+            "side": "right",
+            "connectedId": "conn_1797396299591"
+          }
+        ]
+      }
+    },
+    {
+      "id": "onu-003",
+      "type": "onu",
+      "name": "ONU-3",
+      "x": 840,
+      "y": 230,
+      "width": 80,
+      "height": 70,
+      "config": {
+        "ipAddress": "",
+        "subnetMask": "",
+        "defaultGateway": "",
+        "dnsServers": null,
+        "dhcpEnabled": false,
+        "lan1": {
+          "ipAddress": "192.168.1.22",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "lan2": {
+          "ipAddress": "192.168.2.1",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "lan3": {
+          "ipAddress": "192.168.3.1",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "dhcpLeaseTime": 3600,
+        "dhcpServerEnabled": false,
+        "dhcpPoolStart": "192.168.1.100",
+        "dhcpPoolEnd": "192.168.1.199",
+        "isInternetConnected": null,
+        "internetDevice": null,
+        "availableGlobalIP": null,
+        "gateway": null,
+        "dhcp": {}
+      },
+      "wanConfig": null,
+      "dnsTable": {},
+      "ports": {
+        "nics": [
+          {
+            "id": "wan",
+            "x": 0.1,
+            "y": 1,
+            "side": "bottom",
+            "connectedId": null
+          },
+          {
+            "id": "lan",
+            "x": 1,
+            "y": 0.82,
+            "side": "right",
+            "connectedId": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "internet-001",
+      "type": "internet",
+      "name": "インターネット-1",
+      "x": 660,
+      "y": 100,
+      "width": 80,
+      "height": 70,
+      "config": {
+        "ipAddress": "",
+        "subnetMask": "",
+        "defaultGateway": "",
+        "dnsServers": null,
+        "dhcpEnabled": false,
+        "lan1": null,
+        "lan2": null,
+        "lan3": null,
+        "isp1": {
+          "dhcpEnabled": true,
+          "name": "ISP1",
+          "network": "203.0.113.0",
+          "ipAddress": "203.0.113.1",
+          "subnetMask": "255.255.255.0",
+          "dhcpPoolStart": "203.0.113.10",
+          "dhcpPoolEnd": "203.0.113.50",
+          "dhcpAllocatedIPs": [
+            [
+              "203.0.113.10",
+              {
+                "deviceId": "router-001",
+                "deviceName": "ルーター-1",
+                "assignedAt": "2026-12-16T04:45:02.976Z",
+                "leaseTime": 3600
+              }
+            ]
+          ],
+          "gateway": "203.0.113.1"
+        },
+        "isp2": {
+          "dhcpEnabled": false,
+          "name": "ISP2",
+          "network": "203.0.113.0",
+          "ipAddress": "203.0.113.1",
+          "subnetMask": "255.255.255.0",
+          "dhcpPoolStart": "203.0.113.51",
+          "dhcpPoolEnd": "203.0.113.90",
+          "dhcpAllocatedIPs": [],
+          "gateway": "203.0.113.1"
+        },
+        "isp3": {
+          "dhcpEnabled": true,
+          "name": "ISP3",
+          "network": "203.0.113.0",
+          "ipAddress": "203.0.113.1",
+          "subnetMask": "255.255.255.0",
+          "dhcpPoolStart": "203.0.113.91",
+          "dhcpPoolEnd": "203.0.113.130",
+          "dhcpAllocatedIPs": [
+            [
+              "203.0.113.91",
+              "2026-12-16T04:45:07.175Z"
+            ]
+          ],
+          "gateway": "203.0.113.1"
+        },
+        "isp4": {
+          "dhcpEnabled": false,
+          "name": "ISP4",
+          "network": "203.0.113.0",
+          "ipAddress": "203.0.113.1",
+          "subnetMask": "255.255.255.0",
+          "dhcpPoolStart": "203.0.113.131",
+          "dhcpPoolEnd": "203.0.113.170",
+          "dhcpAllocatedIPs": [],
+          "gateway": "203.0.113.1"
+        },
+        "isp5": {
+          "dhcpEnabled": false,
+          "name": "ISP5",
+          "network": "203.0.113.0",
+          "ipAddress": "203.0.113.1",
+          "subnetMask": "255.255.255.0",
+          "dhcpPoolStart": "203.0.113.171",
+          "dhcpPoolEnd": "203.0.113.210",
+          "dhcpAllocatedIPs": [],
+          "gateway": "203.0.113.1"
+        },
+        "isp6": {
+          "dhcpEnabled": false,
+          "name": "ISP6",
+          "network": "203.0.113.0",
+          "ipAddress": "203.0.113.1",
+          "subnetMask": "255.255.255.0",
+          "dhcpPoolStart": "203.0.113.211",
+          "dhcpPoolEnd": "203.0.113.250",
+          "dhcpAllocatedIPs": [],
+          "gateway": "203.0.113.1"
+        },
+        "dhcpLeaseTime": 3600,
+        "dhcpServerEnabled": true,
+        "dhcpPoolStart": "203.0.113.10",
+        "dhcpPoolEnd": "203.0.113.250",
+        "isInternetConnected": null,
+        "internetDevice": null,
+        "availableGlobalIP": null,
+        "gateway": null,
+        "dhcp": {}
+      },
+      "wanConfig": null,
+      "dnsTable": {},
+      "ports": {
+        "nics": [
+          {
+            "id": "isp1",
+            "x": 0,
+            "y": 0.5,
+            "side": "left",
+            "connectedId": "conn_1797396299007"
+          },
+          {
+            "id": "isp2",
+            "x": 0.91,
+            "y": 1,
+            "side": "bottom",
+            "connectedId": null
+          },
+          {
+            "id": "isp3",
+            "x": 1,
+            "y": 0.30952380952345676,
+            "side": "right",
+            "connectedId": "conn_1797396300176"
+          },
+          {
+            "id": "isp4",
+            "x": 1,
+            "y": 0.7,
+            "side": null,
+            "connectedId": null
+          },
+          {
+            "id": "isp5",
+            "x": 0.5,
+            "y": 0,
+            "side": null,
+            "connectedId": null
+          },
+          {
+            "id": "isp6",
+            "x": 0.5,
+            "y": 1,
+            "side": null,
+            "connectedId": null
+          }
+        ]
+      }
+    },
+    {
+      "id": "server-001",
+      "type": "server",
+      "name": "Webサーバー-1",
+      "x": 1010,
+      "y": 40,
+      "width": 80,
+      "height": 70,
+      "config": {
+        "ipAddress": "203.0.113.91",
+        "subnetMask": "255.255.255.0",
+        "defaultGateway": "203.0.113.1",
+        "dnsServers": [
+          "8.8.8.8",
+          "8.8.4.4"
+        ],
+        "dhcpEnabled": true,
+        "lan1": {
+          "ipAddress": "203.0.113.91",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "lan2": {
+          "ipAddress": "192.168.2.1",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "lan3": {
+          "ipAddress": "192.168.3.1",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "dhcpLeaseTime": 3600,
+        "dhcpServerEnabled": false,
+        "dhcpPoolStart": "192.168.1.100",
+        "dhcpPoolEnd": "192.168.1.199",
+        "isInternetConnected": true,
+        "internetDevice": "internet-001",
+        "availableGlobalIP": {
+          "ip": "203.0.113.91",
+          "gateway": "203.0.113.1",
+          "network": "203.0.113.0",
+          "isp": "isp3"
+        },
+        "gateway": null,
+        "dhcp": {}
+      },
+      "wanConfig": null,
+      "dnsTable": {},
+      "ports": {
+        "nics": [
+          {
+            "id": "eth",
+            "x": 0,
+            "y": 0.5,
+            "side": "left",
+            "connectedId": "conn_1797396299591"
+          }
+        ]
+      }
+    },
+    {
+      "id": "dns-001",
+      "type": "dns",
+      "name": "DNSサーバー-1",
+      "x": 1010,
+      "y": 230,
+      "width": 80,
+      "height": 70,
+      "config": {
+        "ipAddress": "",
+        "subnetMask": "255.255.255.0",
+        "defaultGateway": "",
+        "dnsServers": [
+          "8.8.8.8",
+          "8.8.4.4"
+        ],
+        "dhcpEnabled": false,
+        "lan1": {
+          "ipAddress": "192.168.1.31",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "lan2": {
+          "ipAddress": "192.168.2.1",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "lan3": {
+          "ipAddress": "192.168.3.1",
+          "subnetMask": null,
+          "dhcpEnabled": false,
+          "dhcpPoolStart": "192.168.1.100",
+          "dhcpPoolEnd": "192.168.1.199",
+          "dhcpAllocatedIPs": []
+        },
+        "dhcpLeaseTime": 3600,
+        "dhcpServerEnabled": false,
+        "dhcpPoolStart": "192.168.1.100",
+        "dhcpPoolEnd": "192.168.1.199",
+        "isInternetConnected": false,
+        "internetDevice": null,
+        "availableGlobalIP": null,
+        "gateway": null,
+        "dhcp": {}
+      },
+      "wanConfig": null,
+      "dnsTable": {
+        "localhost": "127.0.0.1"
+      },
+      "ports": {
+        "nics": [
+          {
+            "id": "eth",
+            "x": 0,
+            "y": 0.18,
+            "side": "left",
+            "connectedId": null
+          }
+        ]
+      }
+    }
+  ],
+  "connections": [
+    {
+      "id": "conn_1797396296625",
+      "from": {
+        "deviceId": "pc-001",
+        "portId": "eth"
+      },
+      "to": {
+        "deviceId": "switch-001",
+        "portId": "port1"
+      }
+    },
+    {
+      "id": "conn_1797396297226",
+      "from": {
+        "deviceId": "pc-002",
+        "portId": "eth"
+      },
+      "to": {
+        "deviceId": "switch-001",
+        "portId": "port3"
+      }
+    },
+    {
+      "id": "conn_1797396297825",
+      "from": {
+        "deviceId": "switch-001",
+        "portId": "port5"
+      },
+      "to": {
+        "deviceId": "router-001",
+        "portId": "lan1"
+      }
+    },
+    {
+      "id": "conn_1797396298424",
+      "from": {
+        "deviceId": "router-001",
+        "portId": "wan"
+      },
+      "to": {
+        "deviceId": "onu-001",
+        "portId": "lan"
+      }
+    },
+    {
+      "id": "conn_1797396299007",
+      "from": {
+        "deviceId": "onu-001",
+        "portId": "wan"
+      },
+      "to": {
+        "deviceId": "internet-001",
+        "portId": "isp1"
+      }
+    },
+    {
+      "id": "conn_1797396299591",
+      "from": {
+        "deviceId": "server-001",
+        "portId": "eth"
+      },
+      "to": {
+        "deviceId": "onu-002",
+        "portId": "lan"
+      }
+    },
+    {
+      "id": "conn_1797396300176",
+      "from": {
+        "deviceId": "onu-002",
+        "portId": "wan"
+      },
+      "to": {
+        "deviceId": "internet-001",
+        "portId": "isp3"
+      }
+    }
+  ],
+  "tcpDetailsVisible": false
+}
