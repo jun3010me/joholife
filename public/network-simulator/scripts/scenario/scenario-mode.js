@@ -2,8 +2,8 @@
 // 本体（network-simulator.js）の動きは変えず、window.simulator を外から見て動かす。
 // ・構成が変わったかは、保存データ（buildSaveData）を少しおきに見比べて調べる（本体に「変わった」の合図がないため）
 // ・Pingの結果は、animatePingWithPath（通った）と animatePingErrorByReason（失敗した）を包んで受け取る
-// ・HTTP通信は executeHTTPToTarget（始まり）と httpResponseSent（サーバーが応えた）で見る。本体のHTTPは、届かない相手にも
-//   パケットが進んで見えるので、届くかどうかは Ping と同じ調べ方（checkNetworkReachability）で確かめる
+// ・HTTP通信は executeHTTPToTarget（始まり）と httpResponseSent（サーバーが応えた）で見る。届かないときは応答が来ないので、
+//   本体の findHTTPProblem で先に調べて、失敗として扱う
 // ・名前で送ったかは、executeDNSResolutionWithAnimation（名前解決）を包んで見る
 // ・シナリオの記録（共通ルール §4、joholife:network-simulator:v1:progress）に、保存JSONと同じ形の state を残す
 // ・フリー状態で作ったものは joholife:network-simulator:v1:free に残し、次に開いたときに戻す（「クリア」で消える）
@@ -95,8 +95,7 @@
                 const host = resolved && resolved.from === from && resolved.to === to ? resolved.host : null;
                 resolved = null;
                 const sent = { http: true, ok: true, from: from.id, to: to.id, host };
-                const reachable = from !== to && !sim.hasNetworkLoop() && sim.findPath(from, to).length > 0
-                    && sim.checkNetworkReachability(from, to).isReachable;
+                const reachable = from !== to && !sim.hasNetworkLoop() && !sim.findHTTPProblem(from, to);
                 waiting = reachable ? { session: this.session, from, to, sent } : null;
                 await http(from, to);
                 if (!reachable) this.onSent({ ...sent, ok: false });
