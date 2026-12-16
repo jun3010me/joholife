@@ -1110,6 +1110,9 @@ Pythonのコードトレース問題を記述式で解答するシステムで�
 | words-da-1 | データの種類と代表値（量的・質的、尺度、代表値、ヒストグラム、グラフの選び方） |
 | words-da-2 | データの散らばり（四分位数・箱ひげ図・分散・標準偏差・偏差値） |
 | words-da-3 | 2つのデータの関係と検定（相関・回帰・仮説検定・t検定・カイ二乗検定） |
+| words-nw-1 | ネットワークと機器（LAN・スイッチ・ルーター・IPアドレス・サブネットマスク・Ping。シナリオ①〜③の予習） |
+| words-nw-2 | インターネットにつながるしくみ（DHCP・デフォルトゲートウェイ・NAT・DNS・HTTP など。シナリオ③〜⑤の予習） |
+| words-nw-3 | プロトコルの階層とアドレスの計算（TCP/UDP・CIDR・サブネット分割・伝送時間など。シナリオ⑥⑦の予習。**⑦の答えになる /28（16分割）は例に使わない**） |
 
 ---
 
@@ -1168,7 +1171,7 @@ DB正規化と同じように、本体（`public/network-simulator/scripts/core/
 - **本体の通信の判定**（2026-12-16 に直した）：DHCPで配るサブネットマスクは、つながっているLANの設定を使う（`requestDHCPAddress`）。デフォルトゲートウェイは、ルーターの「送信元がつながっている端子」のアドレスと比べる（`getRouterAddressFacing`）。同じネットワークのアドレスでも、間にルーターがあれば届かない（`checkNetworkReachability`。⑦の最後の手順で使う）。HTTPも、Pingと同じ調べ方（`findHTTPProblem`）で届かなければ失敗を出す。シナリオ側も `findHTTPProblem` を使う。⑦は計算の練習なので、DHCPを使わず固定IPで設定させる
 - **問題演習**：ネットワークシナリオ課題①〜⑦（`/quiz/network-scenario-lan`・`-trouble`・`-two-lan`・`-web-server`・`-dns`・`-http-tcp`・`-subnet`）。解説は合格してから出す（`explainAfterPass`）。課題文・解説は `src/components/quiz/network-scenario-tasks.ts`、判定は `src/utils/network-simulator/submission.ts`、画面は共通部品の `file-quiz.ts`。この端末の記録か保存JSONで、シナリオを終えたかを判定する。シナリオを足したら、課題・ページ・`index.yaml`・`unit-map.ts` にも足す（テストが確かめる）
 - 前からあるネットワーク構築課題①〜⑦（`/quiz/network-construction*`・`network-troubleshooting`）は、2026-12-16 に全部一覧から外した（ページと問題データは残しているが、どこからもリンクしていない）。前の作りのまま（保存JSONの構成の形で判定）
-- 「ネットワーク基礎①②」（`network1`・`network2`）は 2026-12-16 に削除した（試作だったため。語句スライドと確認問題を新しく作る予定）。IDは使い回さない
+- 「ネットワーク基礎①②」（`network1`・`network2`）は 2026-12-16 に削除した（試作だったため。代わりが語句スライド words-nw-1〜3 と確認問題）。IDは使い回さない
 - テスト：`src/utils/network-simulator/__tests__/`
 
 ## トランザクションシミュレーター（2026-12-09〜）

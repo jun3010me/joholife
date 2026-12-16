@@ -74,6 +74,7 @@ export const UNIT_MAP: UnitCategory[] = [
     title: 'ネットワーク',
     icon: '🌐',
     order: [
+      'words-nw-1', 'words-nw-2', 'words-nw-3',
       'network-scenario-lan', 'network-scenario-trouble', 'network-scenario-two-lan',
       'network-scenario-web-server', 'network-scenario-dns', 'network-scenario-http-tcp',
       'subnet_mask_conversion', 'subnet_calculation', 'subnet_address_calculation',

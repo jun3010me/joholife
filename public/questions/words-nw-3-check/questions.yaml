@@ -1,0 +1,353 @@
+id: words-nw-3-check
+title: ネットワークの語句③確認問題
+description: スライド「プロトコルの階層とアドレスの計算」で学んだ語句を確かめる
+icon: 📶
+difficulty: hard
+estimatedTime: 20
+category: ネットワーク
+timeOnCertificate: true
+tags:
+  - ネットワーク
+  - プロトコル
+  - 語句
+questions:
+  - id: q1
+    type: single-choice
+    title: 層の役割
+    description: |
+      TCP/IPの4階層のうち、IPアドレスを使って**宛先のコンピュータまでパケットを運ぶ**役割をもつ層はどれですか。
+    hint: IP は何の略だった？
+    options:
+      - id: a
+        text: インターネット層
+        isCorrect: true
+        explanation: IP（Internet Protocol）が働く層です。宛先まで運ぶ役割をもちます。
+      - id: b
+        text: アプリケーション層
+        isCorrect: false
+        explanation: Webやメールなど、アプリごとのやりとりを受けもつ層です。
+      - id: c
+        text: トランスポート層
+        isCorrect: false
+        explanation: TCPやUDPが、データの届け方を管理する層です。
+      - id: d
+        text: ネットワークインタフェース層
+        isCorrect: false
+        explanation: 有線LANや無線LANで、となりの機器に信号を送る層です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      上から、アプリケーション層、トランスポート層、インターネット層、ネットワークインタフェース層の順です。
+
+  - id: q2
+    type: single-choice
+    title: 階層に分けるよさ
+    description: |
+      通信のしくみを**層に分けておく**ことのよさとして、正しいものはどれですか。
+    hint: 有線LANを無線LANに変えたとき、ブラウザは作り直す？
+    options:
+      - id: a
+        text: ある層のしくみを変えても、ほかの層はそのまま使える
+        isCorrect: true
+        explanation: 有線LANを無線LANに変えても、ブラウザやTCPはそのまま使えます。
+      - id: b
+        text: データの量が少なくなる
+        isCorrect: false
+        explanation: 層ごとにヘッダがつくので、全体の量は少し増えます。
+      - id: c
+        text: IPアドレスがいらなくなる
+        isCorrect: false
+        explanation: インターネット層では、宛先を表すIPアドレスを使います。
+      - id: d
+        text: どんな通信でも、必ず暗号化される
+        isCorrect: false
+        explanation: 層に分けるだけでは、暗号化はされません。
+    difficulty: medium
+    points: 10
+    explanation: |
+      役割を分けておくと、一部だけを新しいしくみに取りかえられます。
+
+  - id: q3
+    type: single-choice
+    title: データの前につけるもの
+    description: |
+      パケットには、送りたいデータの前に、**宛先や送信元、順番などの情報**がつけられています。
+      この部分を何といいますか。
+    hint: サッカーの「頭を使うシュート」とにた言葉
+    options:
+      - id: a
+        text: ヘッダ
+        isCorrect: true
+        explanation: 送る側が各層でつけ、受け取る側が反対の順番で外していきます。
+      - id: b
+        text: スイッチ
+        isCorrect: false
+        explanation: スイッチは、同じLANの中の機器をつなぐ装置です。
+      - id: c
+        text: ポート番号
+        isCorrect: false
+        explanation: ポート番号は、どのアプリ宛てかを見分ける番号です。ヘッダの中に書かれる情報の1つです。
+      - id: d
+        text: ホスト部
+        isCorrect: false
+        explanation: ホスト部は、IPアドレスのうち、ネットワークの中のどの機器かを表す部分です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      ヘッダを見れば、どこへ届けるか、どんな順番に並べるかがわかります。
+
+  - id: q4
+    type: single-choice
+    title: TCPとUDPの使い分け
+    description: |
+      次のうち、**UDP**を使うのに**いちばん向いている**通信はどれですか。
+    hint: 少し欠けることと、遅れること、どちらが困る？
+    options:
+      - id: a
+        text: 友だちとの音声通話
+        isCorrect: true
+        explanation: 一瞬音が欠けることより、送り直しで遅れるほうが困るので、UDPが向いています。
+      - id: b
+        text: レポートのファイルの提出
+        isCorrect: false
+        explanation: 一部でも欠けるとファイルが開けなくなるので、TCPが向いています。
+      - id: c
+        text: メールの送信
+        isCorrect: false
+        explanation: 文章が欠けると困るので、TCPが向いています。
+      - id: d
+        text: プログラムのダウンロード
+        isCorrect: false
+        explanation: 一部でも欠けると動かなくなるので、TCPが向いています。
+    difficulty: medium
+    points: 10
+    explanation: |
+      TCPは確実さ、UDPは速さを優先します。
+
+  - id: q5
+    type: single-choice
+    title: 接続を確立する
+    description: |
+      TCPは、データを送る前に3回のやりとりで接続を確立します。
+      その**順番**として、正しいものはどれですか。
+    hint: はじめは「つなぎたい」、最後は「わかりました」
+    options:
+      - id: a
+        text: SYN → SYN-ACK → ACK
+        isCorrect: true
+        explanation: つなぎたい、いいですよ、わかりました、の順です。3ウェイハンドシェイクといいます。
+      - id: b
+        text: ACK → SYN → SYN-ACK
+        isCorrect: false
+        explanation: ACKは「わかりました」という返事なので、最初には来ません。
+      - id: c
+        text: SYN → ACK → SYN-ACK
+        isCorrect: false
+        explanation: 2回目の返事では、「いいですよ」だけでなく「こちらもつなぎたい」もいっしょに伝えます。
+      - id: d
+        text: SYN-ACK → SYN → ACK
+        isCorrect: false
+        explanation: SYN-ACKは、相手のSYNを受け取ったあとに送る返事です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      おたがいに「送れる」「受け取れる」ことを確かめてから、データを送り始めます。
+
+  - id: q6
+    type: single-choice
+    title: サービスを見分ける
+    description: |
+      1台のサーバーで、Webとメールの両方のサービスが動いています。
+      届いたデータが**どちらのサービス宛てか**を見分けるために使うものはどれですか。
+    hint: マンションの「部屋番号」
+    options:
+      - id: a
+        text: ポート番号
+        isCorrect: true
+        explanation: どのサービス宛てかを表す番号です。HTTPSなら443番のように決まっています。
+      - id: b
+        text: MACアドレス
+        isCorrect: false
+        explanation: MACアドレスは、同じネットワークの中で機器を見分ける番号です。
+      - id: c
+        text: サブネットマスク
+        isCorrect: false
+        explanation: サブネットマスクは、ネットワーク部とホスト部の区切りを表します。
+      - id: d
+        text: SSID
+        isCorrect: false
+        explanation: SSIDは、無線LANの電波を見分ける名前です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      IPアドレスで「どのコンピュータか」、ポート番号で「どのサービスか」を決めます。
+
+  - id: q7
+    type: single-choice
+    title: IPv6が必要になった理由
+    description: |
+      IPv4に加えて、**IPv6**が使われるようになった、いちばんの理由はどれですか。
+    hint: 32ビットで表せる数は、約43億
+    options:
+      - id: a
+        text: インターネットにつながる機器が増えて、IPv4のアドレスが足りなくなったから
+        isCorrect: true
+        explanation: IPv4は32ビットで約43億個です。128ビットのIPv6なら、けたちがいに多く使えます。
+      - id: b
+        text: IPv4では、Webページを見ることができないから
+        isCorrect: false
+        explanation: IPv4でもWebページは見られます。今も広く使われています。
+      - id: c
+        text: IPv4は、無線LANでは使えないから
+        isCorrect: false
+        explanation: IPv4は、有線LANでも無線LANでも使えます。
+      - id: d
+        text: IPv6のほうが、アドレスが短くて覚えやすいから
+        isCorrect: false
+        explanation: IPv6のアドレスは128ビットなので、IPv4より長くなります。
+    difficulty: easy
+    points: 10
+    explanation: |
+      IPv6のアドレスは、約340澗（かん）個あります。
+
+  - id: q8
+    type: single-choice
+    title: マスクをCIDRで表す
+    description: |
+      サブネットマスク **255.255.0.0** を、CIDR表記で表したものはどれですか。
+    hint: 255は、2進数で1が8個並ぶ
+    options:
+      - id: a
+        text: /16
+        isCorrect: true
+        explanation: 255が2つなので、1の数は 8×2＝16個です。
+      - id: b
+        text: /2
+        isCorrect: false
+        explanation: 255の個数ではなく、2進数にしたときの1の個数を数えます。
+      - id: c
+        text: /24
+        isCorrect: false
+        explanation: /24 は、255が3つの 255.255.255.0 です。
+      - id: d
+        text: /8
+        isCorrect: false
+        explanation: /8 は、255が1つの 255.0.0.0 です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      CIDRの数は、サブネットマスクを2進数で書いたときの「1」の個数です。
+
+  - id: q9
+    type: single-choice
+    title: 機器に使えないアドレス
+    description: |
+      ネットワーク **192.168.5.0/24** の中で、PCに設定**できる**アドレスはどれですか。
+    hint: ホスト部が全部0と、全部1は使えない
+    options:
+      - id: a
+        text: 192.168.5.254
+        isCorrect: true
+        explanation: 使えるのは 192.168.5.1 から 192.168.5.254 までなので、設定できます。
+      - id: b
+        text: 192.168.5.0
+        isCorrect: false
+        explanation: ホスト部が全部0なので、ネットワークアドレスです。機器には使えません。
+      - id: c
+        text: 192.168.5.255
+        isCorrect: false
+        explanation: ホスト部が全部1なので、ブロードキャストアドレスです。機器には使えません。
+      - id: d
+        text: 192.168.6.1
+        isCorrect: false
+        explanation: ネットワーク部がちがうので、別のネットワークのアドレスです。
+    difficulty: medium
+    points: 10
+    explanation: |
+      ネットワークアドレスとブロードキャストアドレスは、機器には設定できません。
+
+  - id: q10
+    type: single-choice
+    title: 使えるアドレスの数
+    description: |
+      **/29** のネットワークで、機器に使えるホストアドレスは**何個**ありますか。
+    hint: ホスト部は何ビット？最後に2を引くのを忘れずに
+    options:
+      - id: a
+        text: 6個
+        isCorrect: true
+        explanation: ホスト部は 32−29＝3ビット。2の3乗は8で、そこから2を引いて6個です。
+      - id: b
+        text: 8個
+        isCorrect: false
+        explanation: アドレスの数は8個ですが、ネットワークアドレスとブロードキャストアドレスの2個は使えません。
+      - id: c
+        text: 3個
+        isCorrect: false
+        explanation: 3はホスト部のビット数です。2の3乗から2を引きます。
+      - id: d
+        text: 29個
+        isCorrect: false
+        explanation: 29はネットワーク部のビット数です。
+    difficulty: hard
+    points: 10
+    explanation: |
+      使えるホストアドレスの数は、2の（ホスト部のビット数）乗から2を引いて求めます。
+
+  - id: q11
+    type: single-choice
+    title: ネットワークを2つに分ける
+    description: |
+      **192.168.20.0/24** を、同じ大きさの**2つ**のネットワークに分けます。
+      **2つ目**のネットワークの、ネットワークアドレスはどれですか。
+    hint: 256個のアドレスを、半分ずつに分ける
+    options:
+      - id: a
+        text: 192.168.20.128
+        isCorrect: true
+        explanation: ネットワーク部を1ビットのばすと /25。1つ分は128個なので、2つ目は128から始まります。
+      - id: b
+        text: 192.168.20.127
+        isCorrect: false
+        explanation: 127は、1つ目のネットワークの最後のアドレス（ブロードキャストアドレス）です。
+      - id: c
+        text: 192.168.20.2
+        isCorrect: false
+        explanation: 2は分ける数です。1つ分にアドレスが何個入るかを求めて、その個数だけ進みます。
+      - id: d
+        text: 192.168.21.0
+        isCorrect: false
+        explanation: 192.168.21.0 は、元の 192.168.20.0/24 の外にあります。
+    difficulty: hard
+    points: 10
+    explanation: |
+      1つ目は 192.168.20.0 から 127、2つ目は 192.168.20.128 から 255 です。どちらも /25 になります。
+
+  - id: q12
+    type: single-choice
+    title: 伝送時間の計算
+    description: |
+      **50MB**のファイルを、通信速度 **100Mbps**、伝送効率 **80％** の回線で送ります。
+      かかる時間は何秒ですか。1バイトは8ビットとします。
+    hint: まず、50MBをビットに直す
+    options:
+      - id: a
+        text: 5秒
+        isCorrect: true
+        explanation: 50×8＝400Mビット。使える速さは 100×0.8＝80Mbps。400÷80＝5秒です。
+      - id: b
+        text: 0.625秒
+        isCorrect: false
+        explanation: バイトをビットに直すのを忘れています。50MBは400Mビットです。
+      - id: c
+        text: 4秒
+        isCorrect: false
+        explanation: 伝送効率を入れ忘れています。100Mbpsの80％で計算します。
+      - id: d
+        text: 40秒
+        isCorrect: false
+        explanation: 計算の順番は合っていても、けたがちがいます。単位をそろえて、もう一度割り算をしてみましょう。
+    difficulty: hard
+    points: 10
+    explanation: |
+      時間＝データ量（ビット）÷（通信速度×伝送効率）です。先に単位をビットにそろえるのがコツです。
