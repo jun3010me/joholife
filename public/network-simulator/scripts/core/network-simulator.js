@@ -9672,6 +9672,9 @@ function initializeNetworkSimulator() {
         return false;
     }
     
+    // 二重に起動しない
+    if (window.simulator) return true;
+
     const simulator = new NetworkSimulator();
     
     // グローバルに公開（TCPアニメーション等で使用）
@@ -9709,7 +9712,9 @@ if (window.componentsLoaded) {
     // フォールバック: componentsLoadedイベントが発火しない場合
     document.addEventListener('DOMContentLoaded', () => {
         setTimeout(() => {
-            if (!window.simulator) {
+            // 部品がまだ届いていないときは何もしない。ここで起動すると、届いたあとに
+            // もう一度起動して、シミュレータが2つ同時に動いてしまう（通信が遅いと起きていた）
+            if (!window.simulator && window.componentsLoaded) {
                 console.log('フォールバック初期化を実行中...');
                 initializeNetworkSimulator();
             }
