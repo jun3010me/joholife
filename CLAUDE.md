@@ -1100,6 +1100,8 @@ Pythonのコードトレース問題を記述式で解答するシステムで�
 - **ページ**: `src/pages/quiz/words-<分野>-<番号>.astro`（中身は `data-deck` を変えるだけ）
 - **確認問題**: `public/questions/words-<分野>-<番号>-check/questions.yaml`
 - `?slide=3` で3枚目から開ける。←→キー・左右スワイプでめくれる
+- **合格の記録（2026-12-16〜）**：確認問題（`words-〜-check`）で全問正解すると、`joholife:quiz:v1:progress`（共通ルール §4 の形。`src/utils/joholife-storage/quiz-record.ts`）に、名前・合格日時・所要時間・挑戦回数を残す。一覧のスライドの行に ✅ が付き、確認問題の最初の画面の「修了証をもう一度出す」で、解き直さずに何度でも再発行できる（名前は合格したときのまま変えられない。修了証には合格日と発行日の両方を書く）。ほかの選択式の問題演習にも広げるときは `isRecordedQuiz` を変える
+- スライドを足したら、`unit-map.ts` の `SCENARIO_OF` にも `{ tool: 'quiz', scenario: '〜-check' }` を足す（テストが確かめる）
 - 追加するときは、スライドと確認問題の両方を `public/questions/index.yaml` に追加し、**スライドのIDだけ** `src/components/quiz/unit-map.ts` の `UNIT_MAP` に入れる（確認問題は一覧に出さず、スライドのまとめから進む）
 - 選択肢・ヒント・タイトルでは、半角の `:` と引用符（`'` `"`）を使わない（`[unit].astro` の読み込みで切れたり消えたりする）
 

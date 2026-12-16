@@ -25,6 +25,11 @@ test('URL：リンクを作る・いまのシナリオを書き換える', () =>
 
 test('単元の地図：問題演習 ⇔ シナリオを行き来できる', () => {
   for (const [quizId, s] of Object.entries(SCENARIO_OF)) {
+    if (s.tool === 'quiz') {
+      // 語句スライドは、シミュレータではなく確認問題の合格とつながっている
+      assert.equal(scenarioLinkOf(quizId), null);
+      continue;
+    }
     assert.ok(TOOL_PATH[s.tool], `${s.tool} のページ`);
     assert.equal(quizIdOf(s.tool, s.scenario), quizId, '同じシナリオを2つの問題演習につながない');
     assert.equal(scenarioLinkOf(quizId), `${TOOL_PATH[s.tool]}?scenario=${s.scenario}&from=quiz`);

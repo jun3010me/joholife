@@ -437,7 +437,7 @@ class QuizApp {
         <a href="${href}" class="qz-row">
           <span class="qz-row-icon" aria-hidden="true">${esc(set.icon)}</span>
           <span class="qz-row-main">
-            <span class="qz-row-title">${scenarioDone(set.id) ? '<span class="qz-done" title="シナリオが終わっています">✅</span>' : ''}${esc(set.title)}</span>
+            <span class="qz-row-title">${scenarioDone(set.id) ? `<span class="qz-done" title="${SCENARIO_OF[set.id].tool === 'quiz' ? '確認問題に合格しています' : 'シナリオが終わっています'}">✅</span>` : ''}${esc(set.title)}</span>
             <span class="qz-row-desc">${esc(set.description)}</span>
           </span>
           <span class="qz-row-meta">

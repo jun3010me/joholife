@@ -185,6 +185,18 @@ export const SCENARIO_OF: Record<string, { tool: string; scenario: string }> = {
   'transaction-3': { tool: 'transaction-simulator', scenario: 'deadlock' },
   'transaction-4': { tool: 'transaction-simulator', scenario: 'rollback' },
   'transaction-5': { tool: 'transaction-simulator', scenario: 'rollforward' },
+  // 語句スライド（確認問題に合格したら「終わった」。記録は utils/joholife-storage/quiz-record.ts）
+  'words-db-1': { tool: 'quiz', scenario: 'words-db-1-check' },
+  'words-db-2': { tool: 'quiz', scenario: 'words-db-2-check' },
+  'words-da-1': { tool: 'quiz', scenario: 'words-da-1-check' },
+  'words-da-2': { tool: 'quiz', scenario: 'words-da-2-check' },
+  'words-da-3': { tool: 'quiz', scenario: 'words-da-3-check' },
+  'words-pg-1': { tool: 'quiz', scenario: 'words-pg-1-check' },
+  'words-pg-2': { tool: 'quiz', scenario: 'words-pg-2-check' },
+  'words-pg-3': { tool: 'quiz', scenario: 'words-pg-3-check' },
+  'words-nw-1': { tool: 'quiz', scenario: 'words-nw-1-check' },
+  'words-nw-2': { tool: 'quiz', scenario: 'words-nw-2-check' },
+  'words-nw-3': { tool: 'quiz', scenario: 'words-nw-3-check' },
 };
 
 /** シミュレータの URL（ツールID → ページ）。問題演習からシナリオを開くリンクに使う */

@@ -42,6 +42,15 @@ const { unit } = Astro.params;
 </Layout>
 
 <script is:inline src="/scripts/certificate-download.js"></script>
+<script>
+  // 合格の記録（語句スライドの確認問題だけ）。下の素のスクリプトから window.JoholifeQuiz で使う
+  import { browserStorage } from '../../utils/joholife-storage/keys.ts';
+  import { isRecordedQuiz, readQuizPass, saveQuizPass } from '../../utils/joholife-storage/quiz-record.ts';
+  (window as any).JoholifeQuiz = {
+    read: (id: string) => (isRecordedQuiz(id) ? readQuizPass(browserStorage(), id) : null),
+    save: (id: string, pass: Parameters<typeof saveQuizPass>[2]) => saveQuizPass(browserStorage(), id, pass),
+  };
+</script>
 <script define:vars={{ unit }}>
 async function loadQuestionSet(setId) {
   try {
@@ -346,6 +355,12 @@ class QuizSession {
     this.showingNameInput = true;
     this.showingCertificate = false;
     this.shuffledOptionsCache = {}; // 各問題の選択肢シャッフル結果をキャッシュ
+    this.reissue = null; // 修了証を再発行しているときの、合格の記録
+    // window.JoholifeQuiz（module script）が用意されるのを待つ
+    this.pageReady = new Promise((resolve) => {
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', resolve, { once: true });
+      else resolve();
+    });
 
     // なりすまし防止のためのIPアドレス取得を開始
     this.cachedIpAddress = null;
@@ -365,6 +380,7 @@ class QuizSession {
       }
       
       this.questions = this.orderQuestions();
+      await this.pageReady;
       this.render();
     } catch (error) {
       console.error('Error loading question set:', error);
@@ -747,6 +763,8 @@ class QuizSession {
 
     // ローカルストレージから保存された名前を取得
     const savedName = localStorage.getItem('quizStudentName');
+    const pass = window.JoholifeQuiz?.read(this.unit) ?? null;
+    const escapeText = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
     
     container.innerHTML = `
       <div style="max-width: 600px; margin: 0 auto; text-align: center;">
@@ -779,6 +797,15 @@ class QuizSession {
             </div>
           </div>
 
+          ${pass ? `
+            <div style="border: 2px solid #10b981; border-radius: var(--radius-md); background: #f0fdf4; color: #065f46; padding: 1.25rem; margin-bottom: 2rem;">
+              <p style="font-weight: 600; margin-bottom: 0.25rem;">✅ 合格しています</p>
+              <p style="font-size: 0.875rem; margin-bottom: 1rem;">
+                ${escapeText(pass.userName)}さん・${new Date(pass.passedAt).toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric' })}に合格
+              </p>
+              <button id="reissue-button" class="btn btn-primary" style="padding: 0.75rem 1.5rem;">修了証をもう一度出す</button>
+            </div>
+          ` : ''}
           <div style="border-top: 1px solid var(--border); padding-top: 2rem;">
             ${savedName && savedName.trim() ? `
               <!-- 名前確認画面 -->
@@ -872,6 +899,7 @@ class QuizSession {
       const nameInput = document.getElementById('user-name-input');
       const startButton = document.getElementById('start-quiz-button');
       const changeNameButton = document.getElementById('change-name-button');
+      document.getElementById('reissue-button')?.addEventListener('click', () => this.reissueCertificate(pass));
       
       // 保存された名前がある場合の処理
       const savedName = localStorage.getItem('quizStudentName');
@@ -1152,6 +1180,28 @@ class QuizSession {
     }, 0);
   }
 
+  // 合格の記録から、問題を解き直さずに修了証を出す（名前・所要時間は合格したときのまま）
+  reissueCertificate(pass) {
+    this.reissue = pass;
+    this.userName = pass.userName;
+    this.showingNameInput = false;
+    this.showingCertificate = true;
+    this.render();
+  }
+
+  // 全問正解したときに、合格を端末に記録する
+  recordPass() {
+    const end = this.endTime || new Date();
+    const log = this.loadTimeLog();
+    window.JoholifeQuiz?.save(this.unit, {
+      userName: this.userName,
+      passedAt: end.toISOString(),
+      spentSec: Math.max(0, Math.floor((end - this.startTime) / 1000)),
+      attempts: log.attempts,
+      totalMs: log.totalMs
+    });
+  }
+
   startQuiz() {
     // 名前が既に設定されている場合（保存された名前を使用）
     if (this.userName && this.userName.trim()) {
@@ -1191,6 +1241,7 @@ class QuizSession {
 
     // 100%達成時は修了証画面に遷移
     if (percentage === 100) {
+      this.recordPass();
       this.showingCertificate = true;
       this.render();
       return;
@@ -1321,10 +1372,10 @@ class QuizSession {
         <div style="margin-bottom: 2rem;">
           <div style="font-size: 3rem; margin-bottom: 1rem;">🎉</div>
           <h2 style="font-size: 2rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.5rem;">
-            おめでとうございます！
+            ${this.reissue ? '修了証' : 'おめでとうございます！'}
           </h2>
           <p style="color: var(--text-secondary); font-size: 1.125rem;">
-            全問正解で修了証が発行されました
+            ${this.reissue ? '合格の記録から、修了証をもう一度発行しました' : '全問正解で修了証が発行されました'}
           </p>
         </div>
 
@@ -1391,6 +1442,15 @@ class QuizSession {
           this.answers = {};
           this.firstAnswers = {};
           this.score = 0;
+          if (this.reissue) {
+            // 再発行のあとは、だれが挑戦するのかを確かめるところから始める
+            this.reissue = null;
+            this.userName = '';
+            this.showingCertificate = false;
+            this.showingNameInput = true;
+            this.render();
+            return;
+          }
           this.beginAttempt();
           this.isCompleted = false;
           this.showingExplanation = false;
@@ -1472,8 +1532,8 @@ class QuizSession {
     let dateY = 450;
     if (this.questionSet?.timeOnCertificate) {
       const end = this.endTime || new Date();
-      const spent = Math.floor((end - this.startTime) / 1000);
-      const log = this.loadTimeLog();
+      const spent = this.reissue ? this.reissue.spentSec : Math.floor((end - this.startTime) / 1000);
+      const log = this.reissue || this.loadTimeLog();
       ctx.font = 'bold 22px sans-serif';
       ctx.fillStyle = '#b45309';
       ctx.fillText(`所要時間 ${this.formatDuration(spent)}`, width / 2, 412);
@@ -1494,7 +1554,8 @@ class QuizSession {
     });
     ctx.font = '18px sans-serif';
     ctx.fillStyle = '#6b7280';
-    ctx.fillText(`発行日: ${dateStr}`, width / 2, dateY);
+    const passedStr = this.reissue && new Date(this.reissue.passedAt).toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric' });
+    ctx.fillText(passedStr ? `合格日: ${passedStr}　発行日: ${dateStr}` : `発行日: ${dateStr}`, width / 2, dateY);
 
     // Site name
     ctx.font = 'bold 20px sans-serif';
