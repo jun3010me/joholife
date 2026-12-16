@@ -1,5 +1,7 @@
 // 問題演習「語句スライド」：語句を1枚ずつスライドで見て、最後に確認問題（通常の問題演習）へ進む。
 // データは word-slides-data.ts。ほかの問題演習に影響しないよう、独立したファイルにしている。
+import { browserStorage } from '../../utils/joholife-storage/keys.ts';
+import { readQuizPass } from '../../utils/joholife-storage/quiz-record.ts';
 import { deckById, type WordDeck } from './word-slides-data.ts';
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
@@ -68,7 +70,7 @@ class Viewer {
           ${d.slides.map((s, i) => `<button class="ws-chip" data-go="${i}">${esc(s.term)}</button>`).join('')}
         </div>
         <button class="btn btn-primary ws-big" data-go="0">スライドを始める ▶</button>
-        <p class="ws-skip"><a href="/quiz/${d.checkId}">もう覚えた人は、確認問題へ →</a></p>
+        <p class="ws-skip"><a href="/quiz/${d.checkId}">${readQuizPass(browserStorage(), d.checkId) ? '✅ 合格しています。修了証をもう一度出す →' : 'もう覚えた人は、確認問題へ →'}</a></p>
       </div>`;
   }
 
