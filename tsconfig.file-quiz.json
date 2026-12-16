@@ -1,0 +1,11 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src/components/quiz/file-quiz.ts", "src/components/quiz/basic-certificate.ts", "src/components/quiz/db-normalization-*.ts", "src/utils/database-simulator/normalization-judge.ts", "src/utils/database-simulator/__tests__/normalization-judge.test.ts"]
+}
