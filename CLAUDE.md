@@ -1205,7 +1205,7 @@ DB正規化と同じように、本体（`public/network-simulator/scripts/core/
   - `board.ts`：電球の並びと見つけた合図。電球は左に足す（2進数の桁と同じ向き）。`patternCount(n)=2**n`、`minBulbs(need)`、`allPatterns(n)`。表に出す数は、全部見つけたか全部見たものだけ（`known()`）
   - `scenarios.ts`：シナリオ①〜④（`make-signals`・`count-patterns`・`count-bulbs`・`bit-name`）。手順は `do`（操作）・`quiz`（選ぶ）・`num`（数を書く。全角・「通り」「個」もOK）・`bulbs`（電球の数を変えて「✅ 電球○個で答える」）。③の17パターンは、4個と答えると「あと1パターン足りません」
   - `record.ts`：シナリオの記録（`joholife:bit-signal:v1:progress`）・保存JSON（`simulator: 'bit-signal'`）・提出の判定
-- **画面**：`src/components/bit-signal/lab-ui.ts`、`src/styles/bit-signal.css`（`bs-` で始まるクラス、作りはトランザクションにそろえた）、ページ `src/pages/bit-signal.astro`。「👀 全部の光り方を見る」は左の電球で半分に分けて「前の合図×2」を見せる（6個まで並べる）
+- **画面**：`src/components/bit-signal/lab-ui.ts`、`src/styles/bit-signal.css`（`bs-` で始まるクラス、作りはトランザクションにそろえた）、ページ `src/pages/bit-signal.astro`。「👀 全部の光り方を見る」は左の電球で半分に分けて「前の合図×2」を見せる（8個の256通りまで全部並べる。7個からは小さい丸で詰め、2→4→…と2倍になってきた数を大きく出す）
 - **問題演習**：`/quiz/bit-signal-1`〜`4`（`src/pages/quiz/bit-signal-*.astro`、課題文 `src/components/quiz/bit-signal-tasks.ts`、提出 `bit-signal-submit.ts`、画面は共通部品の `file-quiz.ts`）。デジタル化カテゴリの先頭。語句スライド①の「ビット」に「やってみる」リンクがある
 - テスト：`src/utils/bit-signal/__tests__/`（2倍・必要な電球の数・全シナリオの通し・まちがいの助言・記録と提出）。lint は `tsconfig.bit-signal.json`
 

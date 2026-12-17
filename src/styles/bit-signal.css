@@ -108,6 +108,16 @@
 .bs-halves { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-bottom: 8px; }
 .bs-halves > div { padding: 8px; border-radius: 10px; background: var(--bs-soft); }
 .bs-half-t { margin: 0 0 6px; font-size: .85rem; }
+/* 7個・8個（128通り・256通り）は、小さい丸にして詰めて並べる */
+.bs-huge { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; margin: 4px 0 12px; font-weight: 700; color: var(--bs-sub); }
+.bs-huge i { font-style: normal; color: #b8c1cc; }
+.bs-huge b { font-size: 2.4rem; line-height: 1; color: #d98a00; }
+.bs-huge small { font-size: 1rem; color: var(--bs-sub); }
+.bs-dense .bs-all { gap: 3px; }
+.bs-dense .bs-all li { padding: 2px 4px; border-radius: 6px; }
+.bs-dense .bs-mini { gap: 2px; }
+.bs-dense .bs-mini i { width: 9px; height: 9px; box-shadow: none; }
+.bs-dense .bs-mini code { margin-left: 3px; font-size: .7rem; }
 
 /* 電球の数と合図の数の表 */
 .bs-table { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-variant-numeric: tabular-nums; }

@@ -2,7 +2,7 @@
 // 動き・判定は src/utils/bit-signal/（UI非依存）にあり、この画面はそれを呼んで表示するだけ。
 //   電球の列（タップでつく・消える）、見つけた合図のノート、全部の光り方、電球の数と合図の数の表
 // シナリオは左の引き出し（スマホでは上の帯から開く）、問題は作業台の上に出す。作りはトランザクションシミュレーターにそろえた。
-import { Board, LIST_LIMIT, MAX_BULBS, MIN_BULBS, allPatterns, patternCount } from '../../utils/bit-signal/board.ts';
+import { Board, DENSE_FROM, MAX_BULBS, MIN_BULBS, allPatterns, patternCount } from '../../utils/bit-signal/board.ts';
 import {
   BIT_SCENARIOS, scenarioById, judgeDo, answerQuiz, answerNum, answerBulbs, currentStep, meter,
   type BitScenario, type BitEvent, type StepContext,
@@ -520,14 +520,16 @@ class Lab {
     const b = this.board;
     const n = b.count;
     const head = `<p class="bs-sec">👀 電球${n}個の光り方 全部（${patternCount(n)}通り）</p>`;
-    if (n > LIST_LIMIT) {
-      return `<div class="bs-card">${head}<p class="bs-empty">多すぎて並べきれません。電球${n - 1}個の${patternCount(n - 1)}通りに、左の電球の「消えている」「ついている」の2通りがつくので、${patternCount(n - 1)}×2＝${patternCount(n)}通りです。</p></div>`;
-    }
+    const dense = n >= DENSE_FROM;
+    // 7個・8個はたくさん並ぶので、2倍になってきた道のりと大きな数を先に見せる
+    const big = dense
+      ? `<p class="bs-huge">${Array.from({ length: n }, (_, k) => patternCount(k + 1)).map((v, k) => (k === n - 1 ? `<b>${v}</b>` : `<span>${v}</span>`)).join('<i>→</i>')}<small>通り</small></p>`
+      : '';
     const pats = allPatterns(n);
     const item = (k: string) => `<li class="${b.found.includes(k) ? 'bs-got' : ''}">${mini(k, this.showBits)}</li>`;
     if (n === 1) return `<div class="bs-card">${head}<ul class="bs-all">${pats.map(item).join('')}</ul></div>`;
     const half = pats.length / 2;
-    return `<div class="bs-card">${head}
+    return `<div class="bs-card ${dense ? 'bs-dense' : ''}">${head}${big}
       <div class="bs-halves">
         <div><p class="bs-half-t">左の電球が<b>消えている</b>（${half}通り）</p><ul class="bs-all">${pats.slice(0, half).map(item).join('')}</ul></div>
         <div><p class="bs-half-t">左の電球が<b>ついている</b>（${half}通り）</p><ul class="bs-all">${pats.slice(half).map(item).join('')}</ul></div>
@@ -538,7 +540,7 @@ class Lab {
   /** 電球の数と合図の数の表。わかったところだけ数を出し、2倍になっていくのを棒で見せる */
   private tableHtml(): string {
     const known = new Set(this.board.known());
-    const upto = Math.max(3, ...known, this.board.count <= 6 ? this.board.count : 0);
+    const upto = Math.max(3, ...known, this.board.count);
     const maxV = patternCount(upto);
     const rows = Array.from({ length: upto }, (_, k) => k + 1).map((n) => {
       const ok = known.has(n);

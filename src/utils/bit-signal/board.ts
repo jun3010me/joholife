@@ -5,8 +5,8 @@
 
 export const MIN_BULBS = 1;
 export const MAX_BULBS = 8;
-/** 「全部の光り方を見る」で、ひとつずつ並べて見せる電球の数の上限（それより多いと数だけ出す） */
-export const LIST_LIMIT = 6;
+/** 「全部の光り方を見る」で、小さい丸にして詰めて並べる電球の数（7個で128通り、8個で256通り） */
+export const DENSE_FROM = 7;
 
 /** 電球 n 個で送れる合図の数（2の n 乗） */
 export const patternCount = (n: number): number => 2 ** n;
