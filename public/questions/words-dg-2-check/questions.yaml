@@ -1,0 +1,296 @@
+id: words-dg-2-check
+title: デジタル化の語句②確認問題
+description: スライド「音と画像のデジタル化」で学んだ語句を確かめる
+icon: 🎵
+difficulty: medium
+estimatedTime: 12
+category: デジタル化
+timeOnCertificate: true
+tags:
+  - デジタル化
+  - メディア
+  - 語句
+questions:
+  - id: q1
+    type: single-choice
+    title: A/D変換の順番
+    description: |
+      アナログの音をデジタルのデータにするときの、正しい手順の順番はどれですか。
+    hint: まず時間で区切り、次に段階に当てはめ、最後に0と1に
+    options:
+      - id: a
+        text: 標本化 → 量子化 → 符号化
+        isCorrect: true
+        explanation: 一定の時間ごとに値を取り出し、段階の整数にして、0と1の並びにします。
+      - id: b
+        text: 量子化 → 標本化 → 符号化
+        isCorrect: false
+        explanation: 先に値を取り出さないと、段階に当てはめられません。
+      - id: c
+        text: 符号化 → 標本化 → 量子化
+        isCorrect: false
+        explanation: 符号化は、最後に0と1の並びに置きかえる手順です。
+      - id: d
+        text: 標本化 → 符号化 → 量子化
+        isCorrect: false
+        explanation: 0と1の並びにする前に、段階の整数に当てはめておく必要があります。
+    difficulty: easy
+    points: 10
+    explanation: |
+      A/D変換は 標本化 → 量子化 → 符号化 の順に行います。
+
+  - id: q2
+    type: single-choice
+    title: サンプリング周波数の意味
+    description: |
+      音楽CDのサンプリング周波数は **44.1kHz** です。これはどういう意味ですか。
+    hint: kは1000倍、Hzは1秒間の回数
+    options:
+      - id: a
+        text: 1秒間に44100回、音の値を取り出す
+        isCorrect: true
+        explanation: 44.1kHz＝44100Hz で、1秒間に44100回標本化します。
+      - id: b
+        text: 1秒間に44.1回、音の値を取り出す
+        isCorrect: false
+        explanation: kは1000倍を表すので、44100回です。
+      - id: c
+        text: 音の大きさを44100段階に分ける
+        isCorrect: false
+        explanation: 段階に分けるのは量子化で、段階の数は量子化ビット数で決まります。
+      - id: d
+        text: 1秒間の音を44100ビットで記録する
+        isCorrect: false
+        explanation: データ量はサンプリング周波数だけでは決まりません。
+    difficulty: easy
+    points: 10
+    explanation: |
+      サンプリング周波数が高いほど元の波に近くなりますが、データ量は大きくなります。
+
+  - id: q3
+    type: single-choice
+    title: 量子化ビット数と段階
+    description: |
+      量子化ビット数が **3ビット** のとき、音の値は何段階で表されますか。
+    hint: 3ビットで表せるパターンの数
+    options:
+      - id: a
+        text: 8段階
+        isCorrect: true
+        explanation: 2の3乗＝8段階です。
+      - id: b
+        text: 3段階
+        isCorrect: false
+        explanation: ビット数と段階の数は同じではありません。
+      - id: c
+        text: 6段階
+        isCorrect: false
+        explanation: 2×3 ではなく、2の3乗です。
+      - id: d
+        text: 9段階
+        isCorrect: false
+        explanation: 3の2乗ではなく、2の3乗です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      量子化ビット数がnビットなら、2のn乗段階です。ビット数が多いほど量子化誤差が小さくなります。
+
+  - id: q4
+    type: single-choice
+    title: 音のデータ量
+    description: |
+      サンプリング周波数 8kHz、量子化ビット数 8ビット、モノラル（1チャンネル）で、**10秒間**録音しました。
+      データ量は何バイトですか（圧縮はしないものとします）。
+    hint: 8000 × 8 × 10 × 1 を計算して、8で割る
+    options:
+      - id: a
+        text: 80,000バイト
+        isCorrect: true
+        explanation: 8000×8×10×1＝640,000ビット、8で割って80,000バイトです。
+      - id: b
+        text: 640,000バイト
+        isCorrect: false
+        explanation: これはビットで表した値です。8で割るとバイトになります。
+      - id: c
+        text: 160,000バイト
+        isCorrect: false
+        explanation: ステレオ（2チャンネル）として計算しています。
+      - id: d
+        text: 8,000バイト
+        isCorrect: false
+        explanation: 秒数（10秒）をかけ忘れています。
+    difficulty: medium
+    points: 10
+    explanation: |
+      音のデータ量（ビット）＝ サンプリング周波数 × 量子化ビット数 × 秒数 × チャンネル数。最後に8で割るとバイトです。
+
+  - id: q5
+    type: single-choice
+    title: 解像度を上げると
+    description: |
+      同じ写真を、**解像度を上げて**（画素の数を増やして）デジタル化しました。どうなりますか。
+    hint: 画素の数が増えると、記録するものも増える
+    options:
+      - id: a
+        text: 細かいところまで表せるが、データ量は大きくなる
+        isCorrect: true
+        explanation: 画素が多いほど細かく表せ、そのぶんデータ量も増えます。
+      - id: b
+        text: 細かいところまで表せて、データ量も小さくなる
+        isCorrect: false
+        explanation: 画素が増えるので、データ量は大きくなります。
+      - id: c
+        text: 表せる色の数が増える
+        isCorrect: false
+        explanation: 色の数は、階調（色深度）で決まります。
+      - id: d
+        text: ふちのギザギザが目立つようになる
+        isCorrect: false
+        explanation: ギザギザが目立つのは、解像度が低いときです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      解像度は画素の細かさです。解像度が高いほど細かく表せますが、データ量は大きくなります。
+
+  - id: q6
+    type: single-choice
+    title: 文書の圧縮
+    description: |
+      プログラムや文書のファイルを圧縮するときは、ふつう**可逆圧縮**を使います。その理由はどれですか。
+    hint: 1文字でも変わったら、どうなる？
+    options:
+      - id: a
+        text: 1文字でも変わると困るので、完全に元にもどせる必要があるから
+        isCorrect: true
+        explanation: プログラムは1文字ちがうだけで動かなくなります。だから可逆圧縮を使います。
+      - id: b
+        text: 非可逆圧縮より、いつも小さく圧縮できるから
+        isCorrect: false
+        explanation: ふつうは、非可逆圧縮のほうが小さくできます。
+      - id: c
+        text: 文書は人が気づかない部分を省けるから
+        isCorrect: false
+        explanation: それは非可逆圧縮の考え方で、写真や音楽に使います。
+      - id: d
+        text: 可逆圧縮は、展開しなくても読めるから
+        isCorrect: false
+        explanation: 可逆圧縮したデータも、使うときには展開します。
+    difficulty: easy
+    points: 10
+    explanation: |
+      完全に元にもどせるのが可逆圧縮（ZIP・PNGなど）、元にはもどせないかわりに大きく縮むのが非可逆圧縮（JPEG・MP3など）です。
+
+  - id: q7
+    type: single-choice
+    title: 光の三原色
+    description: |
+      パソコンの画面で、**赤（R）と緑（G）**の光だけを同じ強さで混ぜると、何色に見えますか。
+    hint: 光は混ぜるほど明るくなる（加法混色）
+    options:
+      - id: a
+        text: 黄
+        isCorrect: true
+        explanation: 赤と緑の光を混ぜると黄になります。
+      - id: b
+        text: 白
+        isCorrect: false
+        explanation: R・G・Bの3つ全部を混ぜると白になります。
+      - id: c
+        text: シアン
+        isCorrect: false
+        explanation: シアンは、緑と青の光を混ぜた色です。
+      - id: d
+        text: 黒
+        isCorrect: false
+        explanation: 光を混ぜると明るくなるので、黒にはなりません。
+    difficulty: easy
+    points: 10
+    explanation: |
+      画面はRGBの加法混色、印刷はCMYのインクの減法混色です。
+
+  - id: q8
+    type: single-choice
+    title: 画像のデータ量
+    description: |
+      横800画素×縦600画素、**24ビットフルカラー**の画像のデータ量は何バイトですか（圧縮はしないものとします）。
+    hint: 24ビットは何バイト？
+    options:
+      - id: a
+        text: 1,440,000バイト
+        isCorrect: true
+        explanation: 800×600＝480,000画素、1画素3バイトなので、480,000×3＝1,440,000バイトです。
+      - id: b
+        text: 480,000バイト
+        isCorrect: false
+        explanation: 1画素を1バイトとして計算しています。24ビットは3バイトです。
+      - id: c
+        text: 11,520,000バイト
+        isCorrect: false
+        explanation: これはビットで表した値です。8で割るとバイトになります。
+      - id: d
+        text: 1,400バイト
+        isCorrect: false
+        explanation: 800と600を足して計算しています。画素数は横×縦です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      画像のデータ量（ビット）＝ 横の画素数 × 縦の画素数 × 1画素のビット数。8で割るとバイトです。
+
+  - id: q9
+    type: single-choice
+    title: 拡大してもなめらか
+    description: |
+      学校のロゴを、大きなポスターに拡大して印刷しても、ふちがギザギザにならないようにしたい。
+      どの形式で作っておくとよいですか。
+    hint: 画素の集まりではなく、図形をかく手順で記録する
+    options:
+      - id: a
+        text: ベクタ形式
+        isCorrect: true
+        explanation: 座標や線の情報で記録するので、拡大してもなめらかなままです。
+      - id: b
+        text: ラスタ形式
+        isCorrect: false
+        explanation: 画素の集まりなので、拡大するとギザギザになります。
+      - id: c
+        text: 非可逆圧縮
+        isCorrect: false
+        explanation: 圧縮の方法で、拡大したときのなめらかさとは関係ありません。
+      - id: d
+        text: ランレングス符号化
+        isCorrect: false
+        explanation: 圧縮の方法で、拡大したときのなめらかさとは関係ありません。
+    difficulty: easy
+    points: 10
+    explanation: |
+      ロゴや図形はベクタ形式（ドロー系）、写真はラスタ形式（ペイント系）が向いています。
+
+  - id: q10
+    type: single-choice
+    title: ランレングス符号化
+    description: |
+      次の文字の並びを、ランレングス符号化（文字と、続く個数で表す方法）で表したものはどれですか。
+
+      AAAABBBBBBCC
+    hint: 同じ文字が何個続くかを数える
+    options:
+      - id: a
+        text: A4B6C2
+        isCorrect: true
+        explanation: Aが4個、Bが6個、Cが2個です。
+      - id: b
+        text: A6B4C2
+        isCorrect: false
+        explanation: AとBの個数が入れかわっています。
+      - id: c
+        text: A4B5C2
+        isCorrect: false
+        explanation: Bは6個続いています。
+      - id: d
+        text: ABC
+        isCorrect: false
+        explanation: 個数がないので、元にもどせません。
+    difficulty: easy
+    points: 10
+    explanation: |
+      ランレングス符号化は、同じものが長く続くデータほどよく縮みます。完全に元にもどせる可逆圧縮です。

@@ -1,0 +1,294 @@
+id: words-dg-3-check
+title: デジタル化の語句③確認問題
+description: スライド「論理回路」で学んだ語句を確かめる
+icon: 🔀
+difficulty: medium
+estimatedTime: 12
+category: デジタル化
+timeOnCertificate: true
+tags:
+  - デジタル化
+  - 論理回路
+  - 語句
+questions:
+  - id: q1
+    type: single-choice
+    title: 両方1のときだけ1
+    description: |
+      入力が**両方とも1のときだけ**、出力が1になる論理ゲートはどれですか。
+    hint: 2つのスイッチを直列につないだ電球
+    options:
+      - id: a
+        text: 論理積（AND）
+        isCorrect: true
+        explanation: 両方1のときだけ1になります。論理式ではA・Bです。
+      - id: b
+        text: 論理和（OR）
+        isCorrect: false
+        explanation: ORは、どちらか一方でも1なら1になります。
+      - id: c
+        text: 否定（NOT）
+        isCorrect: false
+        explanation: NOTは入力が1つで、反転するだけです。
+      - id: d
+        text: 排他的論理和（XOR）
+        isCorrect: false
+        explanation: XORは、2つの入力がちがうときだけ1になります。
+    difficulty: easy
+    points: 10
+    explanation: |
+      ANDは「かつ」、ORは「または」、NOTは「でない」と読みます。
+
+  - id: q2
+    type: single-choice
+    title: 並列のスイッチ
+    description: |
+      2つのスイッチを枝分かれ（並列）につないだ電球は、どちらか一方でもオンなら光ります。
+      これと同じ働きをする論理ゲートはどれですか。
+    hint: どちらか一方でも1なら1
+    options:
+      - id: a
+        text: 論理和（OR）
+        isCorrect: true
+        explanation: どちらか一方でも1なら1になります。論理式ではA＋Bです。
+      - id: b
+        text: 論理積（AND）
+        isCorrect: false
+        explanation: ANDは直列のスイッチで、両方オンのときだけ光ります。
+      - id: c
+        text: 否定（NOT）
+        isCorrect: false
+        explanation: NOTは入力を反転するゲートです。
+      - id: d
+        text: NAND
+        isCorrect: false
+        explanation: NANDは、両方1のときだけ0になります。
+    difficulty: easy
+    points: 10
+    explanation: |
+      ORでは 1＋1 も 1 です。
+
+  - id: q3
+    type: single-choice
+    title: 真理値表の行の数
+    description: |
+      入力が **4つ**（A・B・C・D）ある回路の真理値表を作ります。入力の組み合わせは何行になりますか。
+    hint: 入力1つにつき、0と1の2通り
+    options:
+      - id: a
+        text: 16行
+        isCorrect: true
+        explanation: 2の4乗＝16行です。
+      - id: b
+        text: 4行
+        isCorrect: false
+        explanation: 入力の数ではなく、組み合わせの数を考えます。
+      - id: c
+        text: 8行
+        isCorrect: false
+        explanation: 8行になるのは、入力が3つのときです。
+      - id: d
+        text: 32行
+        isCorrect: false
+        explanation: 32行になるのは、入力が5つのときです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      入力がn個なら、真理値表は2のn乗の行になります。
+
+  - id: q4
+    type: single-choice
+    title: 出力が0になる入力
+    description: |
+      論理式 **A・B ＋ C** の出力が **0** になる入力はどれですか。
+    hint: ANDを先に計算してから、ORを計算する
+    options:
+      - id: a
+        text: A＝0、B＝1、C＝0
+        isCorrect: true
+        explanation: A・B＝0、それにCの0を＋して、0です。
+      - id: b
+        text: A＝1、B＝1、C＝0
+        isCorrect: false
+        explanation: A・B＝1 なので、出力は1です。
+      - id: c
+        text: A＝0、B＝0、C＝1
+        isCorrect: false
+        explanation: C＝1 なので、出力は1です。
+      - id: d
+        text: A＝1、B＝0、C＝1
+        isCorrect: false
+        explanation: C＝1 なので、出力は1です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      ・は＋より先に計算します。A・B＋C は「（AかつB）またはC」です。
+
+  - id: q5
+    type: single-choice
+    title: 計算の順番
+    description: |
+      論理式で、NOT・AND・OR が1つの式にまざっているとき、（　）がなければ、どの順に計算しますか。
+    hint: ふつうの計算で、かけ算はたし算より先
+    options:
+      - id: a
+        text: NOT → AND → OR
+        isCorrect: true
+        explanation: 否定を先にし、・（AND）は＋（OR）より先に計算します。
+      - id: b
+        text: OR → AND → NOT
+        isCorrect: false
+        explanation: 順番が逆です。
+      - id: c
+        text: AND → OR → NOT
+        isCorrect: false
+        explanation: NOT（否定）は最初に計算します。
+      - id: d
+        text: 左から順に計算する
+        isCorrect: false
+        explanation: 左からではなく、決まった順番があります。
+    difficulty: easy
+    points: 10
+    explanation: |
+      NOT → AND → OR の順です。先に計算したいところは（　）でくくります。
+
+  - id: q6
+    type: single-choice
+    title: XORが1になるとき
+    description: |
+      排他的論理和（XOR）A⊕B の出力が **1** になるのは、どんなときですか。
+    hint: ORとのちがいは、両方1のとき
+    options:
+      - id: a
+        text: AとBがちがうとき
+        isCorrect: true
+        explanation: XORは、2つの入力がちがうときだけ1になります。
+      - id: b
+        text: AとBが両方1のとき
+        isCorrect: false
+        explanation: 両方1のとき、XORは0です。これはANDの動きです。
+      - id: c
+        text: AとBが両方0のとき
+        isCorrect: false
+        explanation: 両方0のとき、XORは0です。
+      - id: d
+        text: AとBのどちらか一方でも1のとき
+        isCorrect: false
+        explanation: これはORの動きです。XORは両方1のとき0になります。
+    difficulty: easy
+    points: 10
+    explanation: |
+      XORは A・B̅ ＋ A̅・B と表せます。半加算器の和にも使われます。
+
+  - id: q7
+    type: single-choice
+    title: NANDの動き
+    description: |
+      **NAND** の動きを正しく説明したものはどれですか。
+    hint: ANDの出力を反転したもの
+    options:
+      - id: a
+        text: 両方1のときだけ0になり、それ以外は1
+        isCorrect: true
+        explanation: ANDの出力を反転したので、両方1のときだけ0です。
+      - id: b
+        text: 両方0のときだけ1になり、それ以外は0
+        isCorrect: false
+        explanation: これはNOR（ORの反転）の動きです。
+      - id: c
+        text: 両方1のときだけ1になり、それ以外は0
+        isCorrect: false
+        explanation: これはANDの動きです。
+      - id: d
+        text: 2つの入力がちがうときだけ1になる
+        isCorrect: false
+        explanation: これはXORの動きです。
+    difficulty: medium
+    points: 10
+    explanation: |
+      NANDだけを組み合わせても、AND・OR・NOTのすべてを作れます。
+
+  - id: q8
+    type: single-choice
+    title: ド・モルガンの法則
+    description: |
+      A・B **全体の否定**（A・B の上に、全体にかかる線を引いたもの）と等しいものはどれですか。
+    hint: それぞれを否定して、ANDとORを入れかえる
+    options:
+      - id: a
+        text: A̅ ＋ B̅
+        isCorrect: true
+        explanation: ド・モルガンの法則で、それぞれを否定して・を＋に入れかえます。
+      - id: b
+        text: A̅ ・ B̅
+        isCorrect: false
+        explanation: それぞれを否定するだけでなく、・を＋に入れかえる必要があります。
+      - id: c
+        text: A ＋ B
+        isCorrect: false
+        explanation: 否定の線が消えてしまっています。
+      - id: d
+        text: A ・ B
+        isCorrect: false
+        explanation: 全体の否定がなくなっています。
+    difficulty: medium
+    points: 10
+    explanation: |
+      A・B 全体の否定は A̅＋B̅、A＋B 全体の否定は A̅・B̅ です。真理値表で確かめられます。
+
+  - id: q9
+    type: single-choice
+    title: 半加算器の出力
+    description: |
+      半加算器に A＝1、B＝1 を入力しました。出力はどうなりますか。
+    hint: 2進数で 1＋1 はいくつ？
+    options:
+      - id: a
+        text: 桁上がり C＝1、和 S＝0
+        isCorrect: true
+        explanation: 1＋1＝10（2進数）なので、桁上がりが1、和が0です。
+      - id: b
+        text: 桁上がり C＝0、和 S＝1
+        isCorrect: false
+        explanation: 1＋0 や 0＋1 のときの出力です。
+      - id: c
+        text: 桁上がり C＝1、和 S＝1
+        isCorrect: false
+        explanation: 2進数の11は3です。1＋1は2なので10です。
+      - id: d
+        text: 桁上がり C＝0、和 S＝0
+        isCorrect: false
+        explanation: 0＋0 のときの出力です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      半加算器の和 S は A⊕B（XOR）、桁上がり C は A・B（AND）と同じ動きです。
+
+  - id: q10
+    type: single-choice
+    title: 多数決回路
+    description: |
+      3人（A・B・C）のうち2人以上が賛成（1）なら1を出す多数決回路 **A・B ＋ B・C ＋ C・A** があります。
+      出力が **0** になる入力はどれですか。
+    hint: 賛成している人を数える
+    options:
+      - id: a
+        text: A＝1、B＝0、C＝0
+        isCorrect: true
+        explanation: 賛成が1人だけなので、どのANDも0で、出力は0です。
+      - id: b
+        text: A＝1、B＝1、C＝0
+        isCorrect: false
+        explanation: A・B＝1 なので、出力は1です。
+      - id: c
+        text: A＝0、B＝1、C＝1
+        isCorrect: false
+        explanation: B・C＝1 なので、出力は1です。
+      - id: d
+        text: A＝1、B＝1、C＝1
+        isCorrect: false
+        explanation: 3人とも賛成なので、出力は1です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      やりたいことを真理値表にして、出力が1になる組み合わせをANDで表し、ORでつなぐと回路を設計できます。

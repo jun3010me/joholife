@@ -59,7 +59,7 @@ export const UNIT_MAP: UnitCategory[] = [
     section: 'unit',
     title: 'デジタル化',
     icon: '💾',
-    order: ['binary_conversion', 'hex_conversion', 'image_digitization', 'logic-circuits'],
+    order: ['words-dg-1', 'words-dg-2', 'words-dg-3', 'binary_conversion', 'hex_conversion', 'image_digitization', 'logic-circuits'],
   },
   {
     id: 'ethics',
@@ -200,6 +200,9 @@ export const SCENARIO_OF: Record<string, { tool: string; scenario: string }> = {
   'words-cr-1': { tool: 'quiz', scenario: 'words-cr-1-check' },
   'words-cr-2': { tool: 'quiz', scenario: 'words-cr-2-check' },
   'words-cr-3': { tool: 'quiz', scenario: 'words-cr-3-check' },
+  'words-dg-1': { tool: 'quiz', scenario: 'words-dg-1-check' },
+  'words-dg-2': { tool: 'quiz', scenario: 'words-dg-2-check' },
+  'words-dg-3': { tool: 'quiz', scenario: 'words-dg-3-check' },
 };
 
 /** シミュレータの URL（ツールID → ページ）。問題演習からシナリオを開くリンクに使う */
