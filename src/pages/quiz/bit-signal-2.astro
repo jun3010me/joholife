@@ -1,0 +1,17 @@
+---
+// 豆電球の合図課題②：シナリオのこの端末の記録か、シミュレータの保存JSONを提出して、修了証を発行する
+import Layout from '../../layouts/Layout.astro';
+import FileQuizShell from '../../components/quiz/FileQuizShell.astro';
+import { bitSignalTaskById } from '../../components/quiz/bit-signal-tasks.ts';
+
+const task = bitSignalTaskById('bit-signal-2')!;
+---
+
+<Layout title={`${task.title} - じょうほうらいふ`}>
+  <FileQuizShell task={task.id} />
+</Layout>
+
+<script>
+  import { mountBitSignalSubmit } from '../../components/quiz/bit-signal-submit.ts';
+  mountBitSignalSubmit();
+</script>

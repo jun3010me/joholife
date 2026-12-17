@@ -1,0 +1,43 @@
+---
+// bit-signal.astro：豆電球の合図シミュレータ
+// 豆電球をタップして合図を作り、電球を1個増やすと合図の数が2倍になることを体験する。ビットと2進数の入口。
+import Layout from '../layouts/Layout.astro';
+import '../styles/bit-signal.css';
+import '../styles/kiroku-transfer.css';
+---
+
+<Layout title="豆電球の合図シミュレータ" description="豆電球をタップして合図を作り、電球を1個増やすと合図の数が2倍になることを体験できます。ビットと2進数の入口です。">
+  <div class="bs-page" id="bs-app">
+    <aside class="bs-side bs-card" id="bs-side">
+      <h2>シナリオ <span class="bs-progress" id="bs-progress"></span></h2>
+      <select class="bs-select" id="bs-scenario" aria-label="シナリオ"></select>
+      <p class="bs-desc" id="bs-desc"></p>
+      <ol class="bs-steps" id="bs-steps"></ol>
+      <div id="bs-done"></div>
+    </aside>
+
+    <div class="bs-bench">
+      <button class="bs-stepbar" type="button" id="bs-stepbar" aria-controls="bs-side"></button>
+      <div class="bs-head">
+        <div>
+          <h1>💡 豆電球の合図シミュレータ</h1>
+          <p class="bs-lead">豆電球をつけたり消したりして、合図を送ってみよう。</p>
+        </div>
+        <div class="bs-menu">
+          <button type="button" class="bs-btn bs-btn-sm" id="bs-btn-save">💾 保存</button>
+          <button type="button" class="bs-btn bs-btn-sm" id="bs-btn-load">📁 読込</button>
+          <button type="button" class="bs-btn bs-btn-sm" id="bs-btn-kiroku" title="この端末の学習記録を書き出す・読み込む">🗂️ 学習記録</button>
+          <input type="file" id="bs-file" accept=".json,application/json" hidden>
+        </div>
+      </div>
+      <div id="bs-quiz"></div>
+      <div class="bs-stage" id="bs-stage"></div>
+    </div>
+    <div class="bs-toast" id="bs-toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+    import { mountBitSignalLab } from '../components/bit-signal/lab-ui.ts';
+    mountBitSignalLab();
+  </script>
+</Layout>
