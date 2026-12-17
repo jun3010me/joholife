@@ -675,6 +675,34 @@ questionSets:
   difficulty: medium
   estimatedTime: 20
   category: 暗号・認証
+- id: bit-signal-1
+  title: 豆電球の合図①豆電球で合図を作ろう
+  description: 豆電球をつけたり消したりして合図を作り、電球を1個増やすと合図の数が2倍になることを確かめる
+  icon: 💡
+  difficulty: easy
+  estimatedTime: 10
+  category: デジタル化
+- id: bit-signal-2
+  title: 豆電球の合図②電球の数から、合図の数を考えよう
+  description: 「4個の豆電球で、合図は何パターン？」のように、電球の数から送れる合図の数を答える
+  icon: 💡
+  difficulty: easy
+  estimatedTime: 10
+  category: デジタル化
+- id: bit-signal-3
+  title: 豆電球の合図③合図の数から、電球の数を考えよう
+  description: 「8パターン送るには、豆電球はいくつ？」「17パターンなら？」のように、必要な電球の数を答える
+  icon: 💡
+  difficulty: easy
+  estimatedTime: 10
+  category: デジタル化
+- id: bit-signal-4
+  title: 豆電球の合図④電球1個が「ビット」
+  description: 豆電球の光り方を0と1で書き、「ビット」と「2進数」という名前を知る
+  icon: 💡
+  difficulty: easy
+  estimatedTime: 10
+  category: デジタル化
 - id: words-dg-1
   title: デジタル化の語句①数と文字の表し方
   description: スライドで、ビット・バイト・2進数・16進数・2の補数・文字コードなどの語句を学んでから、確認問題に挑戦する

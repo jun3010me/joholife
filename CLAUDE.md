@@ -149,6 +149,7 @@
 | DB正規化 `database-simulator` | シナリオ①（`?mode=free` で自由モード。シナリオは前回の続きから） | `state` は保存JSONと同じ形（`buildSaveData()`） | なし |
 | パリティ `parity-check` | 今までどおり（`?scenario=even-odd／two-dim` でそのステージへ） | 課題①=`even-odd`、課題②=`two-dim`。終わったかだけ（`utils/parity-check/progress.ts`） | 操作の記録は `joholife:parity-check:v1` のまま |
 | トランザクション `transaction-simulator` | 自由に試す：排他制御（`?scenario=` でシナリオ） | `state` は「💾 保存」と同じ形（`buildSaveData()`、手順のクリアだけ） | なし |
+| 豆電球の合図 `bit-signal` | シナリオ①（記録があれば続きから。`?mode=free` で自由に試す） | `state` は「💾 保存」と同じ形（`buildSaveData()`、手順のクリアとまちがえた回数） | なし |
 - どれもメニューに「🗂️ 学習記録」ボタン（`src/components/quiz/kiroku-menu.ts` の `mountKirokuMenu`）。読み込んだら自動保存を止めて `location.reload()` する
 - テスト（`src/utils/joholife-storage/__tests__/unit-map.test.ts`）が、IDの重なりと、問題データがあるかを確かめる
 
@@ -1196,6 +1197,18 @@ DB正規化と同じように、本体（`public/network-simulator/scripts/core/
 - **問題演習**：`/quiz/transaction-1`〜`5`（`src/pages/quiz/transaction-*.astro`、提出画面 `src/components/quiz/tx-submit.ts`、修了証はSQLシナリオ課題と同じ形で「問題でまちがえた回数」を印字）。この端末の記録かJSONファイルで判定
 - テスト：`src/utils/transaction-simulator/__tests__/`（エンジンの動き・全シナリオの通し・記録と提出）。lint は `tsconfig.transaction-simulator.json`
 
+## 豆電球の合図シミュレータ（2026-12-17〜）
+
+`/bit-signal`。豆電球をタップしてつけたり消したりし、光り方を合図にする。電球を1個増やすと合図の数が2倍になることを体験してから、「電球1個分＝ビット」「0と1の並べ方＝2進数」と名前をつける。デジタル化の単元の入口（語句スライド words-dg-1 の前）。
+
+- **動き（UI非依存・テストあり）**：`src/utils/bit-signal/`
+  - `board.ts`：電球の並びと見つけた合図。電球は左に足す（2進数の桁と同じ向き）。`patternCount(n)=2**n`、`minBulbs(need)`、`allPatterns(n)`。表に出す数は、全部見つけたか全部見たものだけ（`known()`）
+  - `scenarios.ts`：シナリオ①〜④（`make-signals`・`count-patterns`・`count-bulbs`・`bit-name`）。手順は `do`（操作）・`quiz`（選ぶ）・`num`（数を書く。全角・「通り」「個」もOK）・`bulbs`（電球の数を変えて「✅ 電球○個で答える」）。③の17パターンは、4個と答えると「あと1パターン足りません」
+  - `record.ts`：シナリオの記録（`joholife:bit-signal:v1:progress`）・保存JSON（`simulator: 'bit-signal'`）・提出の判定
+- **画面**：`src/components/bit-signal/lab-ui.ts`、`src/styles/bit-signal.css`（`bs-` で始まるクラス、作りはトランザクションにそろえた）、ページ `src/pages/bit-signal.astro`。「👀 全部の光り方を見る」は左の電球で半分に分けて「前の合図×2」を見せる（8個の256通りまで全部並べる。7個からは小さい丸で詰め、2→4→…と2倍になってきた数を大きく出す）
+- **問題演習**：`/quiz/bit-signal-1`〜`4`（`src/pages/quiz/bit-signal-*.astro`、課題文 `src/components/quiz/bit-signal-tasks.ts`、提出 `bit-signal-submit.ts`、画面は共通部品の `file-quiz.ts`）。デジタル化カテゴリの先頭。語句スライド①の「ビット」に「やってみる」リンクがある
+- テスト：`src/utils/bit-signal/__tests__/`（2倍・必要な電球の数・全シナリオの通し・まちがいの助言・記録と提出）。lint は `tsconfig.bit-signal.json`
+
 ## データ分析⑭「自分で問いを立てて分析しよう」（2026-12-11〜）
 
 `/data-analysis?scenario=my-research`。用意したデータ（SSDSE-E・B・C）から生徒が自分でテーマを決め、仮説→調べ方→分析→わかったこと→考察を書き、A4（縦）1枚のレポート画像にまとめる。正解はないので修了証・問題演習はない（成果物のレポートをロイロノートなどで提出し、先生がルーブリックで見る）。個人で取り組む。
@@ -1221,3 +1234,4 @@ DB正規化と同じように、本体（`public/network-simulator/scripts/core/
 - パリティ：操作の記録（`joholife:parity-check:v1`）を `buildSave` で保存JSONの形にして判定
 - DB正規化シミュレータ：`joholife:database-simulator:v1:progress` のそのシナリオが `done` なら合格（`readDbRecord`）。途中なら止まっている手順を伝える。正規化①〜③の提出ページ（`database-normalization*.astro`）は、ファイルのときは今までどおりテーブルの形で判定し、この端末の記録のときはシナリオを終えたかで判定する。SQL④〜⑥は `sql-scenario-submit.ts` の `validateLocalRecord`
 - トランザクションシミュレーター：`joholife:transaction-simulator:v1:progress` のそのシナリオの `state`（保存JSONと同じ形）で判定（`validateTxLocal`）
+- 豆電球の合図シミュレータ：`joholife:bit-signal:v1:progress` のそのシナリオの `state`（保存JSONと同じ形）で判定（`validateBitLocal`）
