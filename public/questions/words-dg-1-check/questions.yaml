@@ -1,0 +1,295 @@
+id: words-dg-1-check
+title: デジタル化の語句①確認問題
+description: スライド「数と文字の表し方」で学んだ語句を確かめる
+icon: 🔢
+difficulty: easy
+estimatedTime: 10
+category: デジタル化
+timeOnCertificate: true
+tags:
+  - デジタル化
+  - 2進数
+  - 語句
+questions:
+  - id: q1
+    type: single-choice
+    title: デジタルのよいところ
+    description: |
+      アナログにくらべて、**デジタル**で表すことのよいところはどれですか。
+    hint: 何度コピーしても、0と1の並びは同じ
+    options:
+      - id: a
+        text: コピーや送信をくり返しても、劣化しない
+        isCorrect: true
+        explanation: 0と1の並びは、そのまま写せるので劣化しません。
+      - id: b
+        text: 細かい変化を、まったく失わずに表せる
+        isCorrect: false
+        explanation: とびとびの数値に区切るので、細かい変化がわずかに失われることがあります。
+      - id: c
+        text: 針の時計のように、連続した変化をそのまま表せる
+        isCorrect: false
+        explanation: これはアナログの特徴です。
+      - id: d
+        text: 0と1のほかにも数字を使うので、たくさんの量を表せる
+        isCorrect: false
+        explanation: デジタルは0と1だけで表します。
+    difficulty: easy
+    points: 10
+    explanation: |
+      デジタルにすると、劣化しない・編集しやすい・文字も音も画像もまとめて扱える、というよいところがあります。
+
+  - id: q2
+    type: single-choice
+    title: 区別に必要なビット数
+    description: |
+      クラスの32人に、1人ずつちがう番号を0と1の並びでつけます。
+      最低何ビットあれば足りますか。
+    hint: 2を何回かけると32になる？
+    options:
+      - id: a
+        text: 5ビット
+        isCorrect: true
+        explanation: 2の5乗＝32通りなので、5ビットで足ります。
+      - id: b
+        text: 4ビット
+        isCorrect: false
+        explanation: 2の4乗＝16通りしか表せないので、足りません。
+      - id: c
+        text: 6ビット
+        isCorrect: false
+        explanation: 6ビットでも足りますが、最低限ではありません（64通り）。
+      - id: d
+        text: 32ビット
+        isCorrect: false
+        explanation: 人数とビット数は同じではありません。ビットが1つ増えるごとに表せる数は2倍になります。
+    difficulty: easy
+    points: 10
+    explanation: |
+      nビットで表せるのは2のn乗通りです。
+
+  - id: q3
+    type: single-choice
+    title: 2進数を10進数に
+    description: |
+      2進数の **1011** を10進数に直すと、いくつですか。
+    hint: 右から1、2、4、8の重み
+    options:
+      - id: a
+        text: 11
+        isCorrect: true
+        explanation: 8＋2＋1＝11 です。
+      - id: b
+        text: 13
+        isCorrect: false
+        explanation: 13を2進数にすると1101です。1と0の位置をよく見ましょう。
+      - id: c
+        text: 9
+        isCorrect: false
+        explanation: 9は2進数で1001です。2の桁も1になっています。
+      - id: d
+        text: 1011
+        isCorrect: false
+        explanation: 2進数の並びを、そのまま10進数として読んではいけません。
+    difficulty: easy
+    points: 10
+    explanation: |
+      1の桁の重みを足します。1011 は 8の桁・2の桁・1の桁が1なので、8＋2＋1＝11 です。
+
+  - id: q4
+    type: single-choice
+    title: 10進数を2進数に
+    description: |
+      10進数の **13** を2進数に直したものはどれですか。
+    hint: 2で割り続けて、余りを下から読む
+    options:
+      - id: a
+        text: 1101
+        isCorrect: true
+        explanation: 13＝8＋4＋1 なので1101です。
+      - id: b
+        text: 1011
+        isCorrect: false
+        explanation: 1011は10進数の11です。
+      - id: c
+        text: 1110
+        isCorrect: false
+        explanation: 1110は10進数の14です。
+      - id: d
+        text: 1100
+        isCorrect: false
+        explanation: 1100は10進数の12です。
+    difficulty: easy
+    points: 10
+    explanation: |
+      13÷2＝6あまり1、6÷2＝3あまり0、3÷2＝1あまり1、1÷2＝0あまり1。余りを下から読んで1101です。
+
+  - id: q5
+    type: single-choice
+    title: 2進数を16進数に
+    description: |
+      2進数の **10101111** を16進数に直したものはどれですか。
+    hint: 右から4桁ずつ区切る
+    options:
+      - id: a
+        text: AF
+        isCorrect: true
+        explanation: 1010が10でA、1111が15でFなので、AFです。
+      - id: b
+        text: FA
+        isCorrect: false
+        explanation: 左の4桁と右の4桁が逆になっています。
+      - id: c
+        text: 175
+        isCorrect: false
+        explanation: 175は10進数に直したときの値です。
+      - id: d
+        text: BF
+        isCorrect: false
+        explanation: 1010は10なので、Bではなく Aです。
+    difficulty: easy
+    points: 10
+    explanation: |
+      2進数の4桁が16進数の1桁に当たります。1010→A、1111→F で AF です。
+
+  - id: q6
+    type: single-choice
+    title: 16進数のFF
+    description: |
+      16進数の **FF** を10進数に直すと、いくつですか。
+    hint: Fは15。16進数の2桁で1バイトぶん
+    options:
+      - id: a
+        text: 255
+        isCorrect: true
+        explanation: 15×16＋15＝255 です。2進数では11111111です。
+      - id: b
+        text: 256
+        isCorrect: false
+        explanation: 256は、1バイトで表せるパターンの数です。0から数えるので、いちばん大きい値は255です。
+      - id: c
+        text: 30
+        isCorrect: false
+        explanation: F＋F のように足すのではなく、上の桁は16倍します。
+      - id: d
+        text: 1515
+        isCorrect: false
+        explanation: 15と15を並べるのではなく、上の桁は16倍して足します。
+    difficulty: easy
+    points: 10
+    explanation: |
+      16進数の2桁で00〜FF、つまり10進数の0〜255（1バイトぶん）を表せます。
+
+  - id: q7
+    type: single-choice
+    title: 2の補数を読む
+    description: |
+      8ビットの2の補数で表した **11111011** は、10進数でいくつですか。
+    hint: いちばん左が1なら負の数。反転して1を足すと大きさがわかる
+    options:
+      - id: a
+        text: −5
+        isCorrect: true
+        explanation: 反転すると00000100、1を足すと00000101＝5 なので、−5です。
+      - id: b
+        text: 251
+        isCorrect: false
+        explanation: 負の数を使わず、ふつうの2進数として読んだときの値です。
+      - id: c
+        text: −4
+        isCorrect: false
+        explanation: 反転したあとに、1を足すのを忘れています。
+      - id: d
+        text: 5
+        isCorrect: false
+        explanation: いちばん左のビットが1なので、負の数です。
+    difficulty: medium
+    points: 10
+    explanation: |
+      2の補数では、いちばん左のビットが1なら負の数です。0と1を反転して1を足すと、その大きさがわかります。
+
+  - id: q8
+    type: single-choice
+    title: 単位を直す
+    description: |
+      2MB は何KBですか。このサイトでは1024倍ごとに単位が上がるものとして計算します。
+    hint: 1MB＝1024KB
+    options:
+      - id: a
+        text: 2048KB
+        isCorrect: true
+        explanation: 2×1024＝2048KB です。
+      - id: b
+        text: 2000KB
+        isCorrect: false
+        explanation: 1000倍で計算しています。このサイトでは1024倍で計算します。
+      - id: c
+        text: 256KB
+        isCorrect: false
+        explanation: 8で割るのは、ビットをバイトに直すときです。
+      - id: d
+        text: 16KB
+        isCorrect: false
+        explanation: ビットとバイトの関係（8倍）とまちがえています。
+    difficulty: easy
+    points: 10
+    explanation: |
+      B → KB → MB → GB → TB と、1024倍ごとに単位が上がります。
+
+  - id: q9
+    type: single-choice
+    title: UTF-8のバイト数
+    description: |
+      UTF-8 で、ひらがなは多くが1文字3バイトで表されます。
+      「あいう」の3文字は何バイトですか。
+    hint: 1文字3バイトが3文字
+    options:
+      - id: a
+        text: 9バイト
+        isCorrect: true
+        explanation: 3バイト×3文字＝9バイトです。
+      - id: b
+        text: 3バイト
+        isCorrect: false
+        explanation: 1文字ぶんしか数えていません。
+      - id: c
+        text: 6バイト
+        isCorrect: false
+        explanation: 1文字2バイトとして計算しています（Shift_JISの場合）。
+      - id: d
+        text: 24バイト
+        isCorrect: false
+        explanation: ビットとバイトをまちがえています。
+    difficulty: medium
+    points: 10
+    explanation: |
+      UTF-8 は文字によってバイト数が変わります。英数字は1バイト、日本語は多くが3バイトです。
+
+  - id: q10
+    type: single-choice
+    title: 文字化けの原因
+    description: |
+      メールで送られてきた文書を開くと、意味のわからない文字がたくさん表示されました。
+      いちばん考えられる原因はどれですか。
+    hint: 同じ0と1でも、どの表で読むかで文字が変わる
+    options:
+      - id: a
+        text: 書いたときとちがう文字コードで読みこんだ
+        isCorrect: true
+        explanation: 文字コードがちがうと、同じ0と1の並びが別の文字になります。これが文字化けです。
+      - id: b
+        text: 画面の解像度が低かった
+        isCorrect: false
+        explanation: 解像度が低いと文字がぼやけますが、別の文字にはなりません。
+      - id: c
+        text: 文書のデータ量が大きすぎた
+        isCorrect: false
+        explanation: データ量が大きくても、文字そのものは変わりません。
+      - id: d
+        text: 2の補数で負の数になった
+        isCorrect: false
+        explanation: 2の補数は数の表し方で、文字化けとは関係ありません。
+    difficulty: easy
+    points: 10
+    explanation: |
+      読みこむときの文字コードを、書いたときと同じもの（たとえば UTF-8）に直すと読めるようになります。

@@ -675,6 +675,27 @@ questionSets:
   difficulty: medium
   estimatedTime: 20
   category: 暗号・認証
+- id: words-dg-1
+  title: デジタル化の語句①数と文字の表し方
+  description: スライドで、ビット・バイト・2進数・16進数・2の補数・文字コードなどの語句を学んでから、確認問題に挑戦する
+  icon: 🔢
+  difficulty: easy
+  estimatedTime: 15
+  category: デジタル化
+- id: words-dg-2
+  title: デジタル化の語句②音と画像のデジタル化
+  description: スライドで、標本化・量子化・サンプリング周波数・解像度・RGB・データの圧縮などの語句を学んでから、確認問題に挑戦する
+  icon: 🎵
+  difficulty: medium
+  estimatedTime: 20
+  category: デジタル化
+- id: words-dg-3
+  title: デジタル化の語句③論理回路
+  description: スライドで、論理積・論理和・否定・真理値表・ド・モルガンの法則・半加算器などの語句を学んでから、確認問題に挑戦する
+  icon: 🔀
+  difficulty: medium
+  estimatedTime: 20
+  category: デジタル化
 # 語句スライドの確認問題（一覧には出さず、スライドのまとめから進む）
 - id: words-db-1-check
   title: データベースの語句①確認問題
@@ -774,6 +795,27 @@ questionSets:
   difficulty: medium
   estimatedTime: 12
   category: 暗号・認証
+- id: words-dg-1-check
+  title: デジタル化の語句①確認問題
+  description: スライド「数と文字の表し方」で学んだ語句を確かめる
+  icon: 🔢
+  difficulty: easy
+  estimatedTime: 10
+  category: デジタル化
+- id: words-dg-2-check
+  title: デジタル化の語句②確認問題
+  description: スライド「音と画像のデジタル化」で学んだ語句を確かめる
+  icon: 🎵
+  difficulty: medium
+  estimatedTime: 12
+  category: デジタル化
+- id: words-dg-3-check
+  title: デジタル化の語句③確認問題
+  description: スライド「論理回路」で学んだ語句を確かめる
+  icon: 🔀
+  difficulty: medium
+  estimatedTime: 12
+  category: デジタル化
 - id: python-lesson-1
   title: Pythonレッスン①print（表示する）
   description: Pythonシナリオレッスン「print（表示する）」の全3手順をクリアして、記録を提出する
