@@ -2,10 +2,10 @@
 // 動き・判定は src/utils/bit-signal/（UI非依存）にあり、この画面はそれを呼んで表示するだけ。
 //   電球の列（タップでつく・消える）、見つけた合図のノート、全部の光り方、電球の数と合図の数の表
 // シナリオは左の引き出し（スマホでは上の帯から開く）、問題は作業台の上に出す。作りはトランザクションシミュレーターにそろえた。
-import { Board, DENSE_FROM, MAX_BULBS, MIN_BULBS, allPatterns, patternCount } from '../../utils/bit-signal/board.ts';
+import { Board, DENSE_FROM, MAX_BULBS, MIN_BULBS, allPatterns, patternCount, sumText, weightOf } from '../../utils/bit-signal/board.ts';
 import {
-  BIT_SCENARIOS, scenarioById, judgeDo, answerQuiz, answerNum, answerBulbs, currentStep, meter,
-  type BitScenario, type BitEvent, type StepContext,
+  BIT_SCENARIOS, scenarioById, judgeDo, answerQuiz, answerNum, answerBulbs, answerMake, currentStep, meter, placeRows,
+  type BitScenario, type BitEvent, type StepContext, type PlaceTable,
 } from '../../utils/bit-signal/scenarios.ts';
 import { buildSaveData, readSaveData, readBitRecord, recordProgress, BIT_TOOL_ID } from '../../utils/bit-signal/record.ts';
 import { readScenarioParams, withScenario } from '../../utils/joholife-storage/scenario-url.ts';
@@ -21,6 +21,17 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 /** 小さな電球の並び（ノート・全部の光り方で使う） */
 const mini = (key: string, bits: boolean) =>
   `<span class="bs-mini" aria-label="${[...key].map((c) => (c === '1' ? 'つく' : '消える')).join('・')}">${[...key].map((c) => `<i class="${c === '1' ? 'bs-on' : ''}"></i>`).join('')}${bits ? `<code>${key}</code>` : ''}</span>`;
+
+/** 位の表：桁の重み・数字（・かけ算と合計）。10進数の「123」も2進数の「1011」も同じ形で見せる */
+const placeHtml = (t: PlaceTable) => {
+  const r = placeRows(t);
+  const cells = (xs: (string | number)[]) => xs.map((x) => `<td>${x}</td>`).join('');
+  return `<table class="bs-place"><caption>${t.base}進数の「${t.digits}」</caption>
+    <tr><th>位の重み</th>${cells(r.weights)}</tr>
+    <tr class="bs-place-d"><th>数字</th>${cells(r.digits)}</tr>
+    ${t.products ? `<tr><th>数字×重み</th>${cells(r.products)}</tr>` : ''}
+  </table>`;
+};
 
 export function mountBitSignalLab(): void {
   const root = $('bs-app');
@@ -45,6 +56,8 @@ class Lab {
   board = new Board(1);
   showBits = false;
   showAll = false;
+  /** 自由モードの「🔢 10進数で見る」 */
+  showNum = false;
   /** 電球の下に出す、いまの操作の結果 */
   boardMsg: { ok: boolean; text: string } | null = null;
   /** 数で答える欄に書きかけの文字（描き直しても消えないように） */
@@ -121,8 +134,9 @@ class Lab {
     const known = new Set(sc ? sc.known ?? [] : [1, 2, 3]);
     if (sc) sc.steps.forEach((st, i) => { if (this.done[i] && st.kind === 'do' && st.teaches) known.add(st.teaches); });
     this.board.revealed = [...known];
-    this.showBits = !sc;
+    this.showBits = !sc || !!sc.bitsOn;
     this.showAll = false;
+    this.showNum = false;
     this.resetUi();
     this.render();
   }
@@ -143,8 +157,34 @@ class Lab {
     return this.sc && i >= 0 ? this.sc.steps[i] : null;
   }
 
+  private get numberMode(): boolean {
+    return this.sc?.mode === 'number';
+  }
+
+  /** 電球の上に重み（1, 2, 4, 8…）を出すか */
+  private get showWeights(): boolean {
+    const sc = this.sc;
+    if (!sc) return this.showNum;
+    if (sc.weightsFrom === undefined) return false;
+    const i = currentStep(this.done);
+    return i < 0 || i >= sc.weightsFrom;
+  }
+
+  /** 電球の下に、光り方を10進数にした数を出すか（「表示なし」の問題のあいだは出さない） */
+  private get showValue(): boolean {
+    const sc = this.sc;
+    if (!sc) return this.showNum;
+    const st = this.step;
+    return !!sc.showValue && !(!this.ack && st && (st.kind === 'num' || st.kind === 'make') && st.hideValue);
+  }
+
+  private get counterOn(): boolean {
+    return this.sc ? !!this.sc.counter : this.showNum;
+  }
+
   private get canReveal(): boolean {
     const sc = this.sc;
+    if (this.numberMode) return false;
     if (!sc || sc.revealFrom === undefined) return true;
     const i = currentStep(this.done);
     return i < 0 || i >= sc.revealFrom;
@@ -163,7 +203,7 @@ class Lab {
 
   private ctx(event: BitEvent): StepContext {
     const b = this.board;
-    return { event, count: b.count, key: b.key, found: b.found.length, foundAll: b.foundAll, missing: b.missing(), revealed: [...b.revealed], showBits: this.showBits };
+    return { event, count: b.count, key: b.key, found: b.found.length, foundAll: b.foundAll, missing: b.missing(), revealed: [...b.revealed], showBits: this.showBits, value: b.value, singles: [...b.singles] };
   }
 
   private judge(event: BitEvent) {
@@ -239,6 +279,23 @@ class Lab {
     if (!this.sc) return;
     const i = currentStep(this.done);
     this.afterAnswer(i, answerBulbs(this.sc, this.done, i, this.board.count));
+  }
+
+  private answerKey() {
+    if (!this.sc) return;
+    const i = currentStep(this.done);
+    this.afterAnswer(i, answerMake(this.sc, this.done, i, this.board.key));
+  }
+
+  /** 「➕1 次の数」 */
+  private increment() {
+    const b = this.board;
+    const before = b.key;
+    const wrap = b.increment();
+    this.boardMsg = wrap
+      ? { ok: false, text: `電球${b.count}個では、${patternCount(b.count) - 1}（${before}）の次の${patternCount(b.count)}は表せません。桁があふれて、全部消えました。` }
+      : null;
+    this.act(wrap ? 'wrap' : 'inc');
   }
 
   private afterAnswer(i: number, r: { correct: boolean; message: string }, choice?: number) {
@@ -318,7 +375,7 @@ class Lab {
     const list = $('bs-steps');
     const doneBox = $('bs-done');
     if (!sc) {
-      desc.textContent = '自由モード：電球の数を変えたり、光り方を合図にしたりして、自由に試してみましょう。「0と1で書く」で、光り方を2進数で見られます。';
+      desc.textContent = '自由モード：電球の数を変えたり、光り方を合図にしたりして、自由に試してみましょう。「0と1で書く」で、光り方を2進数で見られます。「🔢 10進数で見る」をオンにすると、➕1で数えたり、電球の重みと10進数を見たりできます。';
       list.innerHTML = '';
       doneBox.innerHTML = '';
       bar.innerHTML = '<span class="bs-num">🛠️</span><span><b>自由モード</b><span>タップしてシナリオを選ぶ</span></span>';
@@ -388,15 +445,20 @@ class Lab {
         this.orders.set(i, order);
       }
       html = `<div class="bs-card bs-quizcard"><p class="bs-q-title">📝 問題（手順${i + 1}）</p><p class="bs-q">${esc(st.question)}</p>
+        ${st.place ? placeHtml(st.place) : ''}
         <div class="bs-choices">${order.map((k) => `<button type="button" class="bs-btn bs-choice ${this.wrong?.choice === k ? 'bs-wrong' : ''}" data-choice="${k}">${esc(st.choices[k].text)}</button>`).join('')}</div>${why}</div>`;
     } else if (st && st.kind === 'num') {
       html = `<div class="bs-card bs-quizcard"><p class="bs-q-title">📝 問題（手順${i + 1}）</p><p class="bs-q">${esc(st.question)}</p>
+        ${st.place ? placeHtml(st.place) : ''}
         <form class="bs-numform" id="bs-numform" autocomplete="off">
-          <input class="bs-input" id="bs-numin" type="text" inputmode="numeric" maxlength="8" aria-label="答え" value="${esc(this.draft)}">
+          <input class="bs-input ${st.unit.includes('2進数') ? 'bs-input-wide' : ''}" id="bs-numin" type="text" inputmode="numeric" maxlength="10" aria-label="答え" value="${esc(this.draft)}">
           <span class="bs-unit">${esc(st.unit)}</span>
           <button type="submit" class="bs-btn bs-btn-primary">答える</button>
         </form>
         <p class="bs-q-sub">下の電球を使って試してから答えてもかまいません。</p>${why}</div>`;
+    } else if (st && st.kind === 'make') {
+      html = `<div class="bs-card bs-quizcard"><p class="bs-q-title">📝 問題（手順${i + 1}）</p><p class="bs-q">${esc(st.question)}</p>
+        <p class="bs-q-sub">下の電球をタップして光り方を決めたら、「✅ この光り方で答える」を押しましょう。</p>${why}</div>`;
     } else if (st && st.kind === 'bulbs') {
       html = `<div class="bs-card bs-quizcard"><p class="bs-q-title">📝 問題（手順${i + 1}）</p><p class="bs-q">${esc(st.question)}</p>
         <p class="bs-q-sub">下の「−」「＋」で電球の数を変えて、「✅ 電球${this.board.count}個で答える」を押しましょう。</p>${why}</div>`;
@@ -427,6 +489,9 @@ class Lab {
     const sc = this.sc;
     const st = this.step;
     const asking = !this.ack && st && st.kind === 'bulbs' ? st : null;
+    const making = !this.ack && st && st.kind === 'make' ? st : null;
+    const numberMode = this.numberMode || (!sc && this.showNum);
+    const weights = this.showWeights;
     const bitsSwitch = !sc || sc.bitsSwitch;
     const stage = $('bs-stage');
 
@@ -439,31 +504,52 @@ class Lab {
         <span class="bs-toggles">
           ${this.canReveal ? `<label class="bs-switch"><input type="checkbox" id="bs-all" ${this.showAll ? 'checked' : ''}> 👀 全部の光り方を見る</label>` : ''}
           ${bitsSwitch ? `<label class="bs-switch"><input type="checkbox" id="bs-bits" ${this.showBits ? 'checked' : ''}> 0と1で書く</label>` : ''}
+          ${!sc ? `<label class="bs-switch"><input type="checkbox" id="bs-num" ${this.showNum ? 'checked' : ''}> 🔢 10進数で見る</label>` : ''}
         </span>
       </div>`;
 
     const bulbs = b.bulbs.map((on, i) => `<button type="button" class="bs-bulb ${on ? 'bs-on' : ''}" data-i="${i}" aria-pressed="${on}" aria-label="左から${i + 1}番目の電球（${on ? 'ついている' : '消えている'}）">
-        <span class="bs-glass"></span><span class="bs-base"></span>${this.showBits ? `<span class="bs-bit">${on ? 1 : 0}</span>` : ''}</button>`).join('');
+        ${weights ? `<span class="bs-w" title="この電球の重み">${weightOf(b.count, i)}</span>` : ''}<span class="bs-glass"></span><span class="bs-base"></span>${this.showBits ? `<span class="bs-bit">${on ? 1 : 0}</span>` : ''}</button>`).join('');
 
-    const total = this.showTotal ? `<p class="bs-total">電球${b.count}個で送れる合図は <b>${b.total}</b> 通り</p>` : '';
+    const total = this.showTotal
+      ? numberMode
+        ? `<p class="bs-total">電球${b.count}個で表せるのは <b>${b.total}</b> 通り（0〜${b.total - 1}）</p>`
+        : `<p class="bs-total">電球${b.count}個で送れる合図は <b>${b.total}</b> 通り</p>`
+      : '';
+    const value = !numberMode ? '' : this.showValue
+      ? `<p class="bs-value">10進数で：${weights && b.value > 0 ? `<span>${sumText(b.key)}＝</span>` : ''}<b>${b.value}</b></p>`
+      : '<p class="bs-value bs-value-off">10進数の表示は、かくしています</p>';
+    const numActions = `<div class="bs-actions">
+          ${making ? '<button type="button" class="bs-btn bs-btn-primary" id="bs-make">✅ この光り方で答える</button>' : ''}
+          ${this.counterOn ? `<button type="button" class="bs-btn ${making ? '' : 'bs-btn-primary'}" id="bs-inc">➕1 次の数</button>` : ''}
+          <button type="button" class="bs-btn bs-btn-sm" id="bs-reset" ${b.bulbs.some(Boolean) ? '' : 'disabled'}>↺ 全部消す（0）</button>
+        </div>`;
     const msg = this.boardMsg ? `<p class="bs-msg ${this.boardMsg.ok ? 'bs-msg-ok' : 'bs-msg-ng'}" role="status">${esc(this.boardMsg.text)}</p>` : '';
     const lamp = `<div class="bs-card bs-lamp">
         <div class="bs-bulbs ${b.count > 5 ? 'bs-many' : ''}">${bulbs}</div>
+        ${value}
         ${total}
-        ${asking ? this.meterHtml(asking.need) : `<div class="bs-actions">
+        ${numberMode ? numActions + msg : asking ? this.meterHtml(asking.need) : `<div class="bs-actions">
           <button type="button" class="bs-btn bs-btn-primary" id="bs-reg">📌 この光り方を合図にする</button>
           <button type="button" class="bs-btn bs-btn-sm" id="bs-clear" ${b.found.length ? '' : 'disabled'}>🧹 合図を消す</button>
         </div>${msg}`}
       </div>`;
 
-    const note = asking ? '' : `<div class="bs-card">
+    const counted = b.counted;
+    const countNote = `<div class="bs-card">
+        <p class="bs-sec">🔢 数えたノート <small>「➕1」で数えた数</small></p>
+        ${counted.length
+          ? `<ol class="bs-count-note">${counted.map((v) => `<li><b>${v}</b>${mini(v.toString(2).padStart(b.count, '0'), true)}</li>`).join('')}</ol>`
+          : '<p class="bs-empty">「➕1 次の数」を押すと、10進数と2進数（電球の光り方）がここに並びます。</p>'}
+      </div>`;
+    const note = numberMode ? (this.counterOn ? countNote : '') : asking ? '' : `<div class="bs-card">
         <p class="bs-sec">📒 合図のノート <small>電球${b.count}個・${b.found.length}こ</small></p>
         ${b.found.length
           ? `<ol class="bs-note">${b.found.map((k, i) => `<li>${mini(k, this.showBits)}<span>${esc(this.labelOf(i))}</span></li>`).join('')}</ol>`
           : '<p class="bs-empty">まだ合図はありません。電球をタップして光り方を決め、「📌 この光り方を合図にする」を押しましょう。</p>'}
       </div>`;
 
-    stage.innerHTML = toolbar + lamp + note + (this.showAll && this.canReveal ? this.allHtml() : '') + this.tableHtml();
+    stage.innerHTML = toolbar + lamp + note + (this.showAll && this.canReveal ? this.allHtml() : '') + (numberMode ? '' : this.tableHtml());
 
     $('bs-minus').addEventListener('click', () => this.changeCount(-1));
     $('bs-plus').addEventListener('click', () => this.changeCount(1));
@@ -479,6 +565,18 @@ class Lab {
       this.act('clear');
     });
     document.getElementById('bs-answer')?.addEventListener('click', () => this.answerCount());
+    document.getElementById('bs-make')?.addEventListener('click', () => this.answerKey());
+    document.getElementById('bs-inc')?.addEventListener('click', () => this.increment());
+    document.getElementById('bs-reset')?.addEventListener('click', () => {
+      b.resetCount();
+      this.boardMsg = null;
+      this.act('reset');
+    });
+    const num = document.getElementById('bs-num') as HTMLInputElement | null;
+    num?.addEventListener('change', () => {
+      this.showNum = num.checked;
+      this.render();
+    });
     const all = document.getElementById('bs-all') as HTMLInputElement | null;
     all?.addEventListener('change', () => {
       this.showAll = all.checked;

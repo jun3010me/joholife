@@ -150,6 +150,7 @@
 | パリティ `parity-check` | 今までどおり（`?scenario=even-odd／two-dim` でそのステージへ） | 課題①=`even-odd`、課題②=`two-dim`。終わったかだけ（`utils/parity-check/progress.ts`） | 操作の記録は `joholife:parity-check:v1` のまま |
 | トランザクション `transaction-simulator` | 自由に試す：排他制御（`?scenario=` でシナリオ） | `state` は「💾 保存」と同じ形（`buildSaveData()`、手順のクリアだけ） | なし |
 | 豆電球の合図 `bit-signal` | シナリオ①（記録があれば続きから。`?mode=free` で自由に試す） | `state` は「💾 保存」と同じ形（`buildSaveData()`、手順のクリアとまちがえた回数） | なし |
+- 豆電球の合図のシナリオは①〜④（合図とビット）と⑤〜⑦（`mode: 'number'`：➕1で2進数を数える・10進数の位の重みから2進数→10進数・10進数→2進数）。⑤〜⑦は合図のノートと表の代わりに、重み・10進数の表示・数えたノート・位の表（`placeRows`）・電球で答える問題（`make`）を使う
 - どれもメニューに「🗂️ 学習記録」ボタン（`src/components/quiz/kiroku-menu.ts` の `mountKirokuMenu`）。読み込んだら自動保存を止めて `location.reload()` する
 - テスト（`src/utils/joholife-storage/__tests__/unit-map.test.ts`）が、IDの重なりと、問題データがあるかを確かめる
 

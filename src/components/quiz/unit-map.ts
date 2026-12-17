@@ -59,7 +59,7 @@ export const UNIT_MAP: UnitCategory[] = [
     section: 'unit',
     title: 'デジタル化',
     icon: '💾',
-    order: ['bit-signal-1', 'bit-signal-2', 'bit-signal-3', 'bit-signal-4', 'words-dg-1', 'words-dg-2', 'words-dg-3', 'binary_conversion', 'hex_conversion', 'image_digitization', 'logic-circuits'],
+    order: ['bit-signal-1', 'bit-signal-2', 'bit-signal-3', 'bit-signal-4', 'bit-signal-5', 'bit-signal-6', 'bit-signal-7', 'words-dg-1', 'words-dg-2', 'words-dg-3', 'binary_conversion', 'hex_conversion', 'image_digitization', 'logic-circuits'],
   },
   {
     id: 'ethics',
@@ -184,6 +184,9 @@ export const SCENARIO_OF: Record<string, { tool: string; scenario: string }> = {
   'bit-signal-2': { tool: 'bit-signal', scenario: 'count-patterns' },
   'bit-signal-3': { tool: 'bit-signal', scenario: 'count-bulbs' },
   'bit-signal-4': { tool: 'bit-signal', scenario: 'bit-name' },
+  'bit-signal-5': { tool: 'bit-signal', scenario: 'count-binary' },
+  'bit-signal-6': { tool: 'bit-signal', scenario: 'binary-to-decimal' },
+  'bit-signal-7': { tool: 'bit-signal', scenario: 'decimal-to-binary' },
   // トランザクションシミュレーター（排他制御①〜③・障害回復④⑤）
   'transaction-1': { tool: 'transaction-simulator', scenario: 'no-lock' },
   'transaction-2': { tool: 'transaction-simulator', scenario: 'lock' },

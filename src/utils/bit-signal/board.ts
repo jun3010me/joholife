@@ -25,6 +25,24 @@ export function allPatterns(n: number): string[] {
   return Array.from({ length: patternCount(n) }, (_, i) => i.toString(2).padStart(n, '0'));
 }
 
+/** 光り方（2進数）を10進数に直す */
+export const valueOf = (key: string): number => (key ? parseInt(key, 2) : 0);
+
+/** 電球 n 個のうち、左から i 番目の電球の重み（右から 1, 2, 4, 8, …） */
+export const weightOf = (n: number, i: number): number => 2 ** (n - 1 - i);
+
+/** つけた電球の重みの足し算（'1011' → '8＋2＋1'。全部消えていれば '0'） */
+export function sumText(key: string): string {
+  const parts = [...key].map((c, i) => (c === '1' ? weightOf(key.length, i) : 0)).filter((w) => w > 0);
+  return parts.length ? parts.join('＋') : '0';
+}
+
+/** 10進数 v を、電球 n 個の光り方に直す。n 個で表せなければ null */
+export function keyFromValue(v: number, n: number): string | null {
+  if (!Number.isInteger(v) || v < 0 || v >= patternCount(n)) return null;
+  return v.toString(2).padStart(n, '0');
+}
+
 export type RegisterResult = 'new' | 'dup';
 
 export class Board {
@@ -35,6 +53,10 @@ export class Board {
   complete: number[] = [];
   /** 「全部の光り方を見る」で見た電球の数 */
   revealed: number[] = [];
+  /** 「➕1」で数えた数（10進数、数えた順。はじめの数も入る） */
+  counted: number[] = [];
+  /** 電球を1個だけつけたときに見た数（重み） */
+  singles: number[] = [];
 
   constructor(count = 1) {
     this.bulbs = Array.from({ length: clamp(count) }, () => false);
@@ -52,6 +74,11 @@ export class Board {
     return patternCount(this.count);
   }
 
+  /** いまの光り方を10進数にした数 */
+  get value(): number {
+    return valueOf(this.key);
+  }
+
   get foundAll(): boolean {
     return this.found.length === this.total;
   }
@@ -63,11 +90,38 @@ export class Board {
     if (c > this.count) this.bulbs = [...Array.from({ length: c - this.count }, () => false), ...this.bulbs];
     else this.bulbs = this.bulbs.slice(this.count - c);
     this.found = [];
+    this.counted = [];
     return true;
   }
 
   toggle(i: number): void {
-    if (i >= 0 && i < this.count) this.bulbs[i] = !this.bulbs[i];
+    if (i < 0 || i >= this.count) return;
+    this.bulbs[i] = !this.bulbs[i];
+    this.counted = [];
+    if (this.bulbs.filter(Boolean).length === 1 && !this.singles.includes(this.value)) this.singles.push(this.value);
+  }
+
+  /** 光り方を10進数 v にする（表せなければ何もしない） */
+  setValue(v: number): void {
+    const k = keyFromValue(v, this.count);
+    if (k) this.bulbs = [...k].map((c) => c === '1');
+  }
+
+  /** 「➕1」：次の数の光り方にする。全部ついていたら、桁があふれて全部消える（true を返す） */
+  increment(): boolean {
+    if (!this.counted.length) this.counted.push(this.value);
+    const next = this.value + 1;
+    const wrap = next >= this.total;
+    this.setValue(wrap ? 0 : next);
+    if (wrap) this.counted = [0];
+    else this.counted.push(next);
+    return wrap;
+  }
+
+  /** 電球を全部消して、0から数え直す */
+  resetCount(): void {
+    this.bulbs = this.bulbs.map(() => false);
+    this.counted = [];
   }
 
   /** いまの光り方を合図に決める。もう使っている光り方なら 'dup' */
