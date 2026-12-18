@@ -138,6 +138,26 @@
 .bs-cells i.bs-lack { background: #fff; border: 2px dashed var(--bs-red); }
 .bs-meter-v { font-size: 1.05rem; font-weight: 800; }
 
+/* 数のモード（⑤〜⑦）：重み・10進数・数えたノート・位の表 */
+.bs-w { margin-bottom: 4px; min-width: 2.2em; padding: 0 6px; border-radius: 999px; background: var(--bs-blue-soft); color: var(--bs-blue); font-size: .85rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.bs-bulbs.bs-many .bs-w { font-size: .72rem; padding: 0 3px; }
+.bs-value { margin: 0; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.bs-value span { color: var(--bs-sub); }
+.bs-value b { font-size: 2rem; color: var(--bs-orange); }
+.bs-value-off { color: var(--bs-sub); font-size: .9rem; }
+.bs-count-note { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; font-variant-numeric: tabular-nums; }
+.bs-count-note li { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border: 1px solid var(--bs-line); border-radius: 999px; background: #fff; }
+.bs-count-note li b { min-width: 1.4em; text-align: right; color: var(--bs-orange); }
+.bs-count-note li:last-child { border-color: var(--bs-orange); background: var(--bs-orange-soft); }
+.bs-place { border-collapse: collapse; font-variant-numeric: tabular-nums; justify-self: start; }
+.bs-place caption { text-align: left; font-size: .85rem; color: var(--bs-sub); padding-bottom: 4px; }
+.bs-place th, .bs-place td { border: 1px solid var(--bs-line); padding: 4px 12px; text-align: center; }
+.bs-place th { background: var(--bs-soft); font-size: .8rem; font-weight: 700; text-align: left; }
+.bs-place td { min-width: 3em; font-weight: 700; }
+.bs-place tr:first-child td { color: var(--bs-blue); }
+.bs-place .bs-place-d td { font-size: 1.3rem; }
+.bs-input-wide { width: 8em; }
+
 /* お知らせ */
 .bs-toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 20px); max-width: min(92vw, 560px); background: var(--bs-ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: .9rem; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 50; }
 .bs-toast.bs-show { opacity: 1; transform: translate(-50%, 0); }

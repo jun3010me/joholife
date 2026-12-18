@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Board, allPatterns, minBulbs, patternCount, MAX_BULBS } from '../board.ts';
+import { Board, allPatterns, minBulbs, patternCount, MAX_BULBS, valueOf, sumText, keyFromValue, weightOf } from '../board.ts';
 import {
-  BIT_SCENARIOS, scenarioById, judgeDo, answerQuiz, answerNum, answerBulbs, currentStep, parseAnswer, meter,
+  BIT_SCENARIOS, scenarioById, judgeDo, answerQuiz, answerNum, answerBulbs, answerMake, currentStep, parseAnswer, meter, placeRows,
   type BitScenario, type BitEvent, type StepContext,
 } from '../scenarios.ts';
 import { buildSaveData, recordProgress, readBitRecord, readSaveData, validateBitLocal, validateBitSave } from '../record.ts';
@@ -10,6 +10,8 @@ import type { StorageLike } from '../../joholife-storage/keys.ts';
 
 class MemStore implements StorageLike {
   m = new Map<string, string>();
+  get length() { return this.m.size; }
+  key(i: number) { return [...this.m.keys()][i] ?? null; }
   getItem(k: string) { return this.m.get(k) ?? null; }
   setItem(k: string, v: string) { this.m.set(k, v); }
   removeItem(k: string) { this.m.delete(k); }
@@ -17,6 +19,7 @@ class MemStore implements StorageLike {
 
 const ctxOf = (b: Board, event: BitEvent, showBits = false): StepContext => ({
   event, count: b.count, key: b.key, found: b.found.length, foundAll: b.foundAll, missing: b.missing(), revealed: [...b.revealed], showBits,
+  value: b.value, singles: [...b.singles],
 });
 
 /** 電球を key の光り方にする */
@@ -106,6 +109,11 @@ function walk(sc: BitScenario): boolean[] {
       assert.equal(answerQuiz(sc, done, i, k).correct, true, `${sc.id} 手順${i + 1}`);
     } else if (st.kind === 'num') {
       assert.equal(answerNum(sc, done, i, String(st.answer)).correct, true, `${sc.id} 手順${i + 1}`);
+    } else if (st.kind === 'make') {
+      const want = /電球を(\d)個/.exec(st.text)?.[1];
+      if (want) b.setCount(Number(want));
+      b.setValue(st.target);
+      assert.equal(answerMake(sc, done, i, b.key).correct, true, `${sc.id} 手順${i + 1}`);
     } else if (st.kind === 'bulbs') {
       b.setCount(minBulbs(st.need));
       assert.equal(answerBulbs(sc, done, i, b.count).correct, true, `${sc.id} 手順${i + 1}`);
@@ -118,7 +126,21 @@ function walk(sc: BitScenario): boolean[] {
         continue;
       }
       if (want) b.setCount(Number(want));
-      if (st.text.includes('101')) {
+      if (st.text.includes('0から7まで数える')) {
+        b.resetCount();
+        let last: BitEvent = 'inc';
+        for (let k = 0; k < 7; k++) last = b.increment() ? 'wrap' : 'inc';
+        judgeDo(sc, done, ctxOf(b, last, showBits));
+      } else if (st.text.includes('7（111）で')) {
+        b.setValue(7);
+        judgeDo(sc, done, ctxOf(b, b.increment() ? 'wrap' : 'inc', showBits));
+      } else if (st.text.includes('8まで数える')) {
+        b.resetCount();
+        for (let k = 0; k < 8; k++) b.increment();
+        judgeDo(sc, done, ctxOf(b, 'inc', showBits));
+      } else if (st.text.includes('1個だけつけて')) {
+        for (let k = 0; k < b.count; k++) { b.resetCount(); b.toggle(k); judgeDo(sc, done, ctxOf(b, 'toggle', showBits)); }
+      } else if (st.text.includes('101')) {
         setKey(b, '101');
         judgeDo(sc, done, ctxOf(b, 'toggle', showBits));
       } else if (st.text.includes('全部の光り方を見て')) {
@@ -205,4 +227,79 @@ test('記録と保存JSON：途中は「進めた」、全部で「終わった�
   assert.equal(validateBitSave('bit-name', data).valid, false);
   assert.equal(validateBitSave(sc.id, { simulator: 'transaction-simulator' }).valid, false);
   assert.equal(readSaveData({ ...data, scenario: { ...data.scenario, steps: [{ done: true }] } }, sc.id), null);
+});
+
+test('2進数と10進数：重み・足し算・光り方への直し方', () => {
+  assert.equal(valueOf('1011'), 11);
+  assert.equal(valueOf('0000'), 0);
+  assert.equal(sumText('1011'), '8＋2＋1');
+  assert.equal(sumText('000'), '0');
+  assert.deepEqual([0, 1, 2, 3].map((i) => weightOf(4, i)), [8, 4, 2, 1]);
+  assert.equal(keyFromValue(13, 4), '1101');
+  assert.equal(keyFromValue(16, 4), null);
+});
+
+test('➕1で数える：くり上がり、全部ついていたらあふれて0、数えたノート', () => {
+  const b = new Board(3);
+  const seen: string[] = [];
+  for (let k = 0; k < 7; k++) { assert.equal(b.increment(), false); seen.push(b.key); }
+  assert.deepEqual(seen, ['001', '010', '011', '100', '101', '110', '111']);
+  assert.deepEqual(b.counted, [0, 1, 2, 3, 4, 5, 6, 7]);
+  assert.equal(b.increment(), true);
+  assert.equal(b.key, '000');
+  assert.deepEqual(b.counted, [0]);
+  b.setCount(4);
+  for (let k = 0; k < 8; k++) b.increment();
+  assert.equal(b.key, '1000');
+  b.toggle(0);
+  assert.deepEqual(b.counted, []);
+});
+
+test('電球を1個だけつけると、その重みを見たことになる', () => {
+  const b = new Board(4);
+  b.toggle(3);
+  b.toggle(2);
+  assert.deepEqual(b.singles, [1]);
+  b.toggle(3);
+  assert.deepEqual(b.singles, [1, 2]);
+});
+
+test('位の表：123＝1×100＋2×10＋3×1、1011は8・4・2・1', () => {
+  assert.deepEqual(placeRows({ base: 10, digits: '123' }), { weights: [100, 10, 1], digits: [1, 2, 3], products: [100, 20, 3], total: 123 });
+  assert.equal(placeRows({ base: 2, digits: '1011' }).total, 11);
+  assert.deepEqual(placeRows({ base: 2, digits: '1011' }).weights, [8, 4, 2, 1]);
+});
+
+test('⑥ 2進数を10進数に：10進数の位の重みから入り、よくあるまちがいに助言が出る', () => {
+  const sc = scenarioById('binary-to-decimal')!;
+  assert.equal(sc.steps[0].kind, 'quiz');
+  const done = sc.steps.map(() => false);
+  for (let k = 0; k < 4; k++) done[k] = true;
+  assert.match(answerNum(sc, done, 4, '101').message, /2進数のまま/);
+  assert.match(answerNum(sc, done, 4, '2').message, /1が2個/);
+  assert.equal(answerNum(sc, done, 4, '5').correct, true);
+  assert.match(answerNum(sc, done, 5, '13').message, /1101/);
+  done[5] = true; done[6] = true;
+  assert.match(answerNum(sc, done, 7, '256').message, /通り/);
+});
+
+test('⑦ 10進数を2進数に：電球で答える。足りない・多い・電球が足りないを教える', () => {
+  const sc = scenarioById('decimal-to-binary')!;
+  const done = sc.steps.map(() => false);
+  assert.match(answerMake(sc, done, 0, '0100').message, /あと2足りません/);
+  assert.match(answerMake(sc, done, 0, '0111').message, /4＋2＋1＝7.*1多い/);
+  assert.equal(answerMake(sc, done, 0, '0110').correct, true);
+  done.fill(true, 0, 5);
+  assert.match(answerMake(sc, done, 5, '1111').message, /電球が5個いります/);
+  assert.equal(answerMake(sc, done, 5, '10100').correct, true);
+});
+
+test('⑤ 8を2進数で：10進数のまま書くと教える。2進数っぽい答えは10進数でいくつか教える', () => {
+  const sc = scenarioById('count-binary')!;
+  const done = sc.steps.map(() => false);
+  done.fill(true, 0, 4);
+  assert.match(answerNum(sc, done, 4, '8').message, /10進数の書き方/);
+  assert.match(answerNum(sc, done, 4, '100').message, /10進数で4/);
+  assert.equal(answerNum(sc, done, 4, '1000').correct, true);
+  assert.match(answerNum(sc, done, 5, '16').message, /0から数えはじめる/);
 });

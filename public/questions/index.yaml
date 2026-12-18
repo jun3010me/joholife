@@ -703,6 +703,27 @@ questionSets:
   difficulty: easy
   estimatedTime: 10
   category: デジタル化
+- id: bit-signal-5
+  title: 豆電球の合図⑤2進数で数えよう
+  description: 「➕1」で豆電球の光り方を1つずつ進めて、2進数の数え方と「くり上がり」を確かめる
+  icon: 💡
+  difficulty: easy
+  estimatedTime: 10
+  category: デジタル化
+- id: bit-signal-6
+  title: 豆電球の合図⑥2進数を10進数に直そう
+  description: 10進数の「123＝1×100＋2×10＋3×1」と同じ考え方で、2進数の桁の重みを足して10進数に直す
+  icon: 💡
+  difficulty: easy
+  estimatedTime: 15
+  category: デジタル化
+- id: bit-signal-7
+  title: 豆電球の合図⑦10進数を2進数に直そう
+  description: 10進数の数を、重み（16・8・4・2・1）の足し算に分けて、豆電球の光り方（2進数）で表す
+  icon: 💡
+  difficulty: easy
+  estimatedTime: 15
+  category: デジタル化
 - id: words-dg-1
   title: デジタル化の語句①数と文字の表し方
   description: スライドで、ビット・バイト・2進数・16進数・2の補数・文字コードなどの語句を学んでから、確認問題に挑戦する
