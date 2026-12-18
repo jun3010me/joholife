@@ -1,0 +1,11 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src/utils/info-sort/**/*", "src/components/info-sort/**/*", "src/components/quiz/info-sort-tasks.ts", "src/components/quiz/info-sort-submit.ts"]
+}

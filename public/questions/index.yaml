@@ -921,3 +921,17 @@ questionSets:
   difficulty: easy
   estimatedTime: 9
   category: Pythonシナリオレッスン
+- id: info-sort-1
+  title: 情報の仕分け①モノ？ 情報？
+  description: 身のまわりのものを「モノ」と「情報」に仕分けて、情報の特性（残存性・複製性・伝播性）を考える
+  icon: 🗃️
+  difficulty: easy
+  estimatedTime: 10
+  category: 情報社会
+- id: info-sort-2
+  title: 情報の仕分け②メディアを3つに仕分けよう
+  description: 文字・電話・USBメモリなどを「表現メディア」「伝達メディア」「記録メディア」に仕分ける
+  icon: 🗃️
+  difficulty: easy
+  estimatedTime: 10
+  category: 情報社会

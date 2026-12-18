@@ -150,6 +150,7 @@
 | パリティ `parity-check` | 今までどおり（`?scenario=even-odd／two-dim` でそのステージへ） | 課題①=`even-odd`、課題②=`two-dim`。終わったかだけ（`utils/parity-check/progress.ts`） | 操作の記録は `joholife:parity-check:v1` のまま |
 | トランザクション `transaction-simulator` | 自由に試す：排他制御（`?scenario=` でシナリオ） | `state` は「💾 保存」と同じ形（`buildSaveData()`、手順のクリアだけ） | なし |
 | 豆電球の合図 `bit-signal` | シナリオ①（記録があれば続きから。`?mode=free` で自由に試す） | `state` は「💾 保存」と同じ形（`buildSaveData()`、手順のクリアとまちがえた回数） | なし |
+| 情報の仕分け `info-sort` | シナリオ①（`?scenario=media-kind` で②。自由モードはない） | `state` は「💾 保存」と同じ形（`buildSaveData()`、手順のクリアとまちがえた回数） | なし |
 - 豆電球の合図のシナリオは①〜④（合図とビット）と⑤〜⑦（`mode: 'number'`：➕1で2進数を数える・10進数の位の重みから2進数→10進数・10進数→2進数）。⑤〜⑦は合図のノートと表の代わりに、重み・10進数の表示・数えたノート・位の表（`placeRows`）・電球で答える問題（`make`）を使う
 - どれもメニューに「🗂️ 学習記録」ボタン（`src/components/quiz/kiroku-menu.ts` の `mountKirokuMenu`）。読み込んだら自動保存を止めて `location.reload()` する
 - テスト（`src/utils/joholife-storage/__tests__/unit-map.test.ts`）が、IDの重なりと、問題データがあるかを確かめる
@@ -1210,6 +1211,15 @@ DB正規化と同じように、本体（`public/network-simulator/scripts/core/
 - **問題演習**：`/quiz/bit-signal-1`〜`4`（`src/pages/quiz/bit-signal-*.astro`、課題文 `src/components/quiz/bit-signal-tasks.ts`、提出 `bit-signal-submit.ts`、画面は共通部品の `file-quiz.ts`）。デジタル化カテゴリの先頭。語句スライド①の「ビット」に「やってみる」リンクがある
 - テスト：`src/utils/bit-signal/__tests__/`（2倍・必要な電球の数・全シナリオの通し・まちがいの助言・記録と提出）。lint は `tsconfig.bit-signal.json`
 
+## 情報の仕分けシミュレータ（2026-12-18〜）
+
+`/info-sort`。第1章（情報社会）の復習用。カードをタップして箱をタップで仕分け、「✅ 答え合わせ」で確かめる。授業の導入はロイロノートで行い、こちらは家で見直す用。
+- シナリオ①「モノ？ 情報？」（`thing-or-info`）：モノ／情報の仕分け→残存性・複製性・伝播性の問題→性質の仕分け→境目の例（両方の面がある）。②「メディアを3つに仕分けよう」（`media-kind`）：表現・伝達・記録メディアの仕分けと、スマートフォン・新聞・写真など境目の例（`ok` に複数の箱、`note` で理由）
+- **動き（テストあり）**：`src/utils/info-sort/`（`scenarios.ts`・`record.ts`。記録は `joholife:info-sort:v1:progress`、保存JSONは `simulator: 'info-sort'`）
+- **画面**：`src/components/info-sort/lab-ui.ts`、`src/styles/info-sort.css`（`sr-` で始まるクラス、作りは豆電球の合図にそろえた）、ページ `src/pages/info-sort.astro`
+- **問題演習**：`/quiz/info-sort-1`・`2`（課題文 `info-sort-tasks.ts`、提出 `info-sort-submit.ts`）。「情報社会」カテゴリ
+- テスト：`src/utils/info-sort/__tests__/`。lint は `tsconfig.info-sort.json`
+
 ## データ分析⑭「自分で問いを立てて分析しよう」（2026-12-11〜）
 
 `/data-analysis?scenario=my-research`。用意したデータ（SSDSE-E・B・C）から生徒が自分でテーマを決め、仮説→調べ方→分析→わかったこと→考察を書き、A4（縦）1枚のレポート画像にまとめる。正解はないので修了証・問題演習はない（成果物のレポートをロイロノートなどで提出し、先生がルーブリックで見る）。個人で取り組む。
@@ -1236,3 +1246,4 @@ DB正規化と同じように、本体（`public/network-simulator/scripts/core/
 - DB正規化シミュレータ：`joholife:database-simulator:v1:progress` のそのシナリオが `done` なら合格（`readDbRecord`）。途中なら止まっている手順を伝える。正規化①〜③の提出ページ（`database-normalization*.astro`）は、ファイルのときは今までどおりテーブルの形で判定し、この端末の記録のときはシナリオを終えたかで判定する。SQL④〜⑥は `sql-scenario-submit.ts` の `validateLocalRecord`
 - トランザクションシミュレーター：`joholife:transaction-simulator:v1:progress` のそのシナリオの `state`（保存JSONと同じ形）で判定（`validateTxLocal`）
 - 豆電球の合図シミュレータ：`joholife:bit-signal:v1:progress` のそのシナリオの `state`（保存JSONと同じ形）で判定（`validateBitLocal`）
+- 情報の仕分けシミュレータ：`joholife:info-sort:v1:progress` のそのシナリオの `state`（保存JSONと同じ形）で判定（`validateSortLocal`）
