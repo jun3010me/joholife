@@ -1145,6 +1145,7 @@ Pythonのコードトレース問題を記述式で解答するシステムで�
 - 右の「変数の箱」は、前の実行から変わった箱を黄色にする。「1行ずつ」で、各行を実行したあとの箱と出力を見られる
 - 進み具合と打った行は、共通ルール §4 の記録（`joholife:python-scenario:v1:progress`、単元＝シナリオ、`state` に `{ done, typed, at }`）に覚える。読み書きは `src/utils/python-scenario/progress.ts`。全手順クリアで `done`。古い `pythonScenarioProgress:v1` は `upgradeOldPython` が写す（レッスン・提出ページ・問題演習の一覧を開いたとき）
 - 手順を足すときは `UNITS` に追加する。最後のヒントは `answer` と同じ文字列にする（テストで確かめている）
+- 答えを決め打ちできる手順（数字の直書き・`scores[1]` のような場所の決め打ち）には `recheck` をつける。`check` が通ったあと、準備の行を `recheck.before`（行の数は同じ）に差し替えて打った行をもう一度動かし、`recheck.check` が通れば正解（2026-12-20〜）。`judge(step, result, typed, rerun)` の `rerun` は画面・提出ページ・テストがそれぞれ渡す。数字の直書きを見るのは `hardcodes()`（「変数 = 数値」の行と `print(数値)` だけ。`range(3)` や `i + 1` は引っかけない）
 - 単元は print → 変数 → input → if → リスト → for → while → 関数。for の最後の手順が、となり同士を比べて入れ替える1周（バブルソートの1回ぶん）
 - くり返しの中に書く手順は `start: '    '` で、打つ行に字下げの空白を最初から入れておく
 - エディタは、行頭の空白の中では Backspace で字下げ1段（空白4つ）ずつ消える。Tab は次の4の倍数まで空白を入れ、Shift+Tab で1段戻す。字下げ1段ごとに細い縦線を出し、ツールバーに「この行の字下げ」を表示する

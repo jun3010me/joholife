@@ -18,7 +18,7 @@ function runStep(stepId: string, typed: string) {
   const step = UNITS.flatMap((u) => u.steps).find((s) => s.id === stepId)!;
   const { doc } = initialDoc(step, typed);
   const r = run(doc, step.sampleInputs ?? []);
-  return { r, j: judge(step, r, typed) };
+  return { r, j: judge(step, r, typed, run) };
 }
 
 test('手順のIDはすべてちがう', () => {
@@ -152,4 +152,34 @@ test('入力した文字は出力に入れず、どこで入力したかだけ�
 
 test('何も打っていないときは判定しない', { skip: !hasPython }, () => {
   assert.equal(runStep('var-overwrite', '').j.advice, 'まだ何も打っていません。');
+});
+
+test('答えを決め打ちすると、データを変えて動かしたときに見分けられる', { skip: !hasPython }, () => {
+  // 決め打ち（数字の直書き・場所の決め打ち・数字をこっそり作る）は正解にならない
+  for (const typed of ['big = 85', 'for s in scores:\n    big = scores[1]', 'for s in scores:\n    big = 80 + 5', 'big = scores[1]\nfor s in scores:\n    pass']) {
+    assert.equal(runStep('for-max', typed).j.ok, false, typed);
+  }
+  assert.equal(runStep('for-sum', 'for i in range(1, 6):\n    total = 15').j.ok, false);
+  assert.equal(runStep('if-max', 'if b > big:\n    big = 7').j.ok, false);
+  assert.equal(runStep('var-swap', 'a = len("abcdefg")\nb = len("abc")').j.ok, false);
+  assert.match(runStep('for-max', 'for s in scores:\n    big = scores[1]').j.advice ?? '', /決め打ちせず/);
+});
+
+test('range(3) や len() を使った書き方は正解にする（数字があってもよい）', { skip: !hasPython }, () => {
+  assert.equal(runStep('for-max', 'for i in range(3):\n    if big < scores[i]:\n        big = scores[i]').j.ok, true);
+  assert.equal(runStep('for-max', 'for i in range(len(scores)):\n    if scores[i] > big:\n        big = scores[i]').j.ok, true);
+  assert.equal(runStep('for-max', 'for i in range(0, 3):\n    if scores[i] > big:\n        big = scores[i]').j.ok, true);
+});
+
+test('データを変えて確かめる手順は、差し替える準備の行の数が同じ', () => {
+  for (const s of UNITS.flatMap((u) => u.steps)) {
+    if (!s.recheck) continue;
+    assert.equal(s.recheck.before.split('\n').length, s.before.split('\n').length, s.id);
+  }
+});
+
+test('データを変えて確かめる手順で、rerun を渡さないと正解にしない', { skip: !hasPython }, () => {
+  const step = UNITS.flatMap((u) => u.steps).find((s) => s.id === 'for-max')!;
+  const { doc } = initialDoc(step, step.answer);
+  assert.equal(judge(step, run(doc), step.answer).ok, false);
 });
