@@ -37,8 +37,23 @@ export interface Step {
   /** よくあるまちがい（テストで判定が通らないことを確かめる） */
   wrong?: string[];
   check: (c: CheckContext) => Verdict;
+  /**
+   * 準備の行を別のデータに変えて、打った行をもう一度動かす（答えの決め打ちを見分ける）。
+   * check が通ったあとに、before をこれに差し替えて実行し、recheck.check が true になれば正解。
+   */
+  recheck?: Recheck;
   /** できたときのひとこと */
   done: string;
+}
+
+export interface Recheck {
+  /** 差し替える準備の行（行の数は step.before と同じにする） */
+  before: string;
+  inputs?: string[];
+  /** 差し替えたデータで正しく動いたか */
+  check: (c: CheckContext) => boolean;
+  /** 動かなかったときの助言 */
+  advice: string;
 }
 
 export interface Unit {
@@ -64,6 +79,9 @@ const str = (c: CheckContext, name: string): string | null => {
 const has = (c: CheckContext, line: string) => c.lines.includes(line);
 /** 打った行に、数字そのもの（例：3、7）が書かれているか */
 const hasNumberLiteral = (typed: string) => /(^|[^\w.])\d/.test(typed.replace(/"[^"]*"|'[^']*'/g, ''));
+/** 答えを数字で決め打ちしているか（「変数 = 数値」の行、print(数値)）。range(3) や i + 1 は引っかけない */
+const hardcodes = (typed: string) =>
+  /^\s*\w+(\s*\[[^\]]*\])?\s*=\s*-?\d+(\.\d+)?\s*$/m.test(typed) || /\bprint\(\s*-?\d+(\.\d+)?\s*\)/.test(typed);
 
 export const UNITS: Unit[] = [
   {
@@ -224,6 +242,11 @@ export const UNITS: Unit[] = [
           if (a === 7 && b === 3) return true;
           if (a === 7 && b === 7) return 'a = b をした時点で、a の 3 が消えています。右の箱を1行ずつ見て、どこで消えたか確かめよう。';
           return false;
+        },
+        recheck: {
+          before: 'a = 4\nb = 9',
+          check: (c) => num(c, 'a') === 9 && num(c, 'b') === 4,
+          advice: 'a と b の中身を別の数に変えて試したら、入れ替わりませんでした。数を決め打ちせずに、箱から箱へ移そう。',
         },
         done: 'これが「交換」です。ソートでは、この3行を何度もくり返して並べ替えます。',
       },
@@ -411,6 +434,11 @@ export const UNITS: Unit[] = [
           if (!/\bif\b/.test(c.typed)) return 'このままだと、b が小さいときも big が b になってしまいます。if で比べてから入れよう。';
           return num(c, 'big') === 7 ? true : false;
         },
+        recheck: {
+          before: 'a = 2\nb = 9\nbig = a',
+          check: (c) => num(c, 'big') === 9,
+          advice: 'a と b の中身を別の数に変えて試したら、big が b になりませんでした。7 と決め打ちせずに、big に b を入れよう。',
+        },
         done: '「いちばん大きい値を箱に残していく」考え方は、for の単元で最大値を探すときに使います。',
       },
       {
@@ -433,6 +461,11 @@ export const UNITS: Unit[] = [
           if (a === 3 && b === 7) return true;
           if (a === b) return '入れ替えの途中で値が消えています。右の箱を1行ずつ見てみよう。';
           return false;
+        },
+        recheck: {
+          before: 'a = 9\nb = 4\n# a のほうが大きければ入れ替える',
+          check: (c) => num(c, 'a') === 4 && num(c, 'b') === 9,
+          advice: 'a と b の中身を別の数に変えて試したら、小さい順になりませんでした。数を決め打ちせずに、箱の中身を入れ替えよう。',
         },
         done: '「比べて、逆なら入れ替える」。これがソートのいちばん小さな部品です。',
       },
@@ -573,6 +606,11 @@ export const UNITS: Unit[] = [
           if (t === 10) return '0 から 4 までを足しています。range(1, 6) にしよう。';
           return false;
         },
+        recheck: {
+          before: 'total = 100',
+          check: (c) => num(c, 'total') === 115,
+          advice: 'total の最初の値を 100 に変えて試したら、115 になりませんでした。15 と決め打ちせずに、くり返しで total に i を足していこう。',
+        },
         done: '「total = total + i」は、変数の単元の「自分の中身を使って増やす」と同じ形です。',
       },
       {
@@ -605,12 +643,17 @@ export const UNITS: Unit[] = [
         answer: 'for s in scores:\n    if s > big:\n        big = s',
         wrong: ['for s in scores:\n    big = s', 'big = 85'],
         check: (c) => {
-          if (hasNumberLiteral(c.typed)) return '点数を直接書かずに、リストから探そう。';
+          if (hardcodes(c.typed)) return '点数を直接書かずに、リストから探そう。';
           if (!/\bfor\b/.test(c.typed)) return 'for で1つずつ見ていこう。';
           const b = num(c, 'big');
           if (b === 85) return true;
           if (b === 60) return '最後の要素が残っています。if で「今の big より大きいときだけ」入れよう。';
           return false;
+        },
+        recheck: {
+          before: 'scores = [95, 40, 30]\nbig = 0',
+          check: (c) => num(c, 'big') === 95,
+          advice: 'scores の中身を [95, 40, 30] に変えて試したら、big が 95 になりませんでした。scores[1] のように場所を決め打ちせず、for で1つずつ比べよう。',
         },
         done: '最大値を探す考え方は、ソート（選択ソート）にもそのまま使えます。',
       },
@@ -787,12 +830,37 @@ export function outputLines(output: string): string[] {
   return lines;
 }
 
-/** 実行結果をその手順で判定する。エラーがあるときは判定しない */
-export function judge(step: Step, result: RunResult, typed: string): { ok: boolean; advice: string | null } {
+/**
+ * 実行結果をその手順で判定する。エラーがあるときは判定しない。
+ * step.recheck がある手順は、rerun（打った行をデータを変えて動かす関数）を渡す。
+ * check が通ったときだけ、recheckDoc() のコードで rerun を呼んで確かめる。
+ */
+export function judge(
+  step: Step,
+  result: RunResult,
+  typed: string,
+  rerun?: (code: string, inputs: string[]) => RunResult,
+): { ok: boolean; advice: string | null } {
   if (!result.ok) return { ok: false, advice: null };
   if (!typed.trim()) return { ok: false, advice: 'まだ何も打っていません。' };
   const v = step.check({ vars: result.vars, lines: outputLines(result.output), typed });
-  return v === true ? { ok: true, advice: null } : { ok: false, advice: typeof v === 'string' ? v : 'まだできていません。やることをもう一度読んで、ヒントも見てみよう。' };
+  if (v !== true) return { ok: false, advice: typeof v === 'string' ? v : 'まだできていません。やることをもう一度読んで、ヒントも見てみよう。' };
+  if (!step.recheck) return { ok: true, advice: null };
+  if (!rerun) return { ok: false, advice: '判定の準備ができていません。ページを読み込み直してください。' };
+  let again: RunResult;
+  try {
+    again = rerun(recheckDoc(step, typed)!, step.recheck.inputs ?? step.sampleInputs ?? []);
+  } catch {
+    return { ok: false, advice: step.recheck.advice };
+  }
+  const ok = again.ok && step.recheck.check({ vars: again.vars, lines: outputLines(again.output), typed });
+  return ok ? { ok: true, advice: null } : { ok: false, advice: step.recheck.advice };
+}
+
+/** データを変えて確かめるときのコード（recheck のない手順は null） */
+export function recheckDoc(step: Step, typed: string): string | null {
+  if (!step.recheck) return null;
+  return initialDoc({ ...step, before: step.recheck.before }, typed).doc;
 }
 
 /** エディタに最初に入れる文書と、打つ場所の行番号（0から） */

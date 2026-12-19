@@ -2,7 +2,7 @@
 // 判定は「完了」の印を信じるのではなく、保存された打った行で全手順をもう一度実行し、各手順の判定を通るかを確かめる。
 // 実行のしかた（ブラウザは Pyodide、テストは python3）は呼ぶ側が runner として渡す。
 import type { RunResult } from './tracer.ts';
-import { UNIT_BY_ID, initialDoc, judge, type Unit } from './scenarios.ts';
+import { UNIT_BY_ID, initialDoc, judge, recheckDoc, type Unit } from './scenarios.ts';
 
 export const SIMULATOR_ID = 'python-scenario';
 
@@ -81,7 +81,21 @@ export async function validateSubmission(data: any, unitId: string, runner: Runn
       return bad(`${label}のコードを実行できませんでした。`);
     }
     if (!r.ok) return bad(`${label}のコードでエラーが出ます。レッスンで実行して、エラーが出ないことを確かめてから保存してください。`);
-    if (!judge(step, r, typed).ok) return bad(`${label}の判定が通りません。レッスンで「▶ 実行」して、「できた！」になることを確かめてから保存してください。`);
+    // データを変えて確かめる手順は、先にそのコードも動かしておく
+    const again = recheckDoc(step, typed);
+    let againResult: RunResult | null = null;
+    if (again) {
+      try {
+        againResult = await runner(again, step.recheck?.inputs ?? step.sampleInputs ?? []);
+      } catch {
+        againResult = null;
+      }
+    }
+    const rerun = () => {
+      if (!againResult) throw new Error('rerun failed');
+      return againResult;
+    };
+    if (!judge(step, r, typed, rerun).ok) return bad(`${label}の判定が通りません。レッスンで「▶ 実行」して、「できた！」になることを確かめてから保存してください。`);
     code = doc;
   }
   return { valid: true, message: `「${unit.title}」の全${unit.steps.length}手順をクリアしています。`, code };

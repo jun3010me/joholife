@@ -321,12 +321,14 @@ builtins.input = _ps_input
     } catch (e) {
       r = { ok: false, error: { kind: 'Error', message: String(e), line: null }, output: '', vars: {}, steps: [] };
     }
+    // データを変えてもう一度動かす（判定用。画面には出さない）
+    const rerun = (c: string, inputs: string[]): RunResult => JSON.parse(pyodide.globals.get('_ps_run')(c, inputs.length ? inputs : null));
     const prev = last;
     last = r;
     viewAt = -1;
     const s = unit.steps[stepIndex];
     const typed = typedText();
-    const j = judge(s, r, typed);
+    const j = judge(s, r, typed, rerun);
     if (j.ok && !isDone(s)) { state().done.push(s.id); saveUnit(); }
     renderOutput();
     renderBoxes(prev);
