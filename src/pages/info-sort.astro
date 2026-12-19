@@ -1,0 +1,43 @@
+---
+// info-sort.astro：情報の仕分けシミュレータ（情報Ⅰ第1章「情報社会」の入口）
+// カードを箱に仕分けて、モノと情報のちがい（情報の特性）と、メディアの3つの分類（表現・伝達・記録）を考える。
+import Layout from '../layouts/Layout.astro';
+import '../styles/info-sort.css';
+import '../styles/kiroku-transfer.css';
+---
+
+<Layout title="情報の仕分けシミュレータ" description="身のまわりのものを「モノ」と「情報」、メディアを「表現・伝達・記録」に仕分けて、情報の特性とメディアの分類を考えます。">
+  <div class="sr-page" id="sr-app">
+    <aside class="sr-side sr-card" id="sr-side">
+      <h2>シナリオ <span class="sr-progress" id="sr-progress"></span></h2>
+      <select class="sr-select" id="sr-scenario" aria-label="シナリオ"></select>
+      <p class="sr-desc" id="sr-desc"></p>
+      <ol class="sr-steps" id="sr-steps"></ol>
+      <div id="sr-done"></div>
+    </aside>
+
+    <div class="sr-bench">
+      <button class="sr-stepbar" type="button" id="sr-stepbar" aria-controls="sr-side"></button>
+      <div class="sr-head">
+        <div>
+          <h1>🗃️ 情報の仕分けシミュレータ</h1>
+          <p class="sr-lead">カードを箱に仕分けながら、「情報ってなに？」を考えてみよう。</p>
+        </div>
+        <div class="sr-menu">
+          <button type="button" class="sr-btn sr-btn-sm" id="sr-btn-save">💾 保存</button>
+          <button type="button" class="sr-btn sr-btn-sm" id="sr-btn-load">📁 読込</button>
+          <button type="button" class="sr-btn sr-btn-sm" id="sr-btn-kiroku" title="この端末の学習記録を書き出す・読み込む">🗂️ 学習記録</button>
+          <input type="file" id="sr-file" accept=".json,application/json" hidden>
+        </div>
+      </div>
+      <div id="sr-quiz"></div>
+      <div class="sr-stage" id="sr-stage"></div>
+    </div>
+    <div class="sr-toast" id="sr-toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+    import { mountInfoSortLab } from '../components/info-sort/lab-ui.ts';
+    mountInfoSortLab();
+  </script>
+</Layout>

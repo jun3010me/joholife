@@ -1,0 +1,156 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  SORT_SCENARIOS, scenarioById, checkSort, answerSort, answerQuiz, currentStep, solvedPlacement,
+  type SortStep, type Placement,
+} from '../scenarios.ts';
+import { buildSaveData, recordProgress, readSortRecord, readSaveData, validateSortLocal, validateSortSave } from '../record.ts';
+import { SCENARIO_ID_RE } from '../../joholife-storage/progress.ts';
+import type { StorageLike } from '../../joholife-storage/keys.ts';
+
+class MemStore implements StorageLike {
+  m = new Map<string, string>();
+  get length() { return this.m.size; }
+  key(i: number) { return [...this.m.keys()][i] ?? null; }
+  getItem(k: string) { return this.m.get(k) ?? null; }
+  setItem(k: string, v: string) { this.m.set(k, v); }
+  removeItem(k: string) { this.m.delete(k); }
+}
+
+const sortSteps = () => SORT_SCENARIOS.flatMap((sc) => sc.steps.filter((s): s is SortStep => s.kind === 'sort'));
+
+/** シナリオを最後まで正しく進める */
+function solveAll(id: string): boolean[] {
+  const sc = scenarioById(id)!;
+  const done = sc.steps.map(() => false);
+  sc.steps.forEach((st, i) => {
+    const r = st.kind === 'sort'
+      ? answerSort(sc, done, i, solvedPlacement(st))
+      : answerQuiz(sc, done, i, st.choices.findIndex((c) => c.correct));
+    assert.equal(r.correct, true, `${id} 手順${i + 1}`);
+  });
+  return done;
+}
+
+test('シナリオIDは共通ルールの形で、重ならない', () => {
+  const ids = SORT_SCENARIOS.map((s) => s.id);
+  assert.deepEqual(ids, ['thing-or-info', 'media-kind']);
+  for (const id of ids) assert.match(id, SCENARIO_ID_RE);
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test('問題は、正解がちょうど1つで、まちがいの選択肢にはどれも助言がある', () => {
+  for (const sc of SORT_SCENARIOS) for (const st of sc.steps) {
+    if (st.kind !== 'quiz') continue;
+    assert.equal(st.choices.filter((c) => c.correct).length, 1, st.text);
+    for (const c of st.choices) if (!c.correct) assert.ok(c.why, `${st.text}：${c.text}`);
+  }
+});
+
+test('仕分けのカードは、正しい箱があり、IDが重ならず、境目のカードにはひとことがある', () => {
+  for (const st of sortSteps()) {
+    const bins = new Set(st.bins.map((b) => b.id));
+    const ids = st.cards.map((c) => c.id);
+    assert.equal(new Set(ids).size, ids.length, st.text);
+    for (const c of st.cards) {
+      assert.ok(c.ok.length > 0 && c.ok.every((b) => bins.has(b)), `${st.text}：${c.label}`);
+      assert.ok(c.miss, c.label);
+      if (c.ok.length > 1) assert.ok(c.note, `境目のカード「${c.label}」には、ほかの見方を書く`);
+    }
+    // どの箱にも、正しいカードが少なくとも1枚ある（からっぽの箱を作らない）
+    for (const b of st.bins) assert.ok(st.cards.some((c) => c.ok.includes(b.id)), `${st.text}：${b.label}`);
+  }
+});
+
+test('どちらのシナリオにも、境目で迷うカードがある', () => {
+  for (const sc of SORT_SCENARIOS) {
+    const boundary = sc.steps.some((s) => s.kind === 'sort' && s.cards.some((c) => c.ok.length > 1 || c.ok.includes('both')));
+    assert.ok(boundary, sc.id);
+  }
+});
+
+test('答え合わせ：置いていないカードがあると判定しない', () => {
+  const sc = scenarioById('thing-or-info')!;
+  const st = sc.steps[0] as SortStep;
+  const done = sc.steps.map(() => false);
+  const half: Placement = Object.fromEntries(st.cards.slice(0, 3).map((c) => [c.id, c.ok[0]]));
+  const r = answerSort(sc, done, 0, half);
+  assert.equal(r.correct, false);
+  assert.match(r.message, /まだ箱に入れていないカードが5枚/);
+  assert.equal(done[0], false);
+});
+
+test('答え合わせ：まちがったカードを教え、そのカードの助言を出す', () => {
+  const sc = scenarioById('thing-or-info')!;
+  const st = sc.steps[0] as SortStep;
+  const done = sc.steps.map(() => false);
+  const p = solvedPlacement(st);
+  p.eraser = 'info';
+  p.weather = 'thing';
+  const r = answerSort(sc, done, 0, p);
+  assert.equal(r.correct, false);
+  assert.deepEqual(new Set(r.wrong), new Set(['eraser', 'weather']));
+  assert.match(r.message, /2枚、ちがう箱/);
+  assert.equal(done[0], false);
+  assert.deepEqual(checkSort(st, p).wrong.sort(), ['eraser', 'weather']);
+});
+
+test('境目のカードは、どちらの箱でも正解', () => {
+  const sc = scenarioById('media-kind')!;
+  const i = sc.steps.findIndex((s) => s.kind === 'sort' && s.cards.some((c) => c.id === 'smartphone'));
+  const st = sc.steps[i] as SortStep;
+  for (const bin of ['transmission', 'record']) {
+    const p = { ...solvedPlacement(st), smartphone: bin };
+    assert.equal(checkSort(st, p).correct, true, bin);
+  }
+  assert.deepEqual(checkSort(st, { ...solvedPlacement(st), smartphone: 'expression' }).wrong, ['smartphone']);
+});
+
+test('手順は上から順番。今の手順でなければ答えても進まない', () => {
+  const sc = scenarioById('thing-or-info')!;
+  const done = sc.steps.map(() => false);
+  const quiz = sc.steps[1];
+  assert.equal(quiz.kind, 'quiz');
+  if (quiz.kind === 'quiz') assert.equal(answerQuiz(sc, done, 1, quiz.choices.findIndex((c) => c.correct)).correct, false);
+  assert.equal(currentStep(done), 0);
+});
+
+test('どちらのシナリオも、最後まで進められる', () => {
+  for (const sc of SORT_SCENARIOS) {
+    const done = solveAll(sc.id);
+    assert.ok(done.every(Boolean));
+    assert.equal(currentStep(done), -1);
+  }
+});
+
+test('記録と保存JSON：途中は doing、全部クリアで done。提出の判定も通る', () => {
+  const store = new MemStore();
+  const sc = scenarioById('media-kind')!;
+  const half = sc.steps.map((_, i) => i < 2);
+  recordProgress(store, sc.id, half, 1);
+  assert.equal(readSortRecord(store, sc.id)?.status, 'doing');
+  assert.equal(validateSortLocal(store, sc.id).valid, false);
+  assert.match(validateSortLocal(store, sc.id).message, /手順3/);
+
+  const done = solveAll(sc.id);
+  recordProgress(store, sc.id, done, 2);
+  assert.equal(readSortRecord(store, sc.id)?.status, 'done');
+  const ok = validateSortLocal(store, sc.id);
+  assert.equal(ok.valid, true);
+  assert.equal(ok.misses, 2);
+
+  const saved = buildSaveData(sc.id, done, 0);
+  assert.equal(validateSortSave(sc.id, saved).valid, true);
+  assert.equal(validateSortSave('thing-or-info', saved).valid, false);
+  assert.equal(validateSortSave(sc.id, { simulator: 'bit-signal' }).valid, false);
+});
+
+test('保存JSONは、手順の数がちがったり、とちゅうに抜けがあったりすると読まない', () => {
+  const sc = scenarioById('thing-or-info')!;
+  const good = buildSaveData(sc.id, sc.steps.map((_, i) => i < 3), 0);
+  assert.deepEqual(readSaveData(good, sc.id)?.done.filter(Boolean).length, 3);
+  const short = buildSaveData(sc.id, [true, true], 0);
+  assert.equal(readSaveData(short, sc.id), null);
+  const gap = buildSaveData(sc.id, sc.steps.map((_, i) => i !== 1), 0);
+  assert.equal(readSaveData(gap, sc.id), null);
+});

@@ -55,6 +55,13 @@ export const UNIT_MAP: UnitCategory[] = [
     ],
   },
   {
+    id: 'society',
+    section: 'unit',
+    title: '情報社会',
+    icon: '🗃️',
+    order: ['info-sort-1', 'info-sort-2'],
+  },
+  {
     id: 'digital',
     section: 'unit',
     title: 'デジタル化',
@@ -187,6 +194,9 @@ export const SCENARIO_OF: Record<string, { tool: string; scenario: string }> = {
   'bit-signal-5': { tool: 'bit-signal', scenario: 'count-binary' },
   'bit-signal-6': { tool: 'bit-signal', scenario: 'binary-to-decimal' },
   'bit-signal-7': { tool: 'bit-signal', scenario: 'decimal-to-binary' },
+  // 情報の仕分けシミュレータ（情報Ⅰ第1章：モノと情報・メディアの分類）
+  'info-sort-1': { tool: 'info-sort', scenario: 'thing-or-info' },
+  'info-sort-2': { tool: 'info-sort', scenario: 'media-kind' },
   // トランザクションシミュレーター（排他制御①〜③・障害回復④⑤）
   'transaction-1': { tool: 'transaction-simulator', scenario: 'no-lock' },
   'transaction-2': { tool: 'transaction-simulator', scenario: 'lock' },
@@ -223,6 +233,7 @@ export const TOOL_PATH: Record<string, string> = {
   'transaction-simulator': '/transaction-simulator',
   'network-simulator': '/network-simulator',
   'bit-signal': '/bit-signal',
+  'info-sort': '/info-sort',
 };
 
 /** シナリオから、それを提出する問題演習のID（なければ null）。「問題演習にもどる」ボタンに使う */
