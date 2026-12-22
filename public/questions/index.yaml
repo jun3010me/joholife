@@ -949,3 +949,10 @@ questionSets:
   difficulty: easy
   estimatedTime: 15
   category: 情報モラル
+- id: info-sort-5
+  title: 情報の仕分け⑤伝わる形に整理しよう
+  description: 情報を整理する5つの基準（場所・五十音・時間・分類・大きさ）と、抽象化・可視化・構造化を、身近な例で仕分ける
+  icon: 🎨
+  difficulty: easy
+  estimatedTime: 10
+  category: 情報デザイン

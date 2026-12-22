@@ -150,7 +150,7 @@
 | パリティ `parity-check` | 今までどおり（`?scenario=even-odd／two-dim` でそのステージへ） | 課題①=`even-odd`、課題②=`two-dim`。終わったかだけ（`utils/parity-check/progress.ts`） | 操作の記録は `joholife:parity-check:v1` のまま |
 | トランザクション `transaction-simulator` | 自由に試す：排他制御（`?scenario=` でシナリオ） | `state` は「💾 保存」と同じ形（`buildSaveData()`、手順のクリアだけ） | なし |
 | 豆電球の合図 `bit-signal` | シナリオ①（記録があれば続きから。`?mode=free` で自由に試す） | `state` は「💾 保存」と同じ形（`buildSaveData()`、手順のクリアとまちがえた回数） | なし |
-| 情報の仕分け `info-sort` | シナリオ①（`?scenario=media-kind` で②、`comm-forms` で③、`rights-and-ip` で④。自由モードはない） | `state` は「💾 保存」と同じ形（`buildSaveData()`、手順のクリアとまちがえた回数） | なし |
+| 情報の仕分け `info-sort` | シナリオ①（`?scenario=media-kind` で②、`comm-forms` で③、`rights-and-ip` で④、`organize-info` で⑤。自由モードはない） | `state` は「💾 保存」と同じ形（`buildSaveData()`、手順のクリアとまちがえた回数） | なし |
 - 豆電球の合図のシナリオは①〜④（合図とビット）と⑤〜⑦（`mode: 'number'`：➕1で2進数を数える・10進数の位の重みから2進数→10進数・10進数→2進数）。⑤〜⑦は合図のノートと表の代わりに、重み・10進数の表示・数えたノート・位の表（`placeRows`）・電球で答える問題（`make`）を使う
 - どれもメニューに「🗂️ 学習記録」ボタン（`src/components/quiz/kiroku-menu.ts` の `mountKirokuMenu`）。読み込んだら自動保存を止めて `location.reload()` する
 - テスト（`src/utils/joholife-storage/__tests__/unit-map.test.ts`）が、IDの重なりと、問題データがあるかを確かめる
@@ -1218,9 +1218,10 @@ DB正規化と同じように、本体（`public/network-simulator/scripts/core/
 - シナリオ①「モノ？ 情報？」（`thing-or-info`）：モノ／情報の仕分け→残存性・複製性・伝播性の問題→性質の仕分け→境目の例（両方の面がある）。②「メディアを3つに仕分けよう」（`media-kind`）：表現・伝達・記録メディアの仕分けと、スマートフォン・新聞・写真など境目の例（`ok` に複数の箱、`note` で理由）
 - シナリオ③「コミュニケーションの形を表に置こう」（`comm-forms`、2026-12-22〜）：「その場で／時間をずらして」の仕分け→同期・非同期の名前→「同期・非同期×対面・リモート」の2×2の表に置く→電話・インターネットで変わったマス（メディアの発達・DX）→LINE・交換ノートなど使い方でマスが変わる例→休校の授業でマスを選ぶ。2×2は手順の `grid`（`cols`・`rows`。`bins` は上の行の左から右の順）で表に並べる（`lab-ui.ts` の `gridHtml`、見た目は `sr-grid`。行の見出しはたて書き）
 - シナリオ④「その使い方、セーフ？ アウト？」（`rights-and-ip`、2026-12-22〜）：肖像権・プライバシーの権利・パブリシティ権（写真をのせる前にOK→3つの権利に仕分け、境目は有名人のカフェの写真→パブリシティ権の理由）→著作権のセーフ／アウト（私的使用・授業・引用・非営利の演奏はセーフ、アイコン・グループLINE・映画館の撮影・違法ダウンロードはアウト）→引用のルール→著作権は作ったときに生まれる→産業財産権の4つ（期間つき）→登録しなくても守られるのは著作権。問題演習は `info-sort-4`（「情報モラル」の先頭。既存の知識問題 copyright・industrial・portrait の前に置いた）
+- シナリオ⑤「伝わる形に整理しよう」（`organize-info`、2026-12-22〜、第2章 情報デザインの入口）：並べ方がないと探せない→整理の5つの基準（場所・五十音・時間・分類・大きさ＝LATCH）の仕分け（境目はスマホのアプリ）→目的に合わせて並べ替える→路線図で抽象化→抽象化・可視化・構造化の仕分け（境目は色分けした路線図）→お知らせを見出しで直す→情報デザインとは。問題演習は `info-sort-5`（新しいカテゴリ「情報デザイン」`info-design`）。5つの箱は `sr-bins-5`（PCは3列、900px以下は2列）
 - **動き（テストあり）**：`src/utils/info-sort/`（`scenarios.ts`・`record.ts`。記録は `joholife:info-sort:v1:progress`、保存JSONは `simulator: 'info-sort'`）
 - **画面**：`src/components/info-sort/lab-ui.ts`、`src/styles/info-sort.css`（`sr-` で始まるクラス、作りは豆電球の合図にそろえた）、ページ `src/pages/info-sort.astro`
-- **問題演習**：`/quiz/info-sort-1`〜`4`（課題文 `info-sort-tasks.ts`、提出 `info-sort-submit.ts`）。「情報社会」カテゴリ
+- **問題演習**：`/quiz/info-sort-1`〜`5`（課題文 `info-sort-tasks.ts`、提出 `info-sort-submit.ts`）。「情報社会」カテゴリ
 - テスト：`src/utils/info-sort/__tests__/`。lint は `tsconfig.info-sort.json`
 
 ## データ分析⑭「自分で問いを立てて分析しよう」（2026-12-11〜）

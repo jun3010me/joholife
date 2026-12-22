@@ -62,6 +62,13 @@ export const UNIT_MAP: UnitCategory[] = [
     order: ['info-sort-1', 'info-sort-2', 'info-sort-3'],
   },
   {
+    id: 'info-design',
+    section: 'unit',
+    title: '情報デザイン',
+    icon: '🎨',
+    order: ['info-sort-5'],
+  },
+  {
     id: 'digital',
     section: 'unit',
     title: 'デジタル化',
@@ -199,6 +206,7 @@ export const SCENARIO_OF: Record<string, { tool: string; scenario: string }> = {
   'info-sort-2': { tool: 'info-sort', scenario: 'media-kind' },
   'info-sort-3': { tool: 'info-sort', scenario: 'comm-forms' },
   'info-sort-4': { tool: 'info-sort', scenario: 'rights-and-ip' },
+  'info-sort-5': { tool: 'info-sort', scenario: 'organize-info' },
   // トランザクションシミュレーター（排他制御①〜③・障害回復④⑤）
   'transaction-1': { tool: 'transaction-simulator', scenario: 'no-lock' },
   'transaction-2': { tool: 'transaction-simulator', scenario: 'lock' },

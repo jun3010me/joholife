@@ -1,4 +1,4 @@
-// 問題演習「情報の仕分け①〜④」の提出ページ。この端末の記録か、保存したJSONファイルで判定する。
+// 問題演習「情報の仕分け①〜⑤」の提出ページ。この端末の記録か、保存したJSONファイルで判定する。
 import { mountFileQuiz } from './file-quiz.ts';
 import { infoSortTaskById } from './info-sort-tasks.ts';
 import { readSortRecord, validateSortLocal, validateSortSave } from '../../utils/info-sort/record.ts';

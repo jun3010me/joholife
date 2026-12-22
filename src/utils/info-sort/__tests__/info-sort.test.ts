@@ -34,7 +34,7 @@ function solveAll(id: string): boolean[] {
 
 test('シナリオIDは共通ルールの形で、重ならない', () => {
   const ids = SORT_SCENARIOS.map((s) => s.id);
-  assert.deepEqual(ids, ['thing-or-info', 'media-kind', 'comm-forms', 'rights-and-ip']);
+  assert.deepEqual(ids, ['thing-or-info', 'media-kind', 'comm-forms', 'rights-and-ip', 'organize-info']);
   for (const id of ids) assert.match(id, SCENARIO_ID_RE);
   assert.equal(new Set(ids).size, ids.length);
 });
@@ -212,4 +212,18 @@ test('④：アニメの画像をアイコンにするのはアウト、授業�
   assert.deepEqual(ok('anime-icon'), ['out']);
   assert.deepEqual(ok('class-copy'), ['safe']);
   assert.deepEqual(checkSort(st, { ...solvedPlacement(st), 'anime-icon': 'safe' }).wrong, ['anime-icon']);
+});
+
+test('⑤：整理の5つの基準（LATCH）と、抽象化・可視化・構造化の箱がある', () => {
+  const sc = scenarioById('organize-info')!;
+  const bins = sc.steps.filter((s): s is SortStep => s.kind === 'sort').map((s) => s.bins.map((b) => b.id).join(','));
+  assert.deepEqual(bins, ['location,alphabet,time,category,hierarchy', 'abstraction,visualization,structuring']);
+  assert.equal(scenarioById('rights-and-ip')!.next?.href, '/info-sort?scenario=organize-info');
+});
+
+test('⑤：色分けした路線図は、抽象化でも可視化でも正解', () => {
+  const sc = scenarioById('organize-info')!;
+  const st = sc.steps.find((s): s is SortStep => s.kind === 'sort' && s.cards.some((c) => c.id === 'colored-map'))!;
+  for (const bin of ['abstraction', 'visualization']) assert.equal(checkSort(st, { ...solvedPlacement(st), 'colored-map': bin }).correct, true, bin);
+  assert.deepEqual(checkSort(st, { ...solvedPlacement(st), 'colored-map': 'structuring' }).wrong, ['colored-map']);
 });
