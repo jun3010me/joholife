@@ -73,7 +73,7 @@ export const UNIT_MAP: UnitCategory[] = [
     section: 'unit',
     title: '情報モラル',
     icon: '⚖️',
-    order: ['copyright', 'industrial', 'portrait', 'moraru', 'sports_festival_smartphone'],
+    order: ['info-sort-4', 'copyright', 'industrial', 'portrait', 'moraru', 'sports_festival_smartphone'],
   },
   {
     id: 'network',
@@ -198,6 +198,7 @@ export const SCENARIO_OF: Record<string, { tool: string; scenario: string }> = {
   'info-sort-1': { tool: 'info-sort', scenario: 'thing-or-info' },
   'info-sort-2': { tool: 'info-sort', scenario: 'media-kind' },
   'info-sort-3': { tool: 'info-sort', scenario: 'comm-forms' },
+  'info-sort-4': { tool: 'info-sort', scenario: 'rights-and-ip' },
   // トランザクションシミュレーター（排他制御①〜③・障害回復④⑤）
   'transaction-1': { tool: 'transaction-simulator', scenario: 'no-lock' },
   'transaction-2': { tool: 'transaction-simulator', scenario: 'lock' },
