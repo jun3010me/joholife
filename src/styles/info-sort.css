@@ -86,6 +86,7 @@ button.sr-c-face:hover { border-color: var(--sr-blue); }
 .sr-bins-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .sr-bins-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .sr-bins-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sr-bins-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .sr-bin { display: grid; gap: 8px; align-content: start; border-width: 2px; border-style: dashed; background: var(--sr-soft); min-height: 160px; }
 .sr-bin-ready { border-color: var(--sr-blue); background: #f5f9ff; }
 .sr-bin p { margin: 0; }
@@ -119,6 +120,7 @@ button.sr-c-face:hover { border-color: var(--sr-blue); }
   .sr-stepbar b { display: block; font-size: .92rem; }
   .sr-stepbar span span { font-size: .78rem; color: var(--sr-sub); }
   .sr-bins-3 { grid-template-columns: minmax(0, 1fr); }
+  .sr-bins-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sr-bin { min-height: 0; }
 }
 @media (max-width: 600px) {
