@@ -1222,6 +1222,7 @@ DB正規化と同じように、本体（`public/network-simulator/scripts/core/
 - **動き（テストあり）**：`src/utils/info-sort/`（`scenarios.ts`・`record.ts`。記録は `joholife:info-sort:v1:progress`、保存JSONは `simulator: 'info-sort'`）
 - **画面**：`src/components/info-sort/lab-ui.ts`、`src/styles/info-sort.css`（`sr-` で始まるクラス、作りは豆電球の合図にそろえた）、ページ `src/pages/info-sort.astro`
 - **問題演習**：`/quiz/info-sort-1`〜`5`（課題文 `info-sort-tasks.ts`、提出 `info-sort-submit.ts`）。「情報社会」カテゴリ
+  - 一覧に出る名前は、カテゴリの中で番号が続くようにつける（2026-12-22 ジュンさんの方針）。情報社会は「情報の仕分け①〜③」、情報モラルの `info-sort-4` は「権利の仕分け：その使い方、セーフ？ アウト？」、情報デザインの `info-sort-5` は「情報デザイン①伝わる形に整理しよう」（第2章を足したら②③と続ける）。シミュレータの中のシナリオ名は①〜⑤のまま
 - テスト：`src/utils/info-sort/__tests__/`。lint は `tsconfig.info-sort.json`
 
 ## データ分析⑭「自分で問いを立てて分析しよう」（2026-12-11〜）
