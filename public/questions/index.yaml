@@ -956,3 +956,10 @@ questionSets:
   difficulty: easy
   estimatedTime: 10
   category: 情報デザイン
+- id: info-sort-6
+  title: 情報デザイン②見ただけで伝わる形と色
+  description: ピクトグラム、色の決まった意味、色の見え方のちがいを考えて、だれにでも伝わる形と色の使い方を仕分ける
+  icon: 🎨
+  difficulty: easy
+  estimatedTime: 10
+  category: 情報デザイン

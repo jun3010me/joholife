@@ -34,7 +34,7 @@ function solveAll(id: string): boolean[] {
 
 test('シナリオIDは共通ルールの形で、重ならない', () => {
   const ids = SORT_SCENARIOS.map((s) => s.id);
-  assert.deepEqual(ids, ['thing-or-info', 'media-kind', 'comm-forms', 'rights-and-ip', 'organize-info']);
+  assert.deepEqual(ids, ['thing-or-info', 'media-kind', 'comm-forms', 'rights-and-ip', 'organize-info', 'pictogram-color']);
   for (const id of ids) assert.match(id, SCENARIO_ID_RE);
   assert.equal(new Set(ids).size, ids.length);
 });
@@ -226,4 +226,18 @@ test('⑤：色分けした路線図は、抽象化でも可視化でも正解',
   const st = sc.steps.find((s): s is SortStep => s.kind === 'sort' && s.cards.some((c) => c.id === 'colored-map'))!;
   for (const bin of ['abstraction', 'visualization']) assert.equal(checkSort(st, { ...solvedPlacement(st), 'colored-map': bin }).correct, true, bin);
   assert.deepEqual(checkSort(st, { ...solvedPlacement(st), 'colored-map': 'structuring' }).wrong, ['colored-map']);
+});
+
+test('⑥：色の意味（赤・黄・緑・青）と、だれにでも伝わるかの箱がある', () => {
+  const sc = scenarioById('pictogram-color')!;
+  const bins = sc.steps.filter((s): s is SortStep => s.kind === 'sort').map((s) => s.bins.map((b) => b.id).join(','));
+  assert.deepEqual(bins, ['red,yellow,green,blue', 'clear,hard']);
+  assert.equal(scenarioById('organize-info')!.next?.href, '/info-sort?scenario=pictogram-color');
+});
+
+test('⑥：色だけで区別した線は「伝わりにくい」、ピクトグラムだけの案内はどちらでも正解', () => {
+  const sc = scenarioById('pictogram-color')!;
+  const st = sc.steps.find((s): s is SortStep => s.kind === 'sort' && s.bins.some((b) => b.id === 'hard'))!;
+  assert.deepEqual(checkSort(st, { ...solvedPlacement(st), 'line-color': 'clear' }).wrong, ['line-color']);
+  for (const bin of ['clear', 'hard']) assert.equal(checkSort(st, { ...solvedPlacement(st), 'picto-only': bin }).correct, true, bin);
 });
