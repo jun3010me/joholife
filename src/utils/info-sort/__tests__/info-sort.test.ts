@@ -34,7 +34,7 @@ function solveAll(id: string): boolean[] {
 
 test('シナリオIDは共通ルールの形で、重ならない', () => {
   const ids = SORT_SCENARIOS.map((s) => s.id);
-  assert.deepEqual(ids, ['thing-or-info', 'media-kind', 'comm-forms']);
+  assert.deepEqual(ids, ['thing-or-info', 'media-kind', 'comm-forms', 'rights-and-ip']);
   for (const id of ids) assert.match(id, SCENARIO_ID_RE);
   assert.equal(new Set(ids).size, ids.length);
 });
@@ -196,4 +196,20 @@ test('③：授業の録画を「同期」に置くと、まちがいとして�
 
 test('②を終えると③へ進める', () => {
   assert.equal(scenarioById('media-kind')!.next?.href, '/info-sort?scenario=comm-forms');
+});
+
+test('④：人を守る権利→著作権→産業財産権の順に並ぶ', () => {
+  const sc = scenarioById('rights-and-ip')!;
+  const bins = sc.steps.filter((s): s is SortStep => s.kind === 'sort').map((s) => s.bins.map((b) => b.id).join(','));
+  assert.deepEqual(bins, ['portrait,privacy,publicity', 'safe,out', 'patent,utility-model,design,trademark']);
+  assert.equal(scenarioById('comm-forms')!.next?.href, '/info-sort?scenario=rights-and-ip');
+});
+
+test('④：アニメの画像をアイコンにするのはアウト、授業のコピーはセーフ', () => {
+  const sc = scenarioById('rights-and-ip')!;
+  const st = sc.steps.find((s): s is SortStep => s.kind === 'sort' && s.bins.some((b) => b.id === 'safe'))!;
+  const ok = (id: string) => st.cards.find((c) => c.id === id)!.ok;
+  assert.deepEqual(ok('anime-icon'), ['out']);
+  assert.deepEqual(ok('class-copy'), ['safe']);
+  assert.deepEqual(checkSort(st, { ...solvedPlacement(st), 'anime-icon': 'safe' }).wrong, ['anime-icon']);
 });
