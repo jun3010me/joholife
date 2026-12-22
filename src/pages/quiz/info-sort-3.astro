@@ -1,0 +1,17 @@
+---
+// 情報の仕分け課題③：シナリオのこの端末の記録か、シミュレータの保存JSONを提出して、修了証を発行する
+import Layout from '../../layouts/Layout.astro';
+import FileQuizShell from '../../components/quiz/FileQuizShell.astro';
+import { infoSortTaskById } from '../../components/quiz/info-sort-tasks.ts';
+
+const task = infoSortTaskById('info-sort-3')!;
+---
+
+<Layout title={`${task.title} - じょうほうらいふ`}>
+  <FileQuizShell task={task.id} />
+</Layout>
+
+<script>
+  import { mountInfoSortSubmit } from '../../components/quiz/info-sort-submit.ts';
+  mountInfoSortSubmit();
+</script>

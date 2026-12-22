@@ -935,3 +935,10 @@ questionSets:
   difficulty: easy
   estimatedTime: 10
   category: 情報社会
+- id: info-sort-3
+  title: 情報の仕分け③コミュニケーションの形を表に置こう
+  description: 電話・手紙・授業・LINEなどを「同期・非同期×対面・リモート」の2×2の表に置いて、メディアの発達で何が変わったかを考える
+  icon: 🗃️
+  difficulty: easy
+  estimatedTime: 10
+  category: 情報社会

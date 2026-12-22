@@ -2,6 +2,7 @@
 // 動き・判定は src/utils/info-sort/（UI非依存）にあり、この画面はそれを呼んで表示するだけ。
 //   カードをタップして選び、入れたい箱をタップして仕分ける（ドラッグはしない。スマホでも同じ操作）
 // シナリオは左の引き出し（スマホでは上の帯から開く）、問題は作業台の上に出す。作りは豆電球の合図シミュレータにそろえた。
+// 手順に grid があるときは、箱を表（③の同期・非同期×対面・リモートの2×2）に並べる。
 import {
   SORT_SCENARIOS, scenarioById, answerSort, answerQuiz, currentStep, solvedPlacement,
   type SortScenario, type SortStep, type Placement,
@@ -376,7 +377,7 @@ class Lab {
         <p class="sr-sec">🃏 まだ入れていないカード <small>${loose.length}枚</small></p>
         ${loose.length ? `<ul class="sr-cards">${loose.map((c) => card(c, false)).join('')}</ul>` : '<p class="sr-empty">全部のカードを箱に入れました。「✅ 答え合わせ」を押しましょう。</p>'}
       </div>`;
-    const bins = `<div class="sr-bins sr-bins-${st.bins.length}">${st.bins.map((b) => {
+    const binHtml = (b: SortStep['bins'][number]) => {
       const cards = inBin(b.id);
       return `<section class="sr-card sr-bin ${!solved && this.selected ? 'sr-bin-ready' : ''}" aria-label="${esc(b.label)}の箱">
           <p class="sr-bin-t"><span aria-hidden="true">${b.icon}</span> ${esc(b.label)} <small>${cards.length}</small></p>
@@ -384,7 +385,8 @@ class Lab {
           ${!solved ? `<button type="button" class="sr-btn sr-put ${this.selected ? 'sr-btn-primary' : ''}" data-bin="${b.id}" ${this.selected ? '' : 'disabled'}>⬇ ここに入れる</button>` : ''}
           ${cards.length ? `<ul class="sr-cards">${cards.map((c) => card(c, true)).join('')}</ul>` : '<p class="sr-empty">まだ入っていません</p>'}
         </section>`;
-    }).join('')}</div>`;
+    };
+    const bins = st.grid ? gridHtml(st, binHtml) : `<div class="sr-bins sr-bins-${st.bins.length}">${st.bins.map(binHtml).join('')}</div>`;
     const placedCount = st.cards.length - loose.length;
     const actions = solved ? '' : `<div class="sr-actions">
         <button type="button" class="sr-btn sr-btn-primary" id="sr-check" ${loose.length ? 'disabled' : ''}>✅ 答え合わせ</button>
@@ -392,6 +394,15 @@ class Lab {
       </div>`;
     return tray + bins + actions;
   }
+}
+
+/** 箱を表（行×列）に並べる。左上の角はあけ、列の見出しを上に、行の見出しを左（たて書き）に出す */
+function gridHtml(st: SortStep, binHtml: (b: SortStep['bins'][number]) => string): string {
+  const g = st.grid!;
+  const cols = g.cols.length;
+  const head = `<div class="sr-grid-corner" aria-hidden="true"></div>${g.cols.map((c) => `<div class="sr-grid-col">${esc(c)}</div>`).join('')}`;
+  const rows = g.rows.map((r, ri) => `<div class="sr-grid-row"><span>${esc(r)}</span></div>${st.bins.slice(ri * cols, ri * cols + cols).map(binHtml).join('')}`).join('');
+  return `<div class="sr-grid" style="--sr-cols: ${cols}">${head}${rows}</div>`;
 }
 
 /** 正解したときの置き場所（生徒が置いたとおり。境目のカードは選んだ箱のまま） */

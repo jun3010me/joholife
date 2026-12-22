@@ -34,7 +34,7 @@ function solveAll(id: string): boolean[] {
 
 test('シナリオIDは共通ルールの形で、重ならない', () => {
   const ids = SORT_SCENARIOS.map((s) => s.id);
-  assert.deepEqual(ids, ['thing-or-info', 'media-kind']);
+  assert.deepEqual(ids, ['thing-or-info', 'media-kind', 'comm-forms']);
   for (const id of ids) assert.match(id, SCENARIO_ID_RE);
   assert.equal(new Set(ids).size, ids.length);
 });
@@ -62,7 +62,7 @@ test('仕分けのカードは、正しい箱があり、IDが重ならず、境
   }
 });
 
-test('どちらのシナリオにも、境目で迷うカードがある', () => {
+test('どのシナリオにも、境目で迷うカードがある', () => {
   for (const sc of SORT_SCENARIOS) {
     const boundary = sc.steps.some((s) => s.kind === 'sort' && s.cards.some((c) => c.ok.length > 1 || c.ok.includes('both')));
     assert.ok(boundary, sc.id);
@@ -115,7 +115,7 @@ test('手順は上から順番。今の手順でなければ答えても進ま�
   assert.equal(currentStep(done), 0);
 });
 
-test('どちらのシナリオも、最後まで進められる', () => {
+test('どのシナリオも、最後まで進められる', () => {
   for (const sc of SORT_SCENARIOS) {
     const done = solveAll(sc.id);
     assert.ok(done.every(Boolean));
@@ -153,4 +153,47 @@ test('保存JSONは、手順の数がちがったり、とちゅうに抜けが�
   assert.equal(readSaveData(short, sc.id), null);
   const gap = buildSaveData(sc.id, sc.steps.map((_, i) => i !== 1), 0);
   assert.equal(readSaveData(gap, sc.id), null);
+});
+
+test('表（grid）に並べる手順は、箱の数が行×列で、見出しがそろっている', () => {
+  const grids = sortSteps().filter((st) => st.grid);
+  assert.ok(grids.length >= 2, '③には2×2の表の手順が2つある');
+  for (const st of grids) {
+    const g = st.grid!;
+    assert.equal(st.bins.length, g.rows.length * g.cols.length, st.text);
+    assert.ok(g.rows.every(Boolean) && g.cols.every(Boolean), st.text);
+  }
+});
+
+test('③：2×2の表は、上の行が対面・左の列が同期の順に並ぶ', () => {
+  const sc = scenarioById('comm-forms')!;
+  const st = sc.steps.find((s): s is SortStep => s.kind === 'sort' && !!s.grid)!;
+  assert.deepEqual(st.bins.map((b) => b.id), ['face-sync', 'face-async', 'remote-sync', 'remote-async']);
+  assert.match(st.grid!.cols[0], /同期/);
+  assert.match(st.grid!.cols[1], /非同期/);
+  assert.match(st.grid!.rows[0], /対面/);
+  assert.match(st.grid!.rows[1], /リモート/);
+});
+
+test('③：LINEは同期・非同期のどちらに置いても正解。対面のマスはまちがい', () => {
+  const sc = scenarioById('comm-forms')!;
+  const st = sc.steps.find((s): s is SortStep => s.kind === 'sort' && s.cards.some((c) => c.id === 'line'))!;
+  for (const bin of ['remote-sync', 'remote-async']) assert.equal(checkSort(st, { ...solvedPlacement(st), line: bin }).correct, true, bin);
+  assert.deepEqual(checkSort(st, { ...solvedPlacement(st), line: 'face-sync' }).wrong, ['line']);
+});
+
+test('③：授業の録画を「同期」に置くと、まちがいとして助言が出る', () => {
+  const sc = scenarioById('comm-forms')!;
+  const done = sc.steps.map(() => false);
+  const i = sc.steps.findIndex((s) => s.kind === 'sort' && s.cards.some((c) => c.id === 'record'));
+  for (let k = 0; k < i; k++) done[k] = true;
+  const st = sc.steps[i] as SortStep;
+  const r = answerSort(sc, done, i, { ...solvedPlacement(st), record: 'remote-sync' });
+  assert.equal(r.correct, false);
+  assert.deepEqual(r.wrong, ['record']);
+  assert.match(r.message, /録画/);
+});
+
+test('②を終えると③へ進める', () => {
+  assert.equal(scenarioById('media-kind')!.next?.href, '/info-sort?scenario=comm-forms');
 });
