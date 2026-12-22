@@ -94,6 +94,13 @@ button.sr-c-face:hover { border-color: var(--sr-blue); }
 .sr-put { width: 100%; }
 .sr-bin .sr-cards { flex-direction: column; flex-wrap: nowrap; }
 .sr-bin .sr-c-face { width: 100%; }
+/* 箱を表に並べる（③の2×2）。列の見出しは上、行の見出しは左にたて書き */
+.sr-grid { display: grid; grid-template-columns: auto repeat(var(--sr-cols, 2), minmax(0, 1fr)); gap: 8px; }
+.sr-grid-corner { min-width: 0; }
+.sr-grid-col { text-align: center; font-weight: 800; font-size: .92rem; color: var(--sr-blue); background: var(--sr-blue-soft); border-radius: 10px; padding: 6px 4px; }
+.sr-grid-row { display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: .92rem; color: var(--sr-blue); background: var(--sr-blue-soft); border-radius: 10px; padding: 6px 4px; }
+.sr-grid-row span { writing-mode: vertical-rl; text-orientation: upright; letter-spacing: .05em; }
+.sr-grid .sr-bin { min-height: 140px; }
 .sr-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 
 /* お知らせ */
@@ -115,5 +122,13 @@ button.sr-c-face:hover { border-color: var(--sr-blue); }
 }
 @media (max-width: 600px) {
   .sr-choices { grid-template-columns: minmax(0, 1fr); }
+  .sr-grid { gap: 6px; }
+  .sr-grid-col, .sr-grid-row { font-size: .8rem; padding: 4px 2px; }
+  .sr-grid .sr-bin { padding: 8px; gap: 6px; }
+  .sr-grid .sr-bin-t { font-size: .88rem; }
+  .sr-grid .sr-bin-d { display: none; }
+  .sr-grid .sr-put { font-size: .8rem; padding-left: 4px; padding-right: 4px; }
+  .sr-grid .sr-c-face { font-size: .82rem; gap: 4px; padding: 6px; }
+  .sr-grid .sr-c-icon { font-size: 1.1rem; }
   .sr-c-face { font-size: .9rem; padding: 6px 10px; }
 }
