@@ -943,15 +943,22 @@ questionSets:
   estimatedTime: 10
   category: 情報社会
 - id: info-sort-4
-  title: 情報の仕分け④その使い方、セーフ？ アウト？
+  title: 権利の仕分け：その使い方、セーフ？ アウト？
   description: 肖像権・プライバシーの権利・パブリシティ権、著作権のセーフ／アウト、産業財産権の4つを、身近な場面で仕分ける
   icon: ⚖️
   difficulty: easy
   estimatedTime: 15
   category: 情報モラル
 - id: info-sort-5
-  title: 情報の仕分け⑤伝わる形に整理しよう
+  title: 情報デザイン①伝わる形に整理しよう
   description: 情報を整理する5つの基準（場所・五十音・時間・分類・大きさ）と、抽象化・可視化・構造化を、身近な例で仕分ける
+  icon: 🎨
+  difficulty: easy
+  estimatedTime: 10
+  category: 情報デザイン
+- id: info-sort-6
+  title: 情報デザイン②見ただけで伝わる形と色
+  description: ピクトグラム、色の決まった意味、色の見え方のちがいを考えて、だれにでも伝わる形と色の使い方を仕分ける
   icon: 🎨
   difficulty: easy
   estimatedTime: 10
