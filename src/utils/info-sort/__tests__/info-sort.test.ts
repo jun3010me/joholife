@@ -34,7 +34,7 @@ function solveAll(id: string): boolean[] {
 
 test('シナリオIDは共通ルールの形で、重ならない', () => {
   const ids = SORT_SCENARIOS.map((s) => s.id);
-  assert.deepEqual(ids, ['thing-or-info', 'media-kind', 'comm-forms', 'rights-and-ip', 'organize-info', 'pictogram-color']);
+  assert.deepEqual(ids, ['thing-or-info', 'media-kind', 'comm-forms', 'rights-and-ip', 'organize-info', 'pictogram-color', 'universal-design']);
   for (const id of ids) assert.match(id, SCENARIO_ID_RE);
   assert.equal(new Set(ids).size, ids.length);
 });
@@ -240,4 +240,18 @@ test('⑥：色だけで区別した線は「伝わりにくい」、ピクト�
   const st = sc.steps.find((s): s is SortStep => s.kind === 'sort' && s.bins.some((b) => b.id === 'hard'))!;
   assert.deepEqual(checkSort(st, { ...solvedPlacement(st), 'line-color': 'clear' }).wrong, ['line-color']);
   for (const bin of ['clear', 'hard']) assert.equal(checkSort(st, { ...solvedPlacement(st), 'picto-only': bin }).correct, true, bin);
+});
+
+test('⑦：バリアフリーとユニバーサルデザイン、見ただけでわかるかの箱がある', () => {
+  const sc = scenarioById('universal-design')!;
+  const bins = sc.steps.filter((s): s is SortStep => s.kind === 'sort').map((s) => s.bins.map((b) => b.id).join(','));
+  assert.deepEqual(bins, ['barrier-free,universal', 'easy,confusing']);
+  assert.equal(scenarioById('pictogram-color')!.next?.href, '/info-sort?scenario=universal-design');
+});
+
+test('⑦：あとから付けたスロープはバリアフリー、駅のエレベーターはどちらでも正解', () => {
+  const sc = scenarioById('universal-design')!;
+  const st = sc.steps.find((s): s is SortStep => s.kind === 'sort' && s.bins.some((b) => b.id === 'barrier-free'))!;
+  assert.deepEqual(checkSort(st, { ...solvedPlacement(st), slope: 'universal' }).wrong, ['slope']);
+  for (const bin of ['barrier-free', 'universal']) assert.equal(checkSort(st, { ...solvedPlacement(st), elevator: bin }).correct, true, bin);
 });

@@ -963,3 +963,10 @@ questionSets:
   difficulty: easy
   estimatedTime: 10
   category: 情報デザイン
+- id: info-sort-7
+  title: 情報デザイン③だれにでも使いやすい形
+  description: バリアフリーとユニバーサルデザインのちがい、見ただけで使い方がわかる工夫（シグニファイア）、ウェブページのアクセシビリティを仕分ける
+  icon: 🎨
+  difficulty: easy
+  estimatedTime: 10
+  category: 情報デザイン
